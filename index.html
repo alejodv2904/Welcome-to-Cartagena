@@ -101,7 +101,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
 <script src="carga.js?v=20261114a"></script>
 <script src="cuerpos.js?v=20261119b"></script><script src="gente.js?v=20261119b"></script>
 <script src="lugares.js?v=20261114a"></script>
-<script src="vehiculos.js?v=20261115a"></script><script src="extra.js?v=20261115b"></script><script src="celular.js?v=20261114a"></script><script src="animales.js?v=20261114a"></script><script src="sitios.js?v=20261114a"></script><script src="marcas.js?v=20261114c"></script><script src="tiendas.js?v=20261114c"></script>
+<script src="vehiculos.js?v=20261115a"></script><script src="extra.js?v=20261128a"></script><script src="celular.js?v=20261114a"></script><script src="animales.js?v=20261114a"></script><script src="sonido.js?v=20261128a"></script><script src="sitios.js?v=20261114a"></script><script src="marcas.js?v=20261114c"></script><script src="tiendas.js?v=20261114c"></script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -4278,7 +4278,7 @@ function renderPause(){const box=pauseEl.querySelector('.pbtns');box.innerHTML='
   add('Continuar',closePause,'main');add('Guardar partida',()=>{saveGame();renderPause()});
   if(sv)add('Cargar partida guardada ('+when(sv.t)+')',()=>{if(loadGame()){closePause()}});
   add('Ver mapa de Cartagena (M)',()=>{closePause(true);openBig()});
-  add(qBtn.textContent,()=>{qBtn.click();renderPause()});add('Sonido: '+(muted?'apagado':'encendido'),()=>{$('btnSnd').click();renderPause()});
+  add(qBtn.textContent,()=>{qBtn.click();renderPause()});add('Sonido: '+(muted?'apagado':'encendido'),()=>{$('btnSnd').click();renderPause()});add(SND.volLabel(),()=>{SND.cycleVol();renderPause()});
   pauseEl.querySelector('.pinfo').textContent=sv?'Última partida guardada: '+when(sv.t)+' · '+fmt(sv.money):'Todavía no has guardado esta partida.';
   pauseEl.querySelector('.pkeys').innerHTML='<b>Mouse</b><span>mover la cámara (clic en el juego para capturarlo)</span><b>W A S D</b><span>caminar o manejar</span><b>F</b><span>entrar, subir, aceptar encargos, comprar</span><b>T</b><span>pedir transporte: buseta, mototaxi o taxi</span><b>M</b><span>mapa de Cartagena</span><b>B · X</b><span>tomar de la mochila · devolver la canasta</span><b>ESC</b><span>este menú</span>'}
 function openPause(){if(!started||PAUSE.open)return;PAUSE.open=true;PAUSE.at=performance.now();renderPause();pauseEl.classList.add('on');syncLock();for(const k in keys)keys[k]=false}
@@ -4503,22 +4503,12 @@ function updateCarLights(){const on=headGlow.material.opacity>0;VK.M.head.color.
     for(const sg of (w?[1,-1]:[0])){H.setXYZ(k,v.x+s*f+c*w*sg,y+h,v.z+c*f-s*w*sg);T.setXYZ(k,v.x-s*f+c*w*sg,y+h,v.z-c*f-s*w*sg);k++}}
   for(let i=k;i<160;i++){H.setXYZ(i,0,-999,0);T.setXYZ(i,0,-999,0)}H.needsUpdate=T.needsUpdate=true}
 
-/* ---------- ambient sound: city hum, surf near the shore, birds by day, crickets at night, siren ---------- */
+/* ---------- sirena de la policía (el resto del ambiente por zonas está en sonido.js) ---------- */
 let amb=null;
-function initAmbient(){if(!AC||amb)return;try{const len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);let b=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;b=(b+.02*w)/1.02;d[i]=b*3.5}
-  const src=()=>{const s=AC.createBufferSource();s.buffer=buf;s.loop=true;s.start();return s};
-  const cf=AC.createBiquadFilter();cf.type='lowpass';cf.frequency.value=380;const cg=AC.createGain();cg.gain.value=0;src().connect(cf);cf.connect(cg);cg.connect(AC.destination);
-  const sf=AC.createBiquadFilter();sf.type='bandpass';sf.frequency.value=520;sf.Q.value=.4;const sg=AC.createGain();sg.gain.value=0;src().connect(sf);sf.connect(sg);sg.connect(AC.destination);
-  const so=AC.createOscillator(),sgn=AC.createGain();so.type='sawtooth';so.frequency.value=700;sgn.gain.value=0;so.connect(sgn);sgn.connect(AC.destination);so.start();
-  amb={cg,sg,so,sgn,t:0}}catch(e){amb=null}}
+function initAmbient(){if(!AC||amb)return;try{const so=AC.createOscillator(),sgn=AC.createGain();so.type='sawtooth';so.frequency.value=700;sgn.gain.value=0;so.connect(sgn);sgn.connect(AC.destination);so.start();
+  amb={so,sgn,t:0}}catch(e){amb=null}}
 function crash(vol){if(!AC||muted)return;try{const n=AC.createBufferSource(),len=AC.sampleRate*.25,b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);n.buffer=b;const g=AC.createGain();g.gain.value=Math.min(.35,vol);const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=900;n.connect(f);f.connect(g);g.connect(AC.destination);n.start()}catch(e){}}
-let ambT=0;
-function updateAmbient(dt){if(!amb)return;amb.t+=dt;ambT-=dt;const m=muted?0:1;
-  if(ambT<=0){ambT=.4;let near=0;for(const [dx,dz] of [[40,0],[-40,0],[0,40],[0,-40],[70,0],[-70,0],[0,70],[0,-70]])if(isWater(player.x+dx,player.z+dz))near++;
-    amb.cg.gain.setTargetAtTime(m*(.012+.014*dayK)*(inCentro(player.x,player.z)?1.2:1),AC.currentTime,.5);
-    amb.sg.gain.setTargetAtTime(m*near/8*.06*(.6+.4*Math.sin(amb.t*.9)),AC.currentTime,.4);
-    if(dayK>.5&&rand()<.12&&!isWater(player.x,player.z)){const f=2400+rand()*1800;tone(f,.08,'sine',.025);tone(f*1.18,.07,'sine',.02,.1)}
-    if(dayK<.3&&rand()<.5){for(let k=0;k<3;k++)tone(4600,.03,'square',.006,k*.06)}}
+function updateAmbient(dt){if(!amb)return;amb.t+=dt;const m=muted?0:1;
   const ch=cops.length>0&&W>0;amb.sgn.gain.setTargetAtTime(m*(ch?.022:0),AC.currentTime,.1);if(ch)amb.so.frequency.setTargetAtTime(Math.sin(amb.t*5)>0?720:960,AC.currentTime,.05)}
 
 /* ---------- damage, wanted level and police ---------- */
@@ -4578,6 +4568,8 @@ for(const a of CEL.ATMS)MAPICONS.push({k:'cajero',x:a.x,z:a.z,name:'Cajero '+a.b
   for(const r of MAP.roads){const [ty,ow,,,name,pts]=r;if(r[6]===1||name===TC_ROAD||/transcaribe/i.test(name||''))continue;
     if(ty===5||ty===6){for(let i=0;i<pts.length-2;i+=2){const a=gnode(pts[i],pts[i+1]),b=gnode(pts[i+2],pts[i+3]);add(a,b,ty,name||'Callejón');add(b,a,ty,name||'Callejón')}}
     else if(ty>=3&&ty<=4&&ow!==0){for(let i=0;i<pts.length-2;i+=2){const a=gnode(pts[i],pts[i+1]),b=gnode(pts[i+2],pts[i+3]);if(ow>0)add(b,a,ty,name,true);else add(a,b,ty,name,true)}}}})();
+const SND=window.SONIDO({THREE,camera,player,vehicles,peds,icons:MAPICONS,EX,torre:TORRE.P,getAC:()=>AC,isMuted:()=>muted,getH:()=>gameH,dayK:()=>dayK,rain:()=>RAIN.w,wet:()=>RAIN.S.wet,flash:k=>RAIN.flash(k),
+  isWater,waterName:CD.waterName,zoneName,zoneStyle,inCentro,ground,musicStep:EX.musicStep});window.__SND=SND;
 const ANI=window.ANIMALES({THREE,scene,player,onLand,solidAt,nearestRoad,standY,tone,isMuted:()=>muted,LOWEND,inside:()=>EX.inside,get started(){return started}});
 /* ---------- main loop ---------- */
 let last=performance.now(),orbit=0;
@@ -4648,9 +4640,10 @@ const RAIN=(function(){const mo=new Date().getMonth(),wet=mo>=3&&mo<=10,MAXN=500
   // lo que se ve mojado: el suelo, las calles, los andenes, las plazas y el agua
   const WM=['asphalt','cobble','walk','plaza','grass','stone','paint'].map(k=>MATS[k]).filter(Boolean);if(window.__groundMat)WM.push(window.__groundMat);const base=WM.map(x=>x.color.clone());
   const GREY=new THREE.Color(0x8d969b),FOGR=new THREE.Color(0x9aa3a8);
+  const FL={t:0,k:0};   // relámpago: un destello (y a veces dos) antes del trueno
   const S={w:0,wet:0,left:0,amt:0,next:wet?40+Math.random()*120:200+Math.random()*300,on:wet};let snd=null;
   function sound(){if(snd||!AC)return;try{const len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
-    const src=AC.createBufferSource();src.buffer=buf;src.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=2600;f.Q.value=.5;const gn=AC.createGain();gn.gain.value=0;src.connect(f);f.connect(gn);gn.connect(AC.destination);src.start();snd=gn}catch(err){snd=false}}
+    const src=AC.createBufferSource();src.buffer=buf;src.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=2600;f.Q.value=.5;const gn=AC.createGain();gn.gain.value=0;src.connect(f);f.connect(gn);gn.connect(SND.bus()||AC.destination);src.start();snd=gn}catch(err){snd=false}}
   function update(dt){
     // cada tanto puede caer un aguacero (minutos, no horas)
     if(S.left>0)S.left-=dt;else{S.next-=dt;if(S.next<=0){S.next=wet?150+Math.random()*240:420+Math.random()*600;if(Math.random()<(wet?.55:.18)){S.left=80+Math.random()*170;S.amt=.55+Math.random()*.45}}}
@@ -4660,11 +4653,12 @@ const RAIN=(function(){const mo=new Date().getMonth(),wet=mo>=3&&mo<=10,MAXN=500
     const k=1-.34*S.wet;WM.forEach((x,i)=>x.color.copy(base[i]).multiplyScalar(k));
     if(w>0){sun.intensity*=1-.6*w;hemi.intensity*=1-.25*w;skyDome.material.color.lerp(GREY,.7*w);scene.fog.color.lerp(FOGR,.6*w);renderer.setClearColor(scene.fog.color);
       if(waterMat)waterMat.material.color.multiplyScalar(1-.25*w)}
+    if(FL.t>0){FL.t-=dt;const f=FL.k*(FL.t>.16||FL.t<.08?1:.25);hemi.intensity+=2.2*f;sun.intensity+=1.2*f;renderer.setClearColor(scene.fog.color.clone().lerp(new THREE.Color(0xd8e0ff),.5*f))}
     scene.fog.near=Q.fog[0]*(1-.5*w);scene.fog.far=Q.fog[1]*(1-.38*w);
     if(started&&AC){sound();if(snd)snd.gain.value=muted?0:w*.16}}
   // para probar: window.__lluvia_ya() hace llover ahora
   window.__lluvia_ya=(s)=>{S.left=s||120;S.amt=1};
-  return{update,S,get w(){return S.w}}})();
+  return{update,S,get w(){return S.w},flash(k){FL.t=.26;FL.k=k||1}}})();
 function step(dt,now){simT+=dt;
   updateDay(started?dt:0);updateSuper(dt);placeSun(player.x,player.z);PPL.setShadowCenter(player.x,player.z,Q.shPpl);if(Q.shadow&&frameNo%Q.every===0)renderer.shadowMap.needsUpdate=true;
   window.__water.offset.x+=dt*.004;window.__water.offset.y+=dt*.0025;BOATS.update(dt,player.x,player.z,simT);RAIN.update(dt);
@@ -4679,6 +4673,7 @@ function step(dt,now){simT+=dt;
   for(const v of vehicles)v.mesh.visible=!v.off&&dist2(v.x,v.z,player.x,player.z)<(v.tc?Q.vd*1.6:Q.vd);
   updateRigs(dt);updateDrivers(dt);if(player.car||player.ride)animate(player.ch,0,dt,sitPose(player.car||player.ride));
   const co=window.__camOverride;if(co){camera.position.set(co[0],co[1],co[2]);camera.lookAt(co[3],co[4],co[5]);updateTiles(co[3],co[5]);for(const l of LM)l.sprite.visible=dist2(l.x,l.z,co[3],co[5])<500}
+  if(started)SND.update(dt);
   updateCarLights();if(player.car){const h=player.car.hp;hpEl.style.width=h+'%';hpEl.style.background=h>55?'#8ac926':h>25?'#f0b429':'#e4572e'}
 }
 // diagnostic: which graphics card the browser is drawing with, and the measured frames per second

@@ -1009,14 +1009,15 @@ function updateTL(dt){TL.t=(TL.t+dt)%TLC;TL.clock+=dt;if(TL.occ.size>4000)for(co
    ========================================================================================= */
 const ST=[{name:'Radio apagada'},{name:'Champeta Caliente 98.3',bpm:104,style:'champeta'},{name:'Vallenato Stereo 101.5',bpm:118,style:'vallenato'},{name:'Salsa del Corralito 93.7',bpm:96,style:'salsa'},{name:'Dembow Caribe 89.1',bpm:94,style:'dembow'}];
 const RAD={i:1,out:null,next:0,step:0,bar:0,noise:null,lastCar:null,shown:0};
+let OUT=null;   // mientras suena un picó o un bar (sonido.js), las notas van a su salida y no a la radio
 const N=n=>440*Math.pow(2,(n-69)/12);
 function radioInit(){const AC=C.getAC();if(!AC||RAD.out)return!!RAD.out;const g=AC.createGain();g.gain.value=0;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=5200;g.connect(f);f.connect(AC.destination);RAD.out=g;
   const len=AC.sampleRate;const b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;RAD.noise=b;return true}
 function osc(type,freq,t,dur,vol,opt){const AC=C.getAC();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);if(opt&&opt.to)o.frequency.exponentialRampToValueAtTime(opt.to,t+(opt.tt||dur));
   if(opt&&opt.detune)o.detune.value=opt.detune;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+(opt&&opt.a||.005));g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  let last=g;if(opt&&opt.lp){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=opt.lp;g.connect(f);last=f}o.connect(g);last.connect(RAD.out);o.start(t);o.stop(t+dur+.05)}
+  let last=g;if(opt&&opt.lp){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=opt.lp;g.connect(f);last=f}o.connect(g);last.connect(OUT||RAD.out);o.start(t);o.stop(t+dur+.05)}
 function noise(t,dur,vol,hp,bp){const AC=C.getAC();const s=AC.createBufferSource();s.buffer=RAD.noise;const g=AC.createGain();const f=AC.createBiquadFilter();f.type=bp?'bandpass':'highpass';f.frequency.value=hp;if(bp)f.Q.value=bp;
-  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(RAD.out);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(OUT||RAD.out);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
 const kick=(t,v)=>osc('sine',130,t,.32,v||.9,{to:42,tt:.12});
 const snare=(t,v)=>{noise(t,.16,(v||.5),1800);osc('triangle',190,t,.08,.25)};
 const hat=(t,v)=>noise(t,.04,v||.18,8000);
@@ -1045,6 +1046,8 @@ function radioUpdate(dt){const AC=C.getAC();const inCar=!!player.car&&!inside;
   if(!want){RAD.next=AC.currentTime+.05;return}
   const sx=60/st.bpm/4;if(RAD.next<AC.currentTime)RAD.next=AC.currentTime+.05;
   while(RAD.next<AC.currentTime+.25){scheduleStep(st,RAD.next,RAD.step,RAD.bar);RAD.next+=sx*(RAD.step%2?.92:1.08);RAD.step=(RAD.step+1)%16;if(RAD.step===0)RAD.bar++}}
+// un paso (semicorchea) de la música de un estilo, hacia la salida que se diga; devuelve cuánto dura el paso
+function musicStep(style,t,s,bar,out){if(!radioInit())return 0;const st=ST.find(x=>x.style===style)||ST[1];OUT=out;try{scheduleStep(st,t,s,bar)}finally{OUT=null}return 60/st.bpm/4*(s%2?.92:1.08)}
 function radioNext(){if(!player.car)return;RAD.i=(RAD.i+1)%ST.length;RAD.step=0;showStation()}
 const radioEl=document.createElement('div');radioEl.id='radio';document.body.appendChild(radioEl);let radT=0;
 function showStation(){radioEl.textContent='📻 '+ST[RAD.i].name;radioEl.classList.add('on');clearTimeout(radT);radT=setTimeout(()=>radioEl.classList.remove('on'),2600)}
@@ -1094,7 +1097,7 @@ const API={
   setSpec(spec){P.spec=Object.assign({},spec);rebuildPlayer();if(inside)IS.add(player.mesh)},
   init(){makeGroups()},
   act,jump,punch,radioNext,canSprint,footPost,enterCar,exitCar,tween,get entering(){return !!ENT},get busy(){return FADE.busy},fade,tlAt,tlColor,pedPhase,pedGo,zebraAt,zebraMark,zebraBusy,get tlNodes(){return TL.nodes},
-  updateInside,outPrompt,carPrompt,mini,TYPES,HOURS,isOpen,fmtH,brandOf,charge,funds,HOOK,SPOTS,
+  updateInside,outPrompt,carPrompt,mini,TYPES,HOURS,isOpen,musicStep,fmtH,brandOf,charge,funds,HOOK,SPOTS,
   setMenu(k,fn){MENUS[k]=fn},addUI(f){UIS.push(f)},closeMenu,refreshMenu(){if(menuOpen)openMenu(menuOpen,menuOpen.sub&&menuOpen.sub.again?menuOpen.sub.again():menuOpen.sub)},
   update(dt,now){const nv=C.NIGHT.value;C.nightMats[0].emissive.setRGB(nv*.75,nv*.75,nv*.75);C.nightMats[1].emissive.setRGB(nv*.55,nv*.38,nv*.2);updateMarkers(dt,now);updatePlates(dt);updateGroups(dt);updateTL(dt);updateDoors(dt);updateVictims(dt);radioUpdate(dt);hud()},
   get menu(){return !!menuOpen||UIS.some(f=>f())},
