@@ -901,13 +901,14 @@ function makeGroups(){gPool=[];const n=C.LOWEND?10:18;for(let i=0;i<n;i++)gPool.
     C.scene.add(g.grp);for(const p of g.people)C.scene.add(p.ch.mesh);GROUPS.push(g)}}
 const grpD=()=>(C.Q&&C.Q.grp)||95;
 function placeGroup(g){const gD=grpD();const cand=edgesNear(player.x,player.z,gD+15);if(!cand.length)return false;for(let t=0;t<40;t++){const ei=pick(cand),e=C.GRAPH.edges[ei],A=C.GRAPH.nodes[e.a],B=C.GRAPH.nodes[e.b];const s=rand();const x0=lerp(A.x,B.x,s),z0=lerp(A.z,B.z,s);
-    const d=dist2(x0,z0,player.x,player.z);if(d<Math.min(35,gD*.45)||d>gD+15)continue;const L=Math.hypot(B.x-A.x,B.z-A.z)||1;const dx=(B.x-A.x)/L,dz=(B.z-A.z)/L;const side=rand()<.5?1:-1;const o=side*(C.RW[e.ty]/2+rr(2.4,3.6));
+    const d=dist2(x0,z0,player.x,player.z);if(d<Math.min(35,gD*.45)||d>gD+15)continue;const L=Math.hypot(B.x-A.x,B.z-A.z)||1;const dx=(B.x-A.x)/L,dz=(B.z-A.z)/L;const side=rand()<.5?1:-1;const o=side*((e.w||C.RW[e.ty])/2+rr(2.8,4));
     const x=x0-dz*o,z=z0+dx*o;if(!C.onLand(x,z)||C.solidAt(x,z)||GROUPS.some(q=>q!==g&&q.placed&&dist2(q.x,q.z,x,z)<12))continue;
     const face=Math.atan2(-dz*-side,dx*-side);// facing the street
     const pts=[];if(g.kind==='domino')for(let i=0;i<4;i++){const a=i/4*TAU+.4;pts.push([x+Math.sin(a)*.75,z+Math.cos(a)*.75,a+Math.PI,'domino'])}
     else if(g.kind==='porch'){const tx=dx,tz=dz;for(let i=0;i<3;i++){const off=(i-1)*.85;const px=x+tx*off,pz=z+tz*off;const yaw=Math.atan2(dz*side,-dx*side)+(i-1)*.35;pts.push([px,pz,i===2?yaw+.5:yaw,'chair'])}}
     else for(let i=0;i<3;i++){const a=i/3*TAU;pts.push([x+Math.sin(a)*.7,z+Math.cos(a)*.7,a+Math.PI,'talk'])}
-    if(pts.some(q=>C.solidAt(q[0],q[1])||!C.onLand(q[0],q[1])||C.nearestRoad(q[0],q[1],1.4,s=>!s.walk)))continue;if(g.kind==='porch'&&!C.solidAt(x+(-dz*side)*4.5,z+(dx*side)*4.5))continue;
+    // nada en la calzada: ni la mesa ni las sillas pueden quedar sobre una vía (esta, la de la esquina, la otra calzada de una avenida o la de Transcaribe)
+    if(C.onCarriage(x,z,1.6)||pts.some(q=>C.solidAt(q[0],q[1])||!C.onLand(q[0],q[1])||C.onCarriage(q[0],q[1],1.1)))continue;if(g.kind==='porch'&&!C.solidAt(x+(-dz*side)*4.5,z+(dx*side)*4.5))continue;
     const gy=C.ground(x,z);g.x=x;g.z=z;g.placed=true;g.grp.position.set(0,0,0);if(g.kind==='domino'){g.grp.children.forEach((c,i)=>{if(!c.userData.off)c.userData.off=c.position.clone()});g.grp.position.set(x,gy,z)}
     g.people.forEach((p,i)=>{const q=pts[i];p.x=q[0];p.z=q[1];p.yaw=q[2];p.pose=q[3];p.down=0;p.ch.mesh.rotation.set(0,p.yaw,0);
       if(p.chair){if(g.kind==='domino'){p.chair.position.set(q[0]-x,0,q[1]-z)}else{g.grp.position.set(0,gy,0);p.chair.position.set(q[0],0,q[1])}p.chair.rotation.y=p.yaw}
