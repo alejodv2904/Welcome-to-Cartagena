@@ -160,7 +160,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
 <script src="carga.js?v=20261114a"></script>
 <script src="cuerpos.js?v=20261119b"></script><script src="gente.js?v=20261119b"></script>
 <script src="lugares.js?v=20261114a"></script>
-<script src="vehiculos.js?v=20261115a"></script><script src="extra.js?v=20261226a"></script><script src="celular.js?v=20261226a"></script><script src="animales.js?v=20261114a"></script><script src="sitios.js?v=20261114a"></script><script src="marcas.js?v=20261114c"></script><script src="tiendas.js?v=20261114c"></script>
+<script src="vehiculos.js?v=20261115a"></script><script src="extra.js?v=20261226b"></script><script src="celular.js?v=20261226a"></script><script src="animales.js?v=20261114a"></script><script src="sitios.js?v=20261114a"></script><script src="marcas.js?v=20261114c"></script><script src="tiendas.js?v=20261114c"></script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -233,9 +233,9 @@ const LOWEND=window.matchMedia('(pointer:coarse)').matches||(navigator.hardwareC
 // shPpl: only animated people closer than this (m) cast shadows
 // peds: people walking around the player; skin: how many of the closest are drawn as full skinned models (the rest are cheap instanced figures)
 // maxPix caps the drawing-buffer size so big / high-DPI screens don't render millions of extra pixels
-const QL={alta:{shPpl:40,pr:1.5,maxPix:2.4e6,shadow:true,smap:2048,every:2,view:900,trim:320,tree:520,bal:260,boug:170,lamp:420,peds:750,skin:24,nearD:45,crowdD:190,cars:300,patrol:16,drivers:28,treeShadow:true,grp:95,res:3000,vd:320,fog:[320,880]},
-  media:{shPpl:28,pr:1.25,maxPix:1.5e6,shadow:true,smap:1024,every:3,view:640,trim:220,tree:380,bal:170,boug:110,lamp:300,peds:570,skin:16,nearD:36,crowdD:160,cars:240,patrol:13,drivers:20,treeShadow:false,grp:75,res:3000,vd:260,fog:[220,630]},
-  baja:{shPpl:20,pr:1,maxPix:.9e6,shadow:false,smap:512,every:4,view:520,trim:140,tree:260,bal:110,boug:70,lamp:220,peds:390,skin:10,nearD:28,crowdD:130,cars:170,patrol:10,drivers:14,treeShadow:false,grp:55,res:2000,vd:200,fog:[170,500]},
+const QL={alta:{shPpl:40,pr:1.5,maxPix:2.4e6,shadow:true,smap:2048,every:2,view:900,trim:320,tree:520,bal:260,boug:170,lamp:420,peds:750,skin:24,nearD:45,crowdD:190,cars:360,patrol:16,drivers:28,treeShadow:true,grp:95,res:3000,vd:320,fog:[320,880]},
+  media:{shPpl:28,pr:1.25,maxPix:1.5e6,shadow:true,smap:1024,every:3,view:640,trim:220,tree:380,bal:170,boug:110,lamp:300,peds:570,skin:16,nearD:36,crowdD:160,cars:290,patrol:13,drivers:20,treeShadow:false,grp:75,res:3000,vd:260,fog:[220,630]},
+  baja:{shPpl:20,pr:1,maxPix:.9e6,shadow:false,smap:512,every:4,view:520,trim:140,tree:260,bal:110,boug:70,lamp:220,peds:390,skin:10,nearD:28,crowdD:130,cars:195,patrol:10,drivers:14,treeShadow:false,grp:55,res:2000,vd:200,fog:[170,500]},
   // for weak / integrated graphics: renders at a reduced resolution (stretched to the screen), short view, few animated people
   // for very weak computers (Chromebooks and laptops with 2 cores, Atom / Celeron / Bay Trail graphics): very low resolution, short view, few people and cars
   muybaja:{shPpl:10,pr:.6,maxPix:.24e6,shadow:false,smap:512,every:4,view:290,trim:60,tree:120,bal:45,boug:30,lamp:100,peds:150,skin:2,nearD:14,crowdD:70,cars:60,patrol:5,drivers:5,treeShadow:false,grp:22,res:600,vd:110,fog:[90,280]},
@@ -560,6 +560,12 @@ const roadKey=s=>s.road||s.pl||s;
 function otherRoadAt(x,z,self){const ci=Math.floor(x/RS),cj=Math.floor(z/RS);
   for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){const a=roadSegs.get(rkey(i,j));if(!a)continue;for(const s of a){if(s.walk&&!s.bw||s.br||self&&roadKey(s)===self)continue;
     const ex=s.bx-s.ax,ez=s.bz-s.az,l2=ex*ex+ez*ez;let t=l2?((x-s.ax)*ex+(z-s.az)*ez)/l2:0;t=clamp(t,0,1);const hw=s.w/2-.05;if((x-s.ax-ex*t)**2+(z-s.az-ez*t)**2<hw*hw)return true}}return false}
+// is (x,z) on a roadway (any street, avenue carriageway or the Transcaribe busway), or closer than m to its edge? Poles, lamps and
+// traffic lights are only put where this is false, so none ends up standing in the street (the corner of a cross street, the other
+// carriageway of an avenue, an avenue wider than its type…)
+function onCarriage(x,z,m){m=m||0;const ci=Math.floor(x/RS),cj=Math.floor(z/RS);
+  for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){const a=roadSegs.get(rkey(i,j));if(!a)continue;for(const s of a){if(s.walk&&!s.bw)continue;
+    const ex=s.bx-s.ax,ez=s.bz-s.az,l2=ex*ex+ez*ez;let t=l2?((x-s.ax)*ex+(z-s.az)*ez)/l2:0;t=clamp(t,0,1);const hw=s.w/2+m;if((x-s.ax-ex*t)**2+(z-s.az-ez*t)**2<hw*hw)return true}}return false}
 // trunk roads had no sidewalks before: there they also stay out of the places built by hand (Bazurto, the Éxito…)
 const OWNWALK=[];let WALK_READY=false;
 function walkFree(px,pz,nx,nz,hw,self,ty){if(ty===0&&!WALK_READY)return false;for(const o of [.3,1.2,2.2]){const x=px+nx*(hw+o),z=pz+nz*(hw+o);if(otherRoadAt(x,z,self))return false;
@@ -624,9 +630,18 @@ const TCW={path:null,S:null,L:0,stations:[]};
   const P=raw.map((q,i)=>{let sx=0,sz=0,n=0;for(let k=-3;k<=3;k++){const r=raw[clamp(i+k,0,raw.length-1)];sx+=r[0];sz+=r[1];n++}return[sx/n,sz/n]});
   const S=[0];for(let i=1;i<P.length;i++)S.push(S[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));Object.assign(TCW,{path:P,S,L:S[S.length-1]});
   const LIFT=RLIFT[0]+.03;
-  ribbonP(P,9.8,LIFT,'paint',colObj('#c9c0b0'),0,0,false);ribbonP(P,2.2,LIFT+.01,'paint',colObj('#6f8a5c'),0,0,false);
-  for(const o of [-4.75,4.75,-1.15,1.15])ribbonP(P,.22,LIFT+.012,'paint',YEL,o,0,false);
-  for(const o of [-3.05,3.05])dashed(P.flat(),.14,LIFT+.012,WHT,2.5,o);
+  // la vía del Transcaribe es asfalto como el resto de la avenida: doble línea amarilla al centro, línea blanca en cada borde y, entre ella
+  // y los carriles de los carros, una hilera de topes de plástico naranja suave (30 cm de largo, 10 de ancho y 10 de alto), sin separador
+  ribbonP(P,9.8,LIFT,'asphalt',colObj(RTINT[0]),0,0,true);
+  for(const o of [-.13,.13])ribbonP(P,.1,LIFT+.012,'paint',YEL,o,0,false);
+  for(const o of [-4.58,4.58])ribbonP(P,.15,LIFT+.012,'paint',WHT,o,0,false);
+  {const cross=(x,z,tx,tz)=>{const ci=Math.floor(x/RS),cj=Math.floor(z/RS);for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){const a=roadSegs.get(rkey(i,j));if(!a)continue;for(const q of a){if(q.walk||q.br)continue;
+        const ex=q.bx-q.ax,ez=q.bz-q.az,l2=ex*ex+ez*ez;if(!l2)continue;const l=Math.sqrt(l2);if(Math.abs((ex*tx+ez*tz)/l)>.8)continue;let t=((x-q.ax)*ex+(z-q.az)*ez)/l2;t=clamp(t,0,1);const hw=q.w/2+.6;if((x-q.ax-ex*t)**2+(z-q.az-ez*t)**2<hw*hw)return true}}return false};
+    const items=[],STEP=1.6;let i=0;
+    for(let sd=8;sd<S[S.length-1]-8;sd+=STEP){while(i<S.length-2&&S[i+1]<sd)i++;const a=P[i],b=P[i+1],tl=Math.hypot(b[0]-a[0],b[1]-a[1])||1,tx=(b[0]-a[0])/tl,tz=(b[1]-a[1])/tl,f=(sd-S[i])/tl;
+      const cx=a[0]+(b[0]-a[0])*f,cz=a[1]+(b[1]-a[1])*f,yaw=Math.atan2(tx,tz);
+      for(const o of [-4.82,4.82]){const x=cx-tz*o,z=cz+tx*o;if(cross(x,z,tx,tz))continue;items.push({x,z,m:place(x,ground(x,z)+LIFT,z,0,yaw,0)})}}
+    const g=new THREE.BoxGeometry(.1,.1,.3);g.translate(0,.05,0);instChunks(g,new THREE.MeshLambertMaterial({color:'#ec7f45',emissive:'#2a1206'}),items,'lamp',false)}
   for(let i=0;i<P.length-1;i++)addRoadSeg({ax:P[i][0],az:P[i][1],bx:P[i+1][0],bz:P[i+1][1],ty:0,name:'Carril exclusivo de Transcaribe',w:9.8,walk:true,bw:true});
   // estaciones como las del Transcaribe de verdad: plataforma elevada en el separador, techo plano gris claro con el borde oscuro sobre columnas blancas,
   // paredes de lamas grises verticales con puertas de vidrio donde paran los buses, la taquilla naranja con su ventanilla y los torniquetes en la entrada,
@@ -2972,8 +2987,8 @@ const PALMS=XPALMS,TREES=XTREES;let TREEG=null;
   PALMS.concat(TREES).forEach(([x,z])=>addSolidPoly([x-.35,z-.35,x+.35,z-.35,x+.35,z+.35,x-.35,z+.35]));
 })();
 // street lamps along the avenues and colonial lanterns
-(function(){const L=[];MAP.roads.forEach(r=>{const [ty,,,,,p]=r;if(ty>2)return;let acc=10;for(let i=0;i<p.length-2;i+=2){const ax=p[i],az=p[i+1],bx=p[i+2],bz=p[i+3],len=Math.hypot(bx-ax,bz-az);if(len<1)continue;const dx=(bx-ax)/len,dz=(bz-az)/len;
-  for(let s=acc;s<len;s+=34){const off=RW[ty]/2+.8;const x=ax+dx*s-dz*off,z=az+dz*s+dx*off;if(onLand(x,z)&&!solidAt(x,z))L.push([x,z,Math.atan2(dz,-dx)])}acc=(acc-len)%34;if(acc<0)acc+=34}});
+(function(){const L=[];MAP.roads.forEach(r=>{const [ty,ow,lanes,,name,p]=r;if(ty>2)return;const rw=roadW(ty,ow,lanes,name);let acc=10;for(let i=0;i<p.length-2;i+=2){const ax=p[i],az=p[i+1],bx=p[i+2],bz=p[i+3],len=Math.hypot(bx-ax,bz-az);if(len<1)continue;const dx=(bx-ax)/len,dz=(bz-az)/len;
+  for(let s=acc;s<len;s+=34){const off=rw/2+.8;const x=ax+dx*s-dz*off,z=az+dz*s+dx*off;if(onLand(x,z)&&!solidAt(x,z)&&!onCarriage(x,z,.45))L.push([x,z,Math.atan2(dz,-dx)])}acc=(acc-len)%34;if(acc<0)acc+=34}});
   const g=new THREE.CylinderGeometry(.09,.13,8,6);g.translate(0,4,0);const a=new THREE.BoxGeometry(.12,.12,2.2);a.translate(0,7.9,1);const h=new THREE.BoxGeometry(.5,.18,.8);h.translate(0,7.8,2);
   const P=[];[g,a,h].forEach(q=>P.push(...q.toNonIndexed().attributes.position.array));const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));lg.computeVertexNormals();
   window.__LAMPS=L;instChunks(lg,mat('#5d6266'),L.map(([x,z,yaw])=>({x,z,m:place(x,ground(x,z)+.15,z,0,yaw,0)})),'lamp',false);
@@ -3132,12 +3147,12 @@ function chunkBuild(tx,tz){const x0=tx*TILE,z0=tz*TILE,x1=x0+TILE,z1=z0+TILE;con
     if(s.pl){if(!s.own||s.ax<x0||s.ax>=x1||s.az<z0||s.az>=z1)continue;const p=s.pl.pts;roadGeo(s.ty,s.ow===1?1:0,s.w,p,s.pl,s.pl.br,false,s.lanes);if(s.ty>4)continue;
       const sd=s.rid%2?1:-1,off=s.w/2+.8;let acc=14;
       for(let i=0;i<p.length-2;i+=2){const L=Math.hypot(p[i+2]-p[i],p[i+3]-p[i+1]);if(L<.05)continue;const dx=(p[i+2]-p[i])/L,dz=(p[i+3]-p[i+1])/L,nx=-dz*sd,nz=dx*sd;
-        for(;acc<L;acc+=36){if(i===p.length-4&&acc>L-10)break;const x=p[i]+dx*acc+nx*off,z=p[i+1]+dz*acc+nz*off;if(!onLand(x,z)||osmSolidAt(x,z)||realSolidAt(x,z))continue;pushLamp(x,z,Math.atan2(-nx,-nz));const gx=x-nx*2,gz=z-nz*2;glow.push(gx,ground(gx,gz)+7.65,gz);pools.push(gx,gz)}
+        for(;acc<L;acc+=36){if(i===p.length-4&&acc>L-10)break;const x=p[i]+dx*acc+nx*off,z=p[i+1]+dz*acc+nz*off;if(!onLand(x,z)||osmSolidAt(x,z)||realSolidAt(x,z)||onCarriage(x,z,.45))continue;pushLamp(x,z,Math.atan2(-nx,-nz));const gx=x-nx*2,gz=z-nz*2;glow.push(gx,ground(gx,gz)+7.65,gz);pools.push(gx,gz)}
         acc-=L}
       continue}
     const mx=(s.ax+s.bx)/2,mz=(s.az+s.bz)/2;if(mx<x0||mx>=x1||mz<z0||mz>=z1)continue;roadGeo(s.ty,0,s.w,[s.ax,s.az,s.bx,s.bz],s);
     const L=Math.hypot(s.bx-s.ax,s.bz-s.az),dx=(s.bx-s.ax)/L,dz=(s.bz-s.az)/L,sd=s.rid%2?1:-1,nx=-dz*sd,nz=dx*sd,off=s.w/2+.8;
-    for(let t=14;t<L-10;t+=36){const x=s.ax+dx*t+nx*off,z=s.az+dz*t+nz*off;if(!onLand(x,z)||osmSolidAt(x,z))continue;pushLamp(x,z,Math.atan2(-nx,-nz));const gx=x-nx*2,gz=z-nz*2;glow.push(gx,ground(gx,gz)+7.65,gz);pools.push(gx,gz)}}
+    for(let t=14;t<L-10;t+=36){const x=s.ax+dx*t+nx*off,z=s.az+dz*t+nz*off;if(!onLand(x,z)||osmSolidAt(x,z)||onCarriage(x,z,.45))continue;pushLamp(x,z,Math.atan2(-nx,-nz));const gx=x-nx*2,gz=z-nz*2;glow.push(gx,ground(gx,gz)+7.65,gz);pools.push(gx,gz)}}
   const trees=[];const lots=[];for(const s of list){if(s.walk)continue;for(const l of lotsOf(s))if(l.cx>=x0&&l.cx<x1&&l.cz>=z0&&l.cz<z1){if(!l.real)l.r=Math.hypot(l.lw,l.d)/2;lots.push(l)}}
   if(RB){realLots();const o=REALORPH.get(tx*10000+tz);if(o)lots.push(...o)}
   // primero los edificios reales, luego los locales
@@ -3632,7 +3647,9 @@ function laneClear(v,e,lpT,look,clearAhead){const offT=laneOf(e,{lp:lpT,type:v.t
   return true}
 function edgeAround(r0,r1){const a=rand()*TAU,r=Math.sqrt(rr(r0*r0,r1*r1)),x=player.x+Math.sin(a)*r,z=player.z+Math.cos(a)*r;const l=EGR.get(Math.floor(x/EG)+','+Math.floor(z/EG));return l&&l.length?pick(l):-1}
 // near: 30–420 m from the player (start of the game), 'mid': 170–420 m (comes back just out of sight), otherwise 240–620 m
-function placeAI(v,near){const r0=near==='mid'?170:near?30:240,r1=near?420:620;for(let t=0;t<60;t++){const ei=v.type==='coche'?pick(centroEdges):edgeAround(r0,r1);if(ei<0)continue;const e=GRAPH.edges[ei],A=GRAPH.nodes[e.a];if(v.type==='bus'&&e.ty>2)continue;const d=dist2(A.x,A.z,player.x,player.z);
+function placeAI(v,near){const r0=near==='mid'?170:near?30:240,r1=near?420:620;for(let t=0;t<60;t++){const ei=v.type==='coche'?pick(centroEdges):edgeAround(r0,r1);if(ei<0)continue;const e=GRAPH.edges[ei],A=GRAPH.nodes[e.a];if(v.type==='bus'&&e.ty>2)continue;
+    // más tránsito en las avenidas: casi dos de cada tres vehículos salen en una avenida o vía principal (si no hay ninguna cerca, en cualquier calle)
+    if(e.ty>2&&t<40&&v.type!=='coche'&&rand()<.62)continue;const d=dist2(A.x,A.z,player.x,player.z);
     if(d<r0||d>r1)continue;v.pe=-1;v.e=ei;v.t=rr(0,e.len);{const ml=maxLane(e);v.lr=LG(e).nl>1?Math.min(ml,Math.floor(rand()*LG(e).nl)*(v.len>6?0:1)):0;v.lp=v.lr;v.offNow=undefined}v.pax=v.type==='mototaxi'&&!v.hail&&rand()<.7;v.cruise=CRUISE[e.ty]*rr(.8,1.05)*v.spec.cruise;v.speed=v.cruise*.7;v.next=-1;aiPos(v,0);return true}return false}
 // how far a car can pull over towards the kerb (to pick up or drop off a passenger)
 function pullRoom(e,v){return Math.max(0,(e.w||RW[e.ty])/2-1.05-laneOf(e,v))}
@@ -3670,6 +3687,8 @@ function chooseNext(v){if(v.route&&v.route.length)return v.route.shift();const e
   outs.sort((p,q)=>(GRAPH.edges[q].dx*e.dx+GRAPH.edges[q].dz*e.dz)-(GRAPH.edges[p].dx*e.dx+GRAPH.edges[p].dz*e.dz));
   return rand()<.65?outs[0]:pick(outs)}
 // mototaxis: they cut through alleys, ride against the flow on small one-way streets, filter between cars and jump some red lights
+// the ones that pass whenever there is room: mototaxis, taxis, busetas, motorcycles and any vehicle someone hailed
+const isEager=v=>!!v&&!v.agent&&(v.type==='mototaxi'||v.type==='taxi'||v.type==='buseta'||v.type==='moto'||!!v.hail);
 const isRebel=v=>!!v&&(v.type==='mototaxi'||v.type==='moto'&&!!v.app)&&!v.agent;
 // traffic mix of Cartagena: mototaxis everywhere (about one in four), lots of taxis and motorcycles, busetas, trucks, pickups, motocarros and bicycles
 function aiType(){const r=rand();return r<.22?'taxi':r<.49?'mototaxi':r<.59?'moto':r<.66?'buseta':r<.672?'chiva':r<.705?'camion':r<.76?'camioneta':r<.79?'motocarro':r<.83?'bici':'car'}
@@ -3699,7 +3718,8 @@ function nearV(x,z){VNB.length=0;const ci=Math.floor(x/VGC)+600,cj=Math.floor(z/
 const JN=new Map();let simT=0;
 function updateAI(v,dt){const e=GRAPH.edges[v.e];
   if(v.next<0)v.next=chooseNext(v);
-  let tgt=v.cruise;const left=e.len-v.t;
+  // passing someone: a bit faster than its usual speed until it is past (mototaxis, taxis and busetas push harder)
+  const eager=isEager(v);let tgt=v.cruise*(v.ovt&&v.lr>.25?(eager?1.22:1.1):1);const left=e.len-v.t;
   if(v.next>=0){const n=GRAPH.edges[v.next];const dot=n.dx*e.dx+n.dz*e.dz;if(dot<.7&&left<18)tgt=Math.min(tgt,dot<0?3:5.5)}else if(left<10)tgt=Math.min(tgt,2);
   // junctions without traffic lights: one street at a time (a short line of cars from the same street may follow), so cars never cross through each other
   {const now=simT;if(v.jn>=0){const J=JN.get(v.jn);if(!J||J.vid!==v.vid)v.jn=-1;else if(v.e!==J.e&&v.t>7||now>J.until){JN.delete(v.jn);v.jn=-1}}
@@ -3743,15 +3763,18 @@ function updateAI(v,dt){const e=GRAPH.edges[v.e];
     if(v.stk>9||v.stk>4&&far>120){v.clearT=4.5;v.stk=0}}
   // lanes: overtake only when the next lane is free (ahead and behind), never right before a junction, and go back to the right after
   {const ml=maxLane(e),nl=LG(e).nl;if(v.lr>ml)v.lr=ml;v.lcT=(v.lcT||rr(0,.6))-dt;
-    if(v.pullT>0||H&&!H.hold&&H.stop){if(v.lr>0&&laneClear(v,e,0,0))v.lr=0}
-    else if(v.lcT<=0&&Math.abs((v.lp||0)-v.lr)<.05){v.lcT=rr(.35,.75);const dJ=dJunc(v,e,left);
-      const slow=lead&&leadAl<(stopAhead?30:38)&&!v.tlStop&&!lead.tlStop&&!lead.qLight&&(stopAhead||lead.speed<v.cruise*.72);
-      if(slow&&v.t>2&&dJ>(stopAhead?9:30)){const c=[];
+    // a taxi or buseta going to pick someone up (or with the player inside) passes the others like the rest, and only keeps to the
+    // right lane for the last stretch before the stop
+    const nearStop=v.pullT>0||H&&(H.hold||H.stop&&(()=>{const S=H.stop;const rem=v.e===S.e?S.t-v.t:v.next===S.e?left+S.t:-1;return rem>=0&&rem<70})());
+    if(nearStop){if(v.lr>0&&laneClear(v,e,0,0))v.lr=0}
+    else if(v.lcT<=0&&Math.abs((v.lp||0)-v.lr)<.05){v.lcT=eager?rr(.2,.45):rr(.35,.75);const dJ=dJunc(v,e,left);
+      const slow=lead&&leadAl<(stopAhead?30:eager?48:38)&&!v.tlStop&&!lead.tlStop&&!lead.qLight&&(stopAhead||lead.speed<v.cruise*(eager?.88:.72));
+      if(slow&&v.t>2&&dJ>(stopAhead?9:eager?16:30)){const c=[];
         if(nl>1){if(reb&&v.lr+.5<=ml)c.push(v.lr+.5);if(v.lr+1<=ml)c.push(v.lr+1);if(v.lr>=1)c.push(v.lr-1);if(reb&&v.lr>=.5)c.push(v.lr-.5)}
         else if(ml>=1){if(reb)c.push(.5);
-          // the oncoming lane: past a stopped vehicle, or a slow one when the street ahead is long and empty
-          if(!e.two||stopAhead||dJ>90&&lead.speed<v.cruise*.6)c.push(1)}
-        for(const L of c){const opp=e.two&&nl===1&&L>.25;if(opp&&dJ<(stopAhead?20:70))continue;if(laneClear(v,e,L,opp?(stopAhead?60:150):0)){if(L>v.lr)v.ovt=true;v.lr=L;break}}}
+          // the oncoming lane: past a stopped vehicle, or a slow one when there is room ahead (mototaxis, taxis and busetas need less of it)
+          if(!e.two||stopAhead||(eager?dJ>50&&lead.speed<v.cruise*.85:dJ>90&&lead.speed<v.cruise*.6))c.push(1)}
+        for(const L of c){const opp=e.two&&nl===1&&L>.25;if(opp&&dJ<(stopAhead?20:eager?42:70))continue;if(laneClear(v,e,L,opp?(stopAhead?60:eager?115:150):0)){if(L>v.lr)v.ovt=true;v.lr=L;break}}}
       else if(v.wantL>v.lr&&nl>1&&v.t>2&&dJ>30){if(laneClear(v,e,Math.min(v.wantL,ml),0))v.lr=Math.min(v.wantL,ml);v.wantL=-1}
       else if(v.lr>0&&(v.ovt||v.lr%1||e.two&&nl===1)){const L=v.lr%1?Math.floor(v.lr):v.lr-1,opp=e.two&&nl===1;
         // back to the right: out of the oncoming lane as soon as there is room; on an avenue only when the right lane is clear for a while
@@ -3779,21 +3802,26 @@ function seatIn(ch,v,rear){const s=v.rig.seat;const hipY=ch.model==='f'?.93:1.0;
 function unseat(ch){if(ch.mesh.parent)ch.mesh.parent.remove(ch.mesh);ch.mesh.visible=false}
 // every vehicle close to the player has someone at the wheel (police cars get an officer)
 for(let i=0;i<QL.alta.drivers+34;i++){const cop=i<22;const ch=buildCharacter(archetype(cop?'policeMoto':rand()<.15?'vendor':'local'));ch.mesh.visible=false;DRV.push({ch,v:null,cop})}
+// agentes de tránsito que patrullan en su moto
+for(let i=0;i<10;i++){const ch=buildCharacter(archetype('transito'));ch.mesh.visible=false;DRV.push({ch,v:null,cop:false,tr:true})}
 let drvT=0;
 function updateDrivers(dt){drvT-=dt;if(drvT<=0){drvT=.3;const pd=v=>(v.hail?-1e5:0)+dist2(v.x,v.z,player.x,player.z);
     const cand=vehicles.filter(v=>v.mesh.visible&&v.rig.near.visible&&v!==player.car&&!v.agent&&(v.ai||v.chase||v.hail||v.tc)).sort((a,b)=>pd(a)-pd(b)).slice(0,Q.drivers);
     for(const d of DRV)if(d.v&&!d.busy&&(!cand.includes(d.v)||d.rear&&!d.cop&&!d.v.pax)){unseat(d.ch);d.v=null;d.rear=false}
     // the police always ride in pairs on their motorcycles
-    for(const v of cand){if(v.pax&&!DRV.some(d=>d.v===v&&d.rear)){const d=DRV.find(d=>!d.v&&!d.busy&&!d.cop);if(d){d.v=v;d.rear=true;seatIn(d.ch,v,true)}}
+    for(const v of cand){if(v.pax&&!DRV.some(d=>d.v===v&&d.rear)){const d=DRV.find(d=>!d.v&&!d.busy&&!d.cop&&!d.tr);if(d){d.v=v;d.rear=true;seatIn(d.ch,v,true)}}
       if(DRV.some(d=>d.v===v&&!d.rear))continue;if(v.type==='police'){const ds=DRV.filter(d=>!d.v&&!d.busy&&d.cop).slice(0,2);if(ds.length<2)continue;ds[0].v=v;seatIn(ds[0].ch,v);ds[1].v=v;ds[1].rear=true;seatIn(ds[1].ch,v,true);continue}
-      const d=DRV.find(d=>!d.v&&!d.busy&&!d.cop);if(!d)continue;d.v=v;seatIn(d.ch,v)}}
+      if(v.type==='transito'){const d=DRV.find(d=>!d.v&&!d.busy&&d.tr);if(d){d.v=v;seatIn(d.ch,v)}continue}
+      const d=DRV.find(d=>!d.v&&!d.busy&&!d.cop&&!d.tr);if(!d)continue;d.v=v;seatIn(d.ch,v)}}
   for(const d of DRV)if(d.v&&!d.busy&&d.ch.mesh.visible)animate(d.ch,0,dt,sitPose(d.v))}
 // cars: legs forward under the dashboard; motorcycles, buses, trucks and open vehicles: shins down
 const sitPose=v=>v&&!v.rig.moto&&!v.rig.open&&!v.bus&&v.type!=='coche'?'car':'sit';
-for(let i=0;i<330;i++)spawnAI(i<210);
+for(let i=0;i<390;i++)spawnAI(i<250);
 for(let i=0;i<4;i++)spawnAI(i<2,'coche');for(let i=0;i<2;i++)spawnAI(true,'chiva');
 // police patrols roam the city with the normal traffic
 for(let i=0;i<QL.alta.patrol;i++)spawnAI(i%2===0,'police');
+// los agentes de tránsito no se quedan parados en los semáforos: andan por las vías en sus motos, con el resto del tránsito
+const transitWant=()=>Math.max(3,Math.ceil(Q.patrol/2));for(let i=0;i<Math.ceil(QL.alta.patrol/2);i++)spawnAI(i%2===0,'transito');
 // people and parked vehicles of the places around the city (CAI, paraderos, parques, terminal…)
 {const n0=STAY.length;LATER.forEach(f=>f());for(let i=n0;i<STAY.length;i++)ALLP.push(STAY[i])}
 
@@ -4419,7 +4447,8 @@ function drawBig(){if(!BIG.open)return;const dpr=Math.min(2,window.devicePixelRa
 /* ---------- traffic upkeep ---------- */
 let upkeep=0;
 function trafficUpkeep(dt){upkeep-=dt;if(upkeep>0)return;upkeep=.5;let pol=0;
-  for(const v of vehicles){if(!v.ai)continue;if(v.type==='police')pol++;if(v.hail)continue;const d=dist2(v.x,v.z,player.x,player.z);if(v.type==='police'?d>520:d>720)placeAI(v,v.type==='police'?'mid':false)}
+  let tra=0;for(const v of vehicles){if(!v.ai)continue;if(v.type==='police')pol++;if(v.type==='transito'&&!v.agent)tra++;if(v.hail||v.agent)continue;const pat=v.type==='police'||v.type==='transito';const d=dist2(v.x,v.z,player.x,player.z);if(pat?d>520:d>720)placeAI(v,pat?'mid':false)}
+  if(tra<transitWant())spawnAI('mid','transito');
   // police patrols on motorcycles keep coming by: the ones that drive away come back on a street 170–420 m from the player
   if(pol<Q.patrol)spawnAI('mid','police')}
 
@@ -4521,19 +4550,6 @@ function updateCrash(dt){if(CR.cd>0)CR.cd-=dt;if(CR.state==='idle')return;CR.t+=
   else if(CR.state==='leave'){animate(ch,0,dt,'sit');if(CR.t>30||dist2(CR.v.x,CR.v.z,player.x,player.z)>320)crReset();return}
   if(CR.state==='walk'||CR.state==='talk'||CR.state==='back'){ch.mesh.position.set(CR.x,standY(CR.x,CR.z),CR.z);ch.mesh.rotation.y=CR.ang}}
 
-/* ---------- agentes de tránsito de pie en los semáforos cercanos: uno por cruce, en la esquina, dirigiendo el tránsito ---------- */
-const TLA={list:[],t:0,corner:new Map()};
-function lightCorner(n,T){let c=TLA.corner.get(n);if(c)return c;let best=null,bs=1e9;
-  for(let k=0;k<16;k++){const a=k/16*TAU+.2;const r=T.w+2.3;const x=T.x+Math.sin(a)*r*1.25,z=T.z+Math.cos(a)*r*1.25;if(!onLand(x,z)||solidAt(x,z))continue;const q=nearestRoad(x,z,14,s=>!s.walk);if(!q)continue;const off=q.d-q.s.w/2;const sc=Math.abs(off-1.1);if(sc<bs){bs=sc;best=[x,z]}}
-  c=best||[T.x+T.w+2,T.z+T.w+2];TLA.corner.set(n,c);return c}
-function updateLightAgents(dt){const want=Q.patrol>=13?8:Q.patrol>=10?6:Q.patrol>=7?4:3;while(TLA.list.length<want){const ch=buildCharacter(archetype('transito'));ch.mesh.visible=false;TLA.list.push({ch,n:-1,ph:rand()*6})}
-  TLA.t-=dt;if(TLA.t<=0){TLA.t=.8;const near=[];for(const [n,T] of EX.tlNodes){const d=dist2(T.x,T.z,player.x,player.z);if(d<Q.crowdD+40)near.push([n,T,d])}near.sort((a,b)=>a[2]-b[2]);
-    // one officer per junction (the two carriageways of an avenue make several nodes close together)
-    const pick=[];for(const q of near){if(pick.length>=want)break;if(pick.some(p=>dist2(p[1].x,p[1].z,q[1].x,q[1].z)<34))continue;pick.push(q)}const keep=new Set(pick.map(q=>q[0]));
-    for(const a of TLA.list)if(a.n>=0&&!keep.has(a.n)){if(a.ch.mesh.parent)a.ch.mesh.parent.remove(a.ch.mesh);a.ch.mesh.visible=false;a.n=-1}
-    for(const q of pick){if(TLA.list.some(a=>a.n===q[0]))continue;const a=TLA.list.find(a=>a.n<0);if(!a)break;a.n=q[0];a.T=q[1];const c=lightCorner(q[0],q[1]);a.x=c[0];a.z=c[1];scene.add(a.ch.mesh);a.ch.mesh.visible=true}}
-  for(const a of TLA.list){if(a.n<0)continue;a.ph+=dt;const T=a.T;const base=Math.atan2(T.x-a.x,T.z-a.z);a.ch.mesh.position.set(a.x,standY(a.x,a.z),a.z);a.ch.mesh.rotation.y=base+Math.sin(a.ph*.35)*.5;
-    animate(a.ch,0,dt,'traffic')}}
 /* ---------- time of day: sun, sky dome, fog, stars, lit windows and street lamps ---------- */
 let gameH=10.3;const DAYRATE=24/(48*60);   // un día dura 48 minutos reales: cada minuto del juego son 2 segundos
 const NIGHT={value:0};
@@ -4760,7 +4776,7 @@ function downPose(p,dt){p.down-=dt;const k=p.down>1?Math.min(1,(5-p.down)*5):Mat
 
 /* ---------- calle viva: locales, interiores, radio, postes, semáforos, grupos de gente ---------- */
 const NIGHTMATS=[];
-const EX=window.EXTRA({outer:(x,z)=>!(x>CD.OSMR[0]&&x<CD.OSMR[2]&&z>CD.OSMR[1]&&z<CD.OSMR[3]),THREE,scene,camera,renderer,player,PPL,buildCharacter,archetype,animate,ground,onLand,solidAt,inPoly,signedArea,nearestRoad,GRAPH,RW,RLIFT,MAP,LM,zoneName,inCentro,isBoca,
+const EX=window.EXTRA({outer:(x,z)=>!(x>CD.OSMR[0]&&x<CD.OSMR[2]&&z>CD.OSMR[1]&&z<CD.OSMR[3]),THREE,scene,camera,renderer,player,PPL,buildCharacter,archetype,animate,ground,onLand,solidAt,inPoly,signedArea,nearestRoad,onCarriage,roadW,GRAPH,RW,RLIFT,MAP,LM,zoneName,inCentro,isBoca,
   toast,fmt,chime,crash,tone,crime,policeNear,isTouch,rand,pick,rr,hash,dist2,clamp,lerp,angLerp,instChunks,place,tiles,TILE,ALLP,LOWEND,heroSpec:HERO_SPEC,nightMats:NIGHTMATS,
   get NIGHT(){return NIGHT},get Q(){return Q},standY,getMoney:()=>money,setMoney:n=>{money=Math.max(0,Math.round(n));$('money').textContent=fmt(money)},getH:()=>gameH,setH:h=>{gameH=((h%24)+24)%24},getAC:()=>AC,getOut:()=>COMP,isMuted:()=>muted});
 EX.init();money=60000;$('money').textContent=fmt(money);
@@ -4875,9 +4891,9 @@ function step(dt,now){simT+=dt;
   if(started&&EX.inside){EX.updateInside(dt,EX.menu?{ix:0,iz:0,run:false}:readInput());updateDay(0);EX.update(dt,now/1000);updateTrafficSnd(dt)}
   else if(started){const lock=EX.menu||EX.busy||rideOpen()||tcOpen()||!!TC.board;const inp=lock?{ix:0,iz:0,run:false}:readInput();
     if(player.car)updateDriven(player.car,dt,inp);else if(TC.board){}else if(EX.tween(dt)){}else if(player.ride){player.x=player.ride.x;player.z=player.ride.z}else updateFoot(dt,inp);EX.update(dt,now/1000);ANI.update();
-    buildVG();let aiN=0,vi=0;for(const v of vehicles){vi++;if(v===player.car)continue;if(v.ai){if(!v.hail&&v.type!=='police'&&aiN++>=Q.cars){v.off=true;continue}v.off=false;
+    buildVG();let aiN=0,trN=0,vi=0;const trW=transitWant();for(const v of vehicles){vi++;if(v===player.car)continue;if(v.ai){if(!v.hail&&v.type!=='police'&&!(v.type==='transito'&&trN++<trW)&&aiN++>=Q.cars){v.off=true;continue}v.off=false;
       if(!v.hail&&!v.chase&&Math.abs(v.x-player.x)+Math.abs(v.z-player.z)>360){if((vi+frameNo)%3)continue;updateAI(v,Math.min(.15,dt*3));continue}updateAI(v,dt)}else updateParked(v,dt)}
-    updateChunks(player.x,player.z,4);trafficUpkeep(dt);updateTransito(dt);updateCrash(dt);updateLightAgents(dt);updateLights(dt);updatePolice(dt);updateService(dt);updateTC(dt);updatePax(dt);updateSmoke(dt);updateAmbient(dt);updateTrafficSnd(dt);updatePeds(dt);updateMission(dt);updateHud(dt);updateCamera(dt);if(frameNo%3===0)drawMini()}
+    updateChunks(player.x,player.z,4);trafficUpkeep(dt);updateTransito(dt);updateCrash(dt);updateLights(dt);updatePolice(dt);updateService(dt);updateTC(dt);updatePax(dt);updateSmoke(dt);updateAmbient(dt);updateTrafficSnd(dt);updatePeds(dt);updateMission(dt);updateHud(dt);updateCamera(dt);if(frameNo%3===0)drawMini()}
   else{orbit+=dt*.08;const gy=standY(player.x,player.z);player.mesh.position.set(player.x,gy,player.z);animate(player.ch,0,dt,'');camera.position.set(player.x+Math.sin(orbit)*60,gy+38,player.z+Math.cos(orbit)*60);camera.lookAt(player.x,gy+6,player.z);
     updateChunks(player.x,player.z,4);buildVG();for(const v of vehicles)if(v.ai)updateAI(v,dt);updatePeds(dt);hudT-=dt;if(hudT<=0){hudT=.5;updateTiles(player.x,player.z);for(const l of LM)l.sprite.visible=dist2(l.x,l.z,player.x,player.z)<420}}
   for(const v of vehicles)v.mesh.visible=!v.off&&dist2(v.x,v.z,player.x,player.z)<(v.tc?Q.vd*1.6:Q.vd);
@@ -4910,7 +4926,7 @@ $('go').disabled=false;$('go').textContent='Jugar';
 $('go').addEventListener('click',()=>{document.documentElement.classList.add('playing');goLandscape();initAudio();initAmbient();initTrafficSnd();if(AC&&AC.state==='suspended')AC.resume();started=true;camFrom=camera.position.clone();camBlend=1;$('start').style.display='none';$('hud').hidden=false;initOffers();toast('Bienvenido a Cartagena',2200);lockMouse()});
 {const sv=savedInfo();if(sv){const b=document.createElement('button');b.id='goLoad';b.textContent='Continuar partida guardada';b.style.cssText='margin:8px 0 0 10px;font:400 20px var(--display);background:#1f9aa6;color:#fff;border:0;border-radius:6px;padding:12px 22px;cursor:pointer';$('go').after(b);
   b.addEventListener('click',()=>{$('go').click();setTimeout(()=>loadGame(),50)})}}
-window.__TORRE=TORRE;window.__city={CHK,GSEGS,lotsOf,segStyle,roadSegs,MAPICONS,SPECIAL,chunkBuild,LM,MALL_SHOPS,CHURCH_NAMES,solidAt,onLand,isWater,roadClear,inSpecial};window.__tc=TCW;window.__tcb=TC;window.__hl=HAILERS;window.__offers=OFFERS;window.__EX=EX;window.__CEL=CEL;window.__ANI=ANI;window.__M=M;window.__tcDoor=tcDoor;window.__dbg={jam:()=>{const n=nodeNear(30,80);const N=GRAPH.nodes[n];TRA.J={x:N.x,z:N.z};TRA.cd=0;const ok=traSpawn(TRA.J);if(ok){TRA.state='coming';TRA.t=0;TRA.arrived=false}return[ok,N.x,N.z]},tp:(x,z,cy)=>{const r=nearestRoad(x,z,400,s=>!s.walk);player.x=r?r.x+2:x;player.z=r?r.z+2:z;if(cy!==undefined)player.cy=cy;camTy=null;camBlend=0;updateTiles(player.x,player.z);updateChunks(player.x,player.z,1e9);return[player.x,player.z,zoneName(player.x,player.z)]},setH:h=>{gameH=h},setW:n=>{W=n;renderStars()},cops:()=>cops.length,state:()=>({W,arrestT,money,hp:player.car?player.car.hp:null,gameH})};window.__gy=ground;window.__gyRaw=groundRaw;window.__hilly=hilly;window.__isW=isWater;window.__TL=TL;window.__r=renderer;window.__scene=scene;window.__cam=camera;window.__game={findRoute,TRA,CR,TLA,player,vehicles,LM,GRAPH,solids,tiles,STAY,peds,RES,DRV,EX,SV,hail,act,cops,get W(){return W}};
+window.__TORRE=TORRE;window.__city={CHK,GSEGS,lotsOf,segStyle,roadSegs,MAPICONS,SPECIAL,chunkBuild,LM,MALL_SHOPS,CHURCH_NAMES,solidAt,onLand,isWater,roadClear,inSpecial,onCarriage};window.__tc=TCW;window.__tcb=TC;window.__hl=HAILERS;window.__offers=OFFERS;window.__EX=EX;window.__CEL=CEL;window.__ANI=ANI;window.__M=M;window.__tcDoor=tcDoor;window.__dbg={jam:()=>{const n=nodeNear(30,80);const N=GRAPH.nodes[n];TRA.J={x:N.x,z:N.z};TRA.cd=0;const ok=traSpawn(TRA.J);if(ok){TRA.state='coming';TRA.t=0;TRA.arrived=false}return[ok,N.x,N.z]},tp:(x,z,cy)=>{const r=nearestRoad(x,z,400,s=>!s.walk);player.x=r?r.x+2:x;player.z=r?r.z+2:z;if(cy!==undefined)player.cy=cy;camTy=null;camBlend=0;updateTiles(player.x,player.z);updateChunks(player.x,player.z,1e9);return[player.x,player.z,zoneName(player.x,player.z)]},setH:h=>{gameH=h},setW:n=>{W=n;renderStars()},cops:()=>cops.length,state:()=>({W,arrestT,money,hp:player.car?player.car.hp:null,gameH})};window.__gy=ground;window.__gyRaw=groundRaw;window.__hilly=hilly;window.__isW=isWater;window.__TL=TL;window.__r=renderer;window.__scene=scene;window.__cam=camera;window.__game={findRoute,TRA,CR,player,vehicles,LM,GRAPH,solids,tiles,STAY,peds,RES,DRV,EX,SV,hail,act,cops,get W(){return W}};
 requestAnimationFrame(frame);
 };
 </script>

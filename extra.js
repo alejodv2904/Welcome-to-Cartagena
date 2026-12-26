@@ -925,9 +925,9 @@ function updateGroups(dt){if(!gPool)return;gT-=dt;if(gT<=0){gT=.7;for(const g of
    ========================================================================================= */
 (function poles(){const items=[],wires=new Map();const pg=(function(){const parts=[new THREE.CylinderGeometry(.11,.16,9,6).translate(0,4.5,0),new THREE.BoxGeometry(1.8,.1,.1).translate(0,8.5,0),new THREE.CylinderGeometry(.22,.22,.6,8).translate(.5,7.7,0)];
     const P=[];parts.forEach(g=>P.push(...g.toNonIndexed().attributes.position.array));const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();return g})();
-  C.MAP.roads.forEach((r,ri)=>{const [ty,,,,name,p]=r;if(ty<3||ty>5)return;let acc=hash(ri,3)*30,prev=null;
+  C.MAP.roads.forEach((r,ri)=>{const [ty,ow,lanes,,name,p]=r;if(ty<3||ty>5)return;const rw=C.roadW(ty,ow,lanes,name);let acc=hash(ri,3)*30,prev=null;
     for(let i=0;i<p.length-2;i+=2){const ax=p[i],az=p[i+1],bx=p[i+2],bz=p[i+3],L=Math.hypot(bx-ax,bz-az);if(L<1)continue;const dx=(bx-ax)/L,dz=(bz-az)/L;
-      for(let s=acc;s<L;s+=32){const off=C.RW[ty]/2+.5;const x=ax+dx*s-dz*off,z=az+dz*s+dx*off;if(C.inCentro(x,z)||!C.onLand(x,z)||C.solidAt(x,z)){prev=null;continue}
+      for(let s=acc;s<L;s+=32){const off=rw/2+.5;const x=ax+dx*s-dz*off,z=az+dz*s+dx*off;if(C.inCentro(x,z)||!C.onLand(x,z)||C.solidAt(x,z)||C.onCarriage(x,z,.35)){prev=null;continue}
         const y=C.ground(x,z),yaw=Math.atan2(dx,dz)+Math.PI/2;items.push({x,z,m:C.place(x,y,z,0,yaw,0)});
         const cur={x,y,z,yaw};if(prev&&Math.hypot(prev.x-x,prev.z-z)<45&&![.25,.5,.75].some(t=>C.solidAt(lerp(prev.x,x,t),lerp(prev.z,z,t)))){const k=Math.floor(x/C.TILE)+'|'+Math.floor(z/C.TILE);let a=wires.get(k);if(!a){a=[];wires.set(k,a)}
           for(const o of [-.8,0,.8]){const ox=Math.sin(yaw)*o,oz=Math.cos(yaw)*o;const ox0=Math.sin(prev.yaw)*o,oz0=Math.cos(prev.yaw)*o;let lx=prev.x+ox0,ly=prev.y+8.58,lz=prev.z+oz0;
@@ -962,12 +962,15 @@ const tlPh=g=>(TL.t+g*18)%TLC;
       const W=Math.max(4,Math.round(q.w));let a2=zeb.get(W);if(!a2){a2=[];zeb.set(W,a2)}a2.push({x:zx,z:zz,m:C.place(zx,C.ground(zx,zz)+C.RLIFT[q.ty]+.018,zz,0,Math.atan2(dx,dz),0)});
       TL.zeb.set(n+'>'+q.o,{d:zd,W:q.w,g:q.g});
       // the car light, on the right of the cars that come in by this arm
-      const x=N.x+dx*(wInt+1.5)+rx*(w+1.1),z=N.z+dz*(wInt+1.5)+rz*(w+1.1);
-      if(C.onLand(x,z)&&!C.solidAt(x,z)){const y=C.ground(x,z),yaw=Math.atan2(dx,dz);poles.push({x,z,m:C.place(x,y,z,0,yaw,0)});groups[q.g].push({x,z,y,yaw});count++}
+      // (on the sidewalk: if that spot falls on a roadway, a bit further from the street or further back along it; if none is free, no pole)
+      let x=0,z=0,okP=false;for(const [al,lt] of [[1.5,1.1],[1.5,1.8],[3,1.1],[3,1.8],[5,1.4],[1.5,2.6],[7,1.4]]){x=N.x+dx*(wInt+al)+rx*(w+lt);z=N.z+dz*(wInt+al)+rz*(w+lt);
+        if(C.onLand(x,z)&&!C.solidAt(x,z)&&!C.onCarriage(x,z,.4)){okP=true;break}}
+      if(okP){const y=C.ground(x,z),yaw=Math.atan2(dx,dz);poles.push({x,z,m:C.place(x,y,z,0,yaw,0)});groups[q.g].push({x,z,y,yaw});count++}
       // a pedestrian light at each end of the zebra, facing the people waiting on the other side
-      for(const sd of [1,-1]){const off=w+.75,px=zx+dx*1.75+rx*off*sd,pz=zz+dz*1.75+rz*off*sd;if(!C.onLand(px,pz)||C.solidAt(px,pz))continue;
+      for(const sd of [1,-1]){const off=w+.75,px=zx+dx*1.75+rx*off*sd,pz=zz+dz*1.75+rz*off*sd;if(!C.onLand(px,pz)||C.solidAt(px,pz)||C.onCarriage(px,pz,.25))continue;
         const py=C.ground(px,pz)+C.RLIFT[q.ty]+.17,yaw=Math.atan2(-rx*sd,-rz*sd);small.push({x:px,z:pz,m:C.place(px,py,pz,0,yaw,0)});pedH[q.g].push({x:px,z:pz,m:C.place(px,py,pz,0,yaw,0)})}}
     if(any)TL.nodes.set(n,{off:wInt+3.2,w:wInt,x:N.x,z:N.z,grp})}
+  TL.poleXZ=poles.map(q=>[q.x,q.z]);TL.pedXZ=small.map(q=>[q.x,q.z]);
   const zm=new THREE.MeshLambertMaterial({color:'#f2f0e8',polygonOffset:true,polygonOffsetFactor:-3});
   for(const [W,items] of zeb){const P=[];const n=Math.max(3,Math.round(W/1.05));for(let k=0;k<n;k++){const x=-W/2+(k+.5)*W/n;const g=new THREE.PlaneGeometry(W/n*.52,2.6);g.rotateX(-Math.PI/2);g.translate(x,0,0);P.push(...g.toNonIndexed().attributes.position.array)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();C.instChunks(g,zm,items,'lamp',false)}
@@ -1093,7 +1096,7 @@ const API={
   get inside(){return inside},get shopDef(){return CUR.def},get shop(){return CUR.shop},IS,SHOPS,seatZ,buildFacades,typeFor,openMenuAt(m){openMenu(m)},
   setSpec(spec){P.spec=Object.assign({},spec);rebuildPlayer();if(inside)IS.add(player.mesh)},
   init(){makeGroups()},
-  act,jump,punch,radioNext,canSprint,footPost,enterCar,exitCar,tween,get entering(){return !!ENT},get busy(){return FADE.busy},fade,tlAt,tlColor,pedPhase,pedGo,zebraAt,zebraMark,zebraBusy,get tlNodes(){return TL.nodes},
+  act,jump,punch,radioNext,canSprint,footPost,enterCar,exitCar,tween,get entering(){return !!ENT},get busy(){return FADE.busy},fade,tlAt,tlColor,pedPhase,pedGo,zebraAt,zebraMark,zebraBusy,get tlNodes(){return TL.nodes},get tlDbg(){return TL},
   updateInside,outPrompt,carPrompt,mini,TYPES,HOURS,isOpen,fmtH,brandOf,charge,funds,HOOK,SPOTS,
   setMenu(k,fn){MENUS[k]=fn},addUI(f){UIS.push(f)},closeMenu,refreshMenu(){if(menuOpen)openMenu(menuOpen,menuOpen.sub&&menuOpen.sub.again?menuOpen.sub.again():menuOpen.sub)},
   update(dt,now){const nv=C.NIGHT.value;C.nightMats[0].emissive.setRGB(nv*.75,nv*.75,nv*.75);C.nightMats[1].emissive.setRGB(nv*.55,nv*.38,nv*.2);updateMarkers(dt,now);updatePlates(dt);updateGroups(dt);updateTL(dt);updateDoors(dt);updateVictims(dt);radioUpdate(dt);hud()},
