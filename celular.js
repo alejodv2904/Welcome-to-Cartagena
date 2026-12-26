@@ -116,6 +116,7 @@ if(C.bigEl){
 const st=document.createElement('style');st.textContent=`
 #phone{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));z-index:31;display:none}
 #phone.on{display:block}
+#phone .pclose{display:none;position:absolute;top:6px;right:-52px;width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:#e4572e;color:#fff;font:700 18px var(--body,system-ui);cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.5)}
 #phone .ph{width:300px;height:min(600px,calc(100vh - 36px));background:#0d0d0f;border-radius:38px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.6),inset 0 0 0 2px #2a2a2e;display:flex;flex-direction:column}
 #phone .scr{flex:1;border-radius:28px;overflow:hidden;background:#f4f2ee;color:#17130f;display:flex;flex-direction:column;font:14px var(--body,system-ui)}
 #phone .sb{display:flex;justify-content:space-between;padding:8px 18px 4px;font:700 12px var(--body,system-ui);color:inherit}
@@ -139,7 +140,7 @@ const st=document.createElement('style');st.textContent=`
 #phone .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#phone .pad button{padding:12px 0;border-radius:50%;aspect-ratio:1;border:0;background:rgba(0,0,0,.07);font:600 22px var(--body,system-ui);cursor:pointer;color:inherit}
 #phone .dial{font:600 28px var(--body,system-ui);text-align:center;min-height:38px;letter-spacing:2px}
 @media (max-width:600px){#phone{left:50%;right:auto;transform:translateX(-50%);bottom:10px}#phone .ph{width:min(300px,calc(100vw - 24px))}}`;document.head.appendChild(st);
-const el=document.createElement('div');el.id='phone';el.innerHTML='<div class="ph"><div class="scr"><div class="sb"><span class="t"></span><span>4G ▮▮▮ 92%</span></div><div class="app"></div></div><div class="hb" title="Inicio"></div></div>';document.body.appendChild(el);
+const el=document.createElement('div');el.id='phone';el.innerHTML='<div class="ph"><div class="scr"><div class="sb"><span class="t"></span><span>4G ▮▮▮ 92%</span></div><div class="app"></div></div><div class="hb" title="Inicio"></div><button class="pclose" aria-label="Cerrar el celular">✕</button></div>';document.body.appendChild(el);
 const scrEl=el.querySelector('.scr'),appEl=el.querySelector('.app'),tEl=el.querySelector('.t');
 let open=false,screen='home',arg=null;const hist=[];
 EX.addUI(()=>open);
@@ -147,7 +148,7 @@ function openPhone(){if(!C.started)return;if(EX.inside&&EX.menu&&!open)EX.closeM
 function closePhone(){open=false;el.classList.remove('on')}
 function go(s,a,noPush){if(!noPush&&screen!==s)hist.push([screen,arg]);if(s==='home')hist.length=0;screen=s;arg=a;render()}
 function back(){const h=hist.pop();if(h){screen=h[0];arg=h[1];render()}else go('home')}
-el.querySelector('.hb').addEventListener('click',()=>go('home'));
+el.querySelector('.hb').addEventListener('click',()=>go('home'));el.querySelector('.pclose').addEventListener('click',closePhone);
 window.addEventListener('keydown',e=>{if(!C.started)return;const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;
   if(open){if(e.code==='Escape'){e.preventDefault();if(screen==='home')closePhone();else back()}else if(e.code==='KeyP'&&!e.repeat)closePhone();return}
   if(e.code==='KeyP'&&!e.repeat&&!EX.menu)openPhone()});
