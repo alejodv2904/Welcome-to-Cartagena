@@ -3736,31 +3736,73 @@ function placeAI(v,near){const r0=near==='mid'?170:near?30:240,r1=near?420:620;f
 // how far a car can pull over towards the kerb (to pick up or drop off a passenger)
 function pullRoom(e,v){return Math.max(0,(e.w||RW[e.ty])/2-1.05-laneOf(e,v))}
 function aiLane(e,v){return laneOf(e,v)+(v.pull||0)*pullRoom(e,v)}
-// how far before and after a junction the turn is drawn as a curve (none when going straight or turning back)
-function turnR(pe,ne){const dot=pe.dx*ne.dx+pe.dz*ne.dz;if(dot>.985||dot<-.35)return 0;return Math.min(clamp(3+(1-dot)*5.5,3,10),pe.len*.45,ne.len*.45)}
-// position and heading on the curve that joins the lane of edge pe with the lane of edge ne (quadratic Bézier through the corner)
-function turnPt(v,pe,ne,R,s){const A=GRAPH.nodes[pe.a],B=GRAPH.nodes[ne.a],l1=aiLane(pe,v),l2=aiLane(ne,v);
-  const p0x=A.x+pe.dx*(pe.len-R)-pe.dz*l1,p0z=A.z+pe.dz*(pe.len-R)+pe.dx*l1,p2x=B.x+ne.dx*R-ne.dz*l2,p2z=B.z+ne.dz*R+ne.dx*l2;
-  // corner: where the two lane lines meet
+// turning: the corner is taken along a curve that leaves the lane of one street and joins the lane of the next one, tangent to both, so
+// the nose never points the wrong way and the vehicle never pivots on the spot. D is how far from the corner (where the two lane lines
+// meet) the curve starts and ends: a street corner is taken with a radius of about 8 m (11 m from avenue to avenue), a bend of the same
+// street as wide as its two stretches allow; the sharpest corners and the turns back at a dead end are drawn too, as a tight U
+function turnD(pe,ne){const dot=pe.dx*ne.dx+pe.dz*ne.dz;if(dot>.985)return 0;const th=Math.acos(clamp(dot,-1,1));
+  const D=isJn(pe.b)?clamp((pe.ty<=2&&ne.ty<=2?11:8)*Math.tan(Math.min(th,2.2)/2),3,12):30;return Math.min(D,pe.len*.45,ne.len*.45)}
+const cubAt=(G,s)=>{const u=1-s,a=u*u*u,b=3*u*u*s,c=3*u*s*s,d=s*s*s;return[a*G.p[0]+b*G.p[2]+c*G.p[4]+d*G.p[6],a*G.p[1]+b*G.p[3]+c*G.p[5]+d*G.p[7]]};
+// the curve of v from edge pe into edge ne: it covers the last R1 m of pe and the first R2 m of ne; k is how much faster than the
+// vehicle's speed its distance along the streets (v.t) has to run so that it moves along the curve at its real speed, and vm the
+// fastest the bend can be taken
+// (the last few are kept on the vehicle: the same curve is asked for several times a frame)
+function turnGeo(v,pe,ne){const l1=aiLane(pe,v),l2=aiLane(ne,v),c=v.tg||(v.tg=[]);
+  for(const q of c)if(q.pe===pe&&q.ne===ne&&q.l1===l1&&q.l2===l2)return q.G;
+  const G=turnGeo0(v,pe,ne,l1,l2);c.push({pe,ne,l1,l2,G});if(c.length>3)c.shift();return G}
+function turnGeo0(v,pe,ne,l1,l2){const D=turnD(pe,ne);if(!D)return null;const A=GRAPH.nodes[pe.a],B=GRAPH.nodes[ne.a];
   const ex=A.x+pe.dx*pe.len-pe.dz*l1,ez=A.z+pe.dz*pe.len+pe.dx*l1,sx=B.x-ne.dz*l2,sz=B.z+ne.dx*l2;const den=pe.dx*ne.dz-pe.dz*ne.dx;
-  let cx=(ex+sx)/2,cz=(ez+sz)/2;if(Math.abs(den)>.05){const u=((sx-ex)*ne.dz-(sz-ez)*ne.dx)/den;if(Math.abs(u)<R*1.5){cx=ex+pe.dx*u;cz=ez+pe.dz*u}}
-  const a=(1-s)*(1-s),b=2*s*(1-s),c=s*s;const x=a*p0x+b*cx+c*p2x,z=a*p0z+b*cz+c*p2z;const tx=2*(1-s)*(cx-p0x)+2*s*(p2x-cx),tz=2*(1-s)*(cz-p0z)+2*s*(p2z-cz);
-  return{x,z,yaw:Math.atan2(tx,tz)}}
+  // the corner: a1 m past the end of pe along its lane, a2 m into ne along its lane (none when the two are almost parallel)
+  let a1=0,a2=0;if(Math.abs(den)>.08){a1=clamp(((sx-ex)*ne.dz-(sz-ez)*ne.dx)/den,-8,8);a2=clamp(((sx-ex)*pe.dz-(sz-ez)*pe.dx)/den,-8,8)}
+  let R1=Math.min(Math.max(D-a1,.8),pe.len*.45),R2=Math.min(Math.max(D+a2,.8),ne.len*.45);
+  // a cramped corner (a very short stretch, or the inside lane of a sharp turn): the curve has to start before the corner and end past
+  // it, or the vehicle would have to go back to reach the next lane, so it takes more of the two stretches (aiPos blends it with the
+  // next curve where they overlap)
+  if(R1+a1<1)R1=Math.min(pe.len*.9,Math.max(R1,1-a1));if(R2-a2<1)R2=Math.min(ne.len*.9,Math.max(R2,1+a2));
+  if(R1+a1<.5)R2=Math.min(ne.len*.9,Math.max(R2,a2+1+2*(.5-R1-a1)));if(R2-a2<.5)R1=Math.min(pe.len*.9,Math.max(R1,1-a1+2*(.5-R2+a2)));
+  const x0=ex-pe.dx*R1,z0=ez-pe.dz*R1,x3=sx+ne.dx*R2,z3=sz+ne.dz*R2,ch=Math.max(.5,Math.hypot(x3-x0,z3-z0));
+  // handles along each lane: as for a curve through the corner, but always forwards, and never longer than the gap between the ends
+  const h1=clamp((R1+a1)*2/3,ch*.38,ch*1.2),h2=clamp((R2-a2)*2/3,ch*.38,ch*1.2);
+  const G={R1,R2,p:[x0,z0,x0+pe.dx*h1,z0+pe.dz*h1,x3-ne.dx*h2,z3-ne.dz*h2,x3,z3],c:[0]};let L=0,q=cubAt(G,0),pa=null,pl=0,kmax=0;
+  // its length (for an even pace) and how tight it gets at its tightest (for the speed)
+  for(let i=1;i<=10;i++){const r=cubAt(G,i/10),l=Math.hypot(r[0]-q[0],r[1]-q[1]),a=Math.atan2(r[0]-q[0],r[1]-q[1]);L+=l;G.c.push(L);
+    if(pa!==null&&l+pl>.05){let da=a-pa;da=((da+Math.PI)%TAU+TAU)%TAU-Math.PI;kmax=Math.max(kmax,Math.abs(da)/((l+pl)/2))}pa=a;pl=l;q=r}
+  G.L=Math.max(.1,L);G.k=clamp((R1+R2)/G.L,.4,3);const th=Math.acos(clamp(pe.dx*ne.dx+pe.dz*ne.dz,-1,1));
+  G.vm=th<.5&&!isJn(pe.b)?1e9:Math.max(1.8,Math.sqrt((v.rig&&v.rig.moto?5.5:4.2)/Math.max(kmax,.01)));return G}
+// position and heading d m into the curve (d from 0 to R1+R2), at an even pace along it
+function turnAt(G,d){const want=clamp(d/(G.R1+G.R2),0,1)*G.L;let i=1;while(i<10&&G.c[i]<want)i++;
+  const s=(i-1+clamp((want-G.c[i-1])/Math.max(1e-6,G.c[i]-G.c[i-1]),0,1))/10,u=1-s,p=G.p;
+  const r=cubAt(G,s),tx=3*u*u*(p[2]-p[0])+6*u*s*(p[4]-p[2])+3*s*s*(p[6]-p[4]),tz=3*u*u*(p[3]-p[1])+6*u*s*(p[5]-p[3])+3*s*s*(p[7]-p[5]);
+  return{x:r[0],z:r[1],yaw:Math.atan2(tx,tz)}}
 function aiPos(v,dt){const e=GRAPH.edges[v.e],A=GRAPH.nodes[e.a];v.lr=Math.min(v.lr||0,maxLane(e));
   if(dt>0){v.pull=lerp(v.pull||0,v.pullT||0,Math.min(1,dt*1.4));
     // changing lanes: a smooth move across, a bit quicker on a motorcycle
     const d=v.lr-(v.lp||0),r=(v.rig.moto?.75:.42)*Math.min(1,Math.abs(d)*2.2+.35)*dt;v.lp=(v.lp||0)+clamp(d,-r,r)}
-  const ln=aiLane(e,v);v.dOff=laneOf(e,{lp:v.lr,type:v.type})-laneOf(e,v);
-  // the nose turns towards the lane it is moving to
-  const lv=dt>0&&v.offNow!==undefined&&v.offE===v.e?clamp((ln-v.offNow)/dt,-3,3):0;v.offNow=ln;v.offE=v.e;const sp=Math.max(Math.abs(v.speed),2);
+  const lt=aiLane(e,v);v.dOff=laneOf(e,{lp:v.lr,type:v.type})-laneOf(e,v);
+  // where it is across the street: on a new stretch it starts from where it really is and reaches its lane no quicker than about 1 m
+  // sideways every 3 m ahead, so a lane that does not line up with the one of the last stretch is joined smoothly instead of with a
+  // sideways jump; the nose turns towards the lane it is moving to
+  let ln=lt,lv=0;if(dt>0&&v.offNow!==undefined){const o=v.offE===v.e?v.offNow:-(v.x-A.x)*e.dz+(v.z-A.z)*e.dx;
+    if(Math.abs(o-lt)<6){const r=Math.abs(v.speed)*.32+.4,want=clamp((lt-o)*2.2,-r,r),w0=v.lvel||0;
+      // (the sideways speed itself builds up and dies down gently, like a hand on the wheel)
+      const w=w0+clamp(want-w0,-4*dt,4*dt);ln=o+w*dt;v.lvel=w;lv=clamp(w,-3,3)}else v.lvel=0}else v.lvel=0;
+  v.offNow=ln;v.offE=v.e;const sp=Math.max(Math.abs(v.speed),2);
   let tx=A.x+e.dx*v.t-e.dz*ln,tz=A.z+e.dz*v.t+e.dx*ln,ty=Math.atan2(e.dx*sp-e.dz*lv,e.dz*sp+e.dx*lv);
-  // turning: follow a curve through the junction instead of pivoting on the corner
-  {const pe=v.pe>=0?GRAPH.edges[v.pe]:null;let C=null;if(pe&&pe.b===e.a){const R=turnR(pe,e);if(R&&v.t<R)C=turnPt(v,pe,e,R,.5+v.t/(2*R))}
-    if(!C&&v.next>=0){const ne=GRAPH.edges[v.next];if(ne.a===e.b){const R=turnR(e,ne);if(R&&e.len-v.t<R)C=turnPt(v,e,ne,R,(v.t-(e.len-R))/(2*R))}}
-    if(C){tx=C.x;tz=C.z;ty=C.yaw}}
+  // turning: follow the curve through the junction instead of pivoting on the corner
+  // (on a short stretch the curve out of the last corner and the one into the next can overlap: the vehicle passes from one to the other)
+  {const pe=v.pe>=0?GRAPH.edges[v.pe]:null;let G1=null,G2=null,d1=0,d2=0;v.tk=1;v.curV=0;
+    if(pe&&pe.b===e.a&&v.t<e.len*.9){G1=turnGeo(v,pe,e);if(G1&&v.t<G1.R2){d1=G1.R1+v.t;v.curV=G1.vm}else G1=null}
+    if(v.next>=0){const ne=GRAPH.edges[v.next];if(ne.a===e.b&&e.len-v.t<e.len*.9){G2=turnGeo(v,e,ne);if(G2&&e.len-v.t<G2.R1)d2=v.t-(e.len-G2.R1);else G2=null}}
+    if(G1||G2){let C;if(G1&&G2){const a=e.len-G2.R1,w=clamp((v.t-a)/Math.max(.01,G1.R2-a),0,1),c1=turnAt(G1,d1),c2=turnAt(G2,d2);
+        C={x:lerp(c1.x,c2.x,w),z:lerp(c1.z,c2.z,w),yaw:angLerp(c1.yaw,c2.yaw,w)};v.tk=lerp(G1.k,G2.k,w)}
+      else{const G=G1||G2;C=turnAt(G,G1?d1:d2);v.tk=G.k}
+      tx=C.x;tz=C.z;ty=C.yaw;v.offNow=lt;v.lvel=0}}
   if(dt>0&&dist2(tx,tz,v.x,v.z)<6){v.x=lerp(v.x,tx,Math.min(1,dt*8));v.z=lerp(v.z,tz,Math.min(1,dt*8))}else{v.x=tx;v.z=tz}
-  v.yaw=dt>0?angLerp(v.yaw,ty,Math.min(1,dt*9)):ty;syncCar(v)}
-function chooseNext(v){if(v.route&&v.route.length)return v.route.shift();const e=GRAPH.edges[v.e],B=GRAPH.nodes[e.b];let outs=B.out.filter(o=>GRAPH.edges[o].b!==e.a);
+  // the nose turns no quicker than the vehicle could steer at its speed (a car turns on a circle of about 2.2 m at the tightest, a
+  // motorcycle 1.2 m), so a cramped bend or a sudden step of the lane never whips it round
+  if(dt>0){let dy=ty-v.yaw;dy=((dy+Math.PI)%TAU+TAU)%TAU-Math.PI;const lim=Math.max(.9,Math.abs(v.speed)/(v.rig.moto?1.2:2.2))*dt;v.yaw+=clamp(dy*Math.min(1,dt*9),-lim,lim)}
+  else v.yaw=ty;syncCar(v)}
+function chooseNext(v,ei){if(v.route&&v.route.length)return v.route.shift();const e=GRAPH.edges[ei===undefined?v.e:ei],B=GRAPH.nodes[e.b];let outs=B.out.filter(o=>GRAPH.edges[o].b!==e.a);
   if(isRebel(v)&&B.mout){const m=B.mout.filter(o=>GRAPH.edges[o].b!==e.a);if(m.length&&(e.moto||rand()<.3))return pick(m)}
   if(!outs.length&&e.moto&&B.mout)outs=B.mout.filter(o=>GRAPH.edges[o].b!==e.a);
   if(v.type==='coche'){const c=outs.filter(o=>{const n=GRAPH.nodes[GRAPH.edges[o].b];return inCentro(n.x,n.z)});if(c.length)outs=c}
@@ -3803,6 +3845,12 @@ function updateAI(v,dt){const e=GRAPH.edges[v.e];
   // passing someone: a bit faster than its usual speed until it is past (mototaxis, taxis and busetas push harder)
   const eager=isEager(v);let tgt=v.cruise*(v.ovt&&v.lr>.25?(eager?1.22:1.1):1);const left=e.len-v.t;
   if(v.next>=0){const n=GRAPH.edges[v.next];const dot=n.dx*e.dx+n.dz*e.dz;if(dot<.7&&left<18)tgt=Math.min(tgt,dot<0?3:5.5)}else if(left<10)tgt=Math.min(tgt,2);
+  // curves: no faster than the bend allows (braking in time before it, and still easy on the way out of it)
+  if(v.next>=0&&left<70){const n=GRAPH.edges[v.next],G=turnGeo(v,e,n);if(G&&G.vm<tgt)tgt=Math.min(tgt,Math.sqrt(G.vm*G.vm+7*Math.max(0,left-G.R1)));
+    // and the corner right after a short stretch: its way on is chosen already (vehicles on a route have it), to slow down in time
+    if(n.len<25&&left<45){let f=-1;if(v.route&&v.route.length)f=v.route[0];else{if(!v.n2||v.n2[0]!==v.next)v.n2=[v.next,chooseNext(v,v.next)];f=v.n2[1]}
+      const F=f>=0?GRAPH.edges[f]:null;if(F&&F.a===n.b){const H=turnGeo0(v,n,F,aiLane(n,v),aiLane(F,v));if(H&&H.vm<tgt)tgt=Math.min(tgt,Math.sqrt(H.vm*H.vm+7*Math.max(0,left+n.len-H.R1)))}}}
+  if(v.curV)tgt=Math.min(tgt,v.curV);
   // junctions without traffic lights: one street at a time (a short line of cars from the same street may follow), so cars never cross through each other
   {const now=simT;if(v.jn>=0){const J=JN.get(v.jn);if(!J||J.vid!==v.vid)v.jn=-1;else if(v.e!==J.e&&v.t>7||now>J.until){JN.delete(v.jn);v.jn=-1}}
     const nb=e.b;if(!(v.clearT>0)&&!v.ghost&&!isRebel(v)&&v.next>=0&&left<v.len/2+9&&v.jn!==nb&&(PADJ.get(nb)||[]).length>=3&&!EX.tlAt(nb)){const J=JN.get(nb);
@@ -3866,8 +3914,8 @@ function updateAI(v,dt){const e=GRAPH.edges[v.e];
   if(!player.car&&!player.ride&&!EX.inside){const rx=player.x-v.x,rz=player.z-v.z;const al=rx*sy+rz*cy;if(al>0&&al<10&&Math.abs(rx*cy-rz*sy)<2.2)tgt=Math.min(tgt,Math.max(0,al-4))}
   if(!free)for(const p of peds){if(!p.vis)continue;const rx=p.x-v.x,rz=p.z-v.z;if(Math.abs(rx)>10||Math.abs(rz)>10)continue;const al=rx*sy+rz*cy;if(al>0&&al<8&&Math.abs(rx*cy-rz*sy)<1.8)tgt=Math.min(tgt,Math.max(0,al-3.5))}
   v.speed=lerp(v.speed,tgt,Math.min(1,dt*(tgt<v.speed?4:1.7)));
-  v.t+=v.speed*dt;if(H&&H.stop&&!H.halt&&v.e===H.stop.e&&v.t>H.stop.t)v.t=H.stop.t;
-  while(v.t>=GRAPH.edges[v.e].len){v.t-=GRAPH.edges[v.e].len;if(v.next<0){placeAI(v,false);return}const ne=GRAPH.edges[v.next];if(LG(ne).nl>1&&LG(GRAPH.edges[v.e]).nl<2&&v.len<6)v.wantL=Math.floor(rand()*LG(ne).nl);v.pe=v.e;v.e=v.next;v.next=-1;v.cruise=CRUISE[ne.ty]*rr(.8,1.05)*v.spec.cruise*(isRebel(v)?1.18:1)*(v.hail?1.1:1);v.runRed=rand()<.6}
+  v.t+=v.speed*dt*(v.tk||1);if(H&&H.stop&&!H.halt&&v.e===H.stop.e&&v.t>H.stop.t)v.t=H.stop.t;
+  while(v.t>=GRAPH.edges[v.e].len){v.t-=GRAPH.edges[v.e].len;if(v.next<0){placeAI(v,false);return}const ne=GRAPH.edges[v.next];if(LG(ne).nl>1&&LG(GRAPH.edges[v.e]).nl<2&&v.len<6)v.wantL=Math.floor(rand()*LG(ne).nl);v.pe=v.e;v.e=v.next;v.next=v.n2&&v.n2[0]===v.e&&!(v.route&&v.route.length)?v.n2[1]:-1;v.n2=null;v.cruise=CRUISE[ne.ty]*rr(.8,1.05)*v.spec.cruise*(isRebel(v)?1.18:1)*(v.hail?1.1:1);v.runRed=rand()<.6}
   aiPos(v,dt)}
 // wheels, steering, suspension and level of detail for every visible vehicle
 function updateRigs(dt){const nd=Q.view>600?100:Q.view>450?75:60;const night=NIGHT.value>.5;
