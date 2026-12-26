@@ -178,27 +178,40 @@ const QL={alta:{shPpl:40,pr:1.5,maxPix:2.4e6,shadow:true,smap:2048,every:2,view:
   media:{shPpl:28,pr:1.25,maxPix:1.5e6,shadow:true,smap:1024,every:3,view:640,trim:220,tree:380,bal:170,boug:110,lamp:300,peds:570,skin:16,nearD:36,crowdD:160,cars:240,patrol:13,drivers:20,treeShadow:false,grp:75,res:3000,vd:260,fog:[220,630]},
   baja:{shPpl:20,pr:1,maxPix:.9e6,shadow:false,smap:512,every:4,view:520,trim:140,tree:260,bal:110,boug:70,lamp:220,peds:390,skin:10,nearD:28,crowdD:130,cars:170,patrol:10,drivers:14,treeShadow:false,grp:55,res:2000,vd:200,fog:[170,500]},
   // for weak / integrated graphics: renders at a reduced resolution (stretched to the screen), short view, few animated people
+  // for very weak computers (Chromebooks and laptops with 2 cores, Atom / Celeron / Bay Trail graphics): very low resolution, short view, few people and cars
+  muybaja:{shPpl:10,pr:.6,maxPix:.24e6,shadow:false,smap:512,every:4,view:290,trim:60,tree:120,bal:45,boug:30,lamp:100,peds:150,skin:2,nearD:14,crowdD:70,cars:60,patrol:5,drivers:5,treeShadow:false,grp:22,res:600,vd:110,fog:[90,280]},
   minima:{shPpl:15,pr:.75,maxPix:.45e6,shadow:false,smap:512,every:4,view:380,trim:90,tree:170,bal:70,boug:45,lamp:150,peds:240,skin:4,nearD:20,crowdD:100,cars:110,patrol:7,drivers:10,treeShadow:false,grp:35,res:1300,vd:150,fog:[120,370]}};
 // resScale: extra resolution drop that 'auto' applies below the lowest level when the computer still can't keep up
 let resScale=1;
 const prFor=q=>resScale*Math.max(.4,Math.min(window.devicePixelRatio||1,q.pr,Math.sqrt(q.maxPix/Math.max(1,window.innerWidth*window.innerHeight))));
-const QORDER=['minima','baja','media','alta'];
-const QNAME={minima:'mínima',baja:'baja',media:'media',alta:'alta'};
+const QORDER=['muybaja','minima','baja','media','alta'];
+const QNAME={muybaja:'muy baja',minima:'mínima',baja:'baja',media:'media',alta:'alta'};
 let qMode='auto';try{qMode=localStorage.getItem('cl_quality')||'auto'}catch(e){}
 if(qMode!=='auto'&&!QL[qMode])qMode='auto';
 // auto mode starts where it settled last time, so a weak computer doesn't spend the first seconds at a level it can't handle
 let autoStart=null;try{autoStart=localStorage.getItem('cl_auto_level')}catch(e){}
-const autoFirst=()=>QL[autoStart]?autoStart:(LOWEND?'baja':'media');
+// very weak computer (2 cores, 2 GB of memory or less, or a Chromebook with up to 4 cores): start at the lowest level; auto moves up if there is room
+const WEAK=(navigator.hardwareConcurrency||8)<=2||(navigator.deviceMemory||8)<=2||/CrOS/.test(navigator.userAgent)&&(navigator.hardwareConcurrency||8)<=4;
+const autoFirst=()=>WEAK&&QORDER.indexOf(autoStart)>0?'muybaja':QL[autoStart]?autoStart:(WEAK?'muybaja':LOWEND?'baja':'media');
 let qLevel=qMode!=='auto'?qMode:autoFirst();let Q=QL[qLevel];
 // warm Caribbean colour grade applied at the end of every material (saturation, contrast, warm highlights)
 THREE.ShaderChunk.fog_fragment+=`
 {vec3 gc=gl_FragColor.rgb;float gl=dot(gc,vec3(.299,.587,.114));gc=mix(vec3(gl),gc,1.2);gc=(gc-.5)*1.1+.5;
  gc*=mix(vec3(.94,.97,1.06),vec3(1.06,1.0,.9),smoothstep(.15,.8,gl));gl_FragColor.rgb=max(gc,0.0);}`;
 // edge smoothing (MSAA) costs a lot on weak graphics, so it's off when the game is (or last settled) at the low levels
-const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:!LOWEND&&qLevel!=='baja'&&qLevel!=='minima',powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:!LOWEND&&!WEAK&&qLevel!=='baja'&&qLevel!=='minima'&&qLevel!=='muybaja',powerPreference:'high-performance'});
 renderer.setPixelRatio(prFor(Q));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
 const scene=new THREE.Scene();
+/* three.js recalcula cada cuadro la posición de TODOS los objetos de la escena (unos 20.000), aunque solo se vean unos 2.500: aquí se
+   saltan los que están ocultos (y todo lo que cuelga de ellos), y se ponen al día completos el primer cuadro en que vuelven a verse */
+scene.autoUpdate=false;const O3U=THREE.Object3D.prototype.updateMatrixWorld;
+function smw(o,force){if(!o.visible){o._skp=1;return}if(o._skp){o._skp=0;force=true}
+  if(o.updateMatrixWorld!==O3U){o.updateMatrixWorld(force);return}
+  if(o.matrixAutoUpdate)o.updateMatrix();
+  if(o.matrixWorldNeedsUpdate||force){o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix);o.matrixWorldNeedsUpdate=false;force=true}
+  const c=o.children;for(let i=0;i<c.length;i++)smw(c[i],force)}
+function sceneMatrices(){if(scene.matrixWorldNeedsUpdate||scene.matrixAutoUpdate){scene.updateMatrix();scene.matrixWorld.copy(scene.matrix);scene.matrixWorldNeedsUpdate=false}const c=scene.children;for(let i=0;i<c.length;i++)smw(c[i],false)}
 
 scene.fog=new THREE.Fog(0xc8d8e0,Q.fog[0],Q.fog[1]);
 const camera=new THREE.PerspectiveCamera(60,1,0.4,Q.view+200);
@@ -4713,19 +4726,20 @@ const ANI=window.ANIMALES({THREE,scene,player,onLand,solidAt,nearestRoad,standY,
 /* ---------- main loop ---------- */
 let last=performance.now(),orbit=0;
 let frameNo=0,ftAcc=0,ftN=0,ftT=0,goodWin=0;
-function applyQuality(level){qLevel=level;Q=QL[level];if(level!=='minima'||qMode!=='auto')resScale=1;resize();
+function applyQuality(level){qLevel=level;Q=QL[level];if(level!==QORDER[0]||qMode!=='auto')resScale=1;resize();
   scene.fog.near=Q.fog[0];scene.fog.far=Q.fog[1];camera.far=Q.view+200;camera.updateProjectionMatrix();
   sun.castShadow=Q.shadow;if(sun.shadow.mapSize.x!==Q.smap){sun.shadow.mapSize.set(Q.smap,Q.smap);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}renderer.shadowMap.needsUpdate=true;
   updateTiles(player.x,player.z);qBtn.textContent='Calidad: '+(qMode==='auto'?'Auto ('+QNAME[level]+')':QNAME[level]);
   if(qMode==='auto')try{localStorage.setItem('cl_auto_level',level)}catch(e){}}
 function adaptQuality(dt){ftAcc+=dt;ftN++;ftT+=dt;if(ftT<2.5)return;const avg=ftAcc/ftN*1000;ftAcc=ftN=ftT=0;showPerf(avg);if(qMode!=='auto'||!started)return;const i=QORDER.indexOf(qLevel);
   // already at the lowest level: lower the resolution step by step (down to 45%) until it runs at ~35 FPS, and give it back when there is room
-  if(i===0&&avg>28&&resScale>.45){resScale=Math.max(.45,resScale*.82);resize();goodWin=0;return}
+  // (muy baja already renders at a low resolution: it goes down only to 80%)
+  {const lo=qLevel==='muybaja'?.8:.45;if(i===0&&avg>28&&resScale>lo){resScale=Math.max(lo,resScale*.82);resize();goodWin=0;return}}
   if(i===0&&resScale<1&&avg<20){resScale=Math.min(1,resScale*1.12);resize();goodWin=0;return}
   if(avg>24&&i>0){applyQuality(QORDER[i-1]);goodWin=0}else if(avg<12.5&&i<QORDER.length-1&&resScale>=1){if(++goodWin>=4){applyQuality(QORDER[i+1]);goodWin=0}}else goodWin=0}
-function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000;const dt=Math.max(0,Math.min(.05,rawDt));last=now;frameNo++;syncLock();if(PAUSE.open||BIG.open){trafficPause();renderer.render(EX.inside?EX.IS:scene,camera);return}adaptQuality(Math.min(rawDt,.2));step(dt,now);
+function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000;const dt=Math.max(0,Math.min(.05,rawDt));last=now;frameNo++;syncLock();if(PAUSE.open||BIG.open){trafficPause();if(!EX.inside)sceneMatrices();renderer.render(EX.inside?EX.IS:scene,camera);return}adaptQuality(Math.min(rawDt,.2));step(dt,now);
   {const r=camera.far*.92;skyDome.scale.set(-r,r,r);skyDome.position.copy(camera.position)}
-  renderer.render(EX.inside?EX.IS:scene,camera)}
+  if(!EX.inside)sceneMatrices();renderer.render(EX.inside?EX.IS:scene,camera)}
 /* ---------- lanchas y barcos que pasan por la bahía: de La Bodeguita hacia el sur (Bocachica) y del puerto al fondeadero, por el agua más abierta ---------- */
 const BOATS=(function(){const D4=[[1,0],[-1,0],[0,1],[0,-1]],D8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],G=20,X0=-3400,Z0=-1200,NX=Math.ceil(9400/G),NZ=Math.ceil(10800/G),N=NX*NZ,cl=new Uint8Array(N).fill(255),QB=[];
   const idx=(x,z)=>{const a=Math.floor((x-X0)/G),b=Math.floor((z-Z0)/G);return a<0||b<0||a>=NX||b>=NZ?-1:b*NX+a};
@@ -4817,9 +4831,10 @@ const gpuEl=document.createElement('div');gpuEl.id='gpuInfo';$('topR').appendChi
 const GPU=(function(){let n='';try{const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');n=x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)}catch(e){}
   const soft=/swiftshader|llvmpipe|software|basic render/i.test(n);n=n.replace(/\(R\)|\(TM\)/g,'');const m=n.match(/ANGLE \([^,]*,\s*([^,]+?)\s*(\(0x|Direct3D|,|\)|$)/);return{name:(m?m[1]:n).replace(/\s*\(TM\)|\(R\)/g,'').slice(0,48)||'desconocida',soft}})();
 function showPerf(avg){const fps=Math.round(1000/Math.max(1,avg));gpuEl.textContent=(GPU.soft?'⚠ Sin tarjeta gráfica (software) · ':'GPU: '+GPU.name+' · ')+fps+' FPS';gpuEl.classList.toggle('bad',GPU.soft||fps<25)}
-const qBtn=$('qBtn');qBtn.addEventListener('click',()=>{const order=['auto','alta','media','baja','minima'];qMode=order[(order.indexOf(qMode)+1)%order.length];try{localStorage.setItem('cl_quality',qMode)}catch(e){}applyQuality(qMode==='auto'?autoFirst():qMode);toast(qBtn.textContent,1200)});
+const qBtn=$('qBtn');qBtn.addEventListener('click',()=>{const order=['auto','alta','media','baja','minima','muybaja'];qMode=order[(order.indexOf(qMode)+1)%order.length];try{localStorage.setItem('cl_quality',qMode)}catch(e){}applyQuality(qMode==='auto'?autoFirst():qMode);toast(qBtn.textContent,1200)});
 // no graphics card in use (hardware acceleration off or blocked): start at the lowest level and say how to fix it
-if(GPU.soft&&qMode==='auto')qLevel='minima';
+// weak integrated graphics (Bay Trail / Braswell / Atom, old phone GPUs): also the lowest level
+if(qMode==='auto'&&(GPU.soft||/BYT|Bay ?Trail|Braswell|BSW|Cherry ?Trail|CHV|Atom|Mali-T|PowerVR|Adreno\D{0,8}[34]\d\d/i.test(GPU.name)))qLevel='muybaja';
 applyQuality(qLevel);
 if(GPU.soft)$('go').addEventListener('click',()=>setTimeout(()=>toast('Tu navegador no está usando la tarjeta gráfica: activa la aceleración por hardware en su configuración y reinícialo',9000),2600));
 $('go').disabled=false;$('go').textContent='Jugar';
