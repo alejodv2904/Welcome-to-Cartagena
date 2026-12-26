@@ -47,15 +47,6 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
 #btns{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;align-items:flex-end;pointer-events:none}
 #btns button{pointer-events:auto;touch-action:none;min-width:92px;height:56px;border-radius:28px;border:2px solid var(--line);background:rgba(23,19,15,.7);color:var(--sand);font:700 18px var(--body);letter-spacing:.04em}
 #btns button.down{background:var(--coral);border-color:var(--coral)}
-#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(23,19,15,.55),rgba(23,19,15,.88));padding:16px;box-sizing:border-box;z-index:5}
-#start .box{max-width:540px;max-height:100%;overflow:auto;text-align:left}
-#start h1{font-family:var(--display);font-weight:400;font-size:clamp(38px,9vw,64px);line-height:1;margin:0 0 6px;color:var(--ochre);text-shadow:0 4px 0 var(--coral)}
-#start p{margin:8px 0;font-size:18px;line-height:1.25}
-#start .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:16px;margin:12px 0;color:#e8dcb8}
-#start .keys b{color:var(--ochre)}
-#start .fine{font-size:14px;opacity:.75}
-#go{margin-top:8px;font:400 24px var(--display);background:var(--coral);color:#fff;border:0;border-radius:6px;padding:12px 34px;cursor:pointer;box-shadow:0 4px 0 #8f2d14}
-#go:disabled{opacity:.6;cursor:wait}
 #rideUI{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:30;background:rgba(10,8,6,.35)}#rideUI.on{display:flex}
 #rideUI .sbox{width:min(460px,calc(100vw - 32px));max-height:calc(100vh - 40px);overflow:auto;background:rgba(23,19,15,.93);border:1px solid rgba(240,180,41,.5);border-radius:10px;padding:16px;color:#f5ead7;font:15px var(--body)}
 #rideUI h3{margin:0 0 4px;font:400 22px var(--display);color:#f0b429}#rideUI .sub{margin:0 0 10px;opacity:.8}#rideUI .items{display:flex;flex-direction:column;gap:6px}
@@ -65,8 +56,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
 #rideUI .items{max-height:min(52vh,420px);overflow:auto;padding-right:2px}#rideUI .none{opacity:.75;padding:10px 4px}
 #rideUI .foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px}#rideUI .close{background:#e4572e;color:#fff;border:0;border-radius:6px;padding:10px 20px;font:700 15px var(--body);cursor:pointer}
 #gpuInfo{font-size:12px;background:rgba(23,19,15,.6);padding:2px 6px;border-radius:4px;max-width:270px;text-align:right}#gpuInfo.bad{color:#ffb4a0}
-#go:active{transform:translateY(3px);box-shadow:0 1px 0 #8f2d14}
-#bMenu,#rotate,#start .tkeys{display:none}
+#bMenu,#rotate{display:none}
 /* ===== Celular y tableta (pantalla táctil), pensado para jugar en horizontal =====
    arriba a la izquierda: minimapa y, a su lado, barrio y encargo · arriba a la derecha: hora, dinero, sonido y menú, energía y estrellas
    abajo a la izquierda: joystick · abajo a la derecha: cruz de 4 botones de acción y, a su lado, una columna de botones pequeños
@@ -109,20 +99,64 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
 .is-touch #phone{left:50%;right:auto;bottom:calc(8px + var(--sb));transform:translateX(-50%)}
 .is-touch #phone .ph{height:min(600px,calc(100vh - 16px - var(--sb) - var(--st)));width:min(300px,calc(100vw - 24px))}
 .is-touch #phone .pclose{display:block}
-@media (max-height:500px){#start .box{max-width:640px}#start h1{font-size:clamp(30px,11vh,46px)}#start p{font-size:15px;margin:6px 0}#start .keys{font-size:14px;margin:8px 0}#go{font-size:20px;padding:10px 28px}
+@media (max-height:500px){
   #rideUI .sbox,#shopUI .sbox,#pause .pbox{max-height:calc(100vh - 16px)!important;padding:12px!important}
-  #start .box{position:relative}#go,#goLoad{position:sticky;bottom:0}
   html #pause .pbox{width:min(560px,calc(100vw - 32px))}html #pause h2{font-size:24px;margin:0 0 8px}html #pause .pbtns{display:grid;grid-template-columns:1fr 1fr}html #pause .pbtns .main{grid-column:1/-1}html #pause button{padding:9px 12px;font-size:15px}
   html #bigmap .bmleg{flex-wrap:nowrap;overflow-x:auto;padding:6px 8px;left:8px;bottom:8px;max-width:calc(100vw - 16px);box-sizing:border-box}html #bigmap .bmleg button{flex:none;font-size:13px;padding:3px 7px}html #bigmap .bmleg .note{display:none}
   html #bigmap .bmhead{top:8px;left:8px;right:8px;gap:6px}html #bigmap .bmhead b{font-size:20px}}
-.is-touch #pause .pkeys,.is-touch #bigmap .bmhead span:nth-of-type(2){display:none}
-.is-touch #start .keys{display:none}.is-touch #start .tkeys{display:grid}
+.is-touch #bigmap .bmhead span:nth-of-type(2){display:none}
 /* teléfono en vertical: pedir que lo giren (el juego se maneja con los dos pulgares en horizontal) */
 #rotate{position:fixed;inset:0;z-index:60;background:var(--ink);color:var(--sand);flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;box-sizing:border-box}
 #rotate b{font:400 28px var(--display);color:var(--ochre)}#rotate span{font-size:18px;max-width:300px;line-height:1.3}
 #rotate i{width:58px;height:96px;border:4px solid var(--sand);border-radius:12px;animation:rot 2.2s ease-in-out infinite}
 @keyframes rot{0%,20%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (max-width:700px){.is-touch.playing #rotate{display:flex}}
+/* ===== cinemática de inicio (intro.js): logo de DV STUDIOS, pantallas de carga con Cartagena y el nombre del juego ===== */
+#start{position:fixed;inset:0;z-index:5;background:#000;overflow:hidden;transition:opacity .7s;user-select:none}
+#start.gone{opacity:0;pointer-events:none}
+#studio{position:absolute;inset:0;z-index:3;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:introOut .7s 4.3s forwards;cursor:pointer}
+#studio .dv{position:relative;font:400 clamp(90px,24vmin,210px)/1 var(--display);letter-spacing:.02em;color:transparent;background:linear-gradient(180deg,#fff6d6 0%,#f0b429 45%,#c0661f 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 6px 18px rgba(240,180,41,.35));animation:dvIn 1.6s .3s cubic-bezier(.2,.9,.25,1.2) both}
+#studio .dv::after{content:'DV';position:absolute;inset:0;color:transparent;background:linear-gradient(180deg,#fff 0%,#fff6c8 60%,#ffd77a 100%);-webkit-background-clip:text;background-clip:text;opacity:0;animation:dvFlash 1.2s 1.9s ease-out both}
+#studio .line{width:min(52vw,420px);height:2px;background:linear-gradient(90deg,transparent,#f0b429,transparent);margin:8px 0 12px;animation:lineIn .9s 1.2s ease-out both}
+#studio .studios{font:700 clamp(18px,4.4vmin,34px) var(--body);color:#f3e6c4;letter-spacing:.7em;padding-left:.7em;animation:studiosIn 1.3s 1.3s ease-out both}
+#studio .pres{font:600 clamp(13px,2.6vmin,18px) var(--body);color:rgba(243,230,196,.6);letter-spacing:.35em;margin-top:22px;animation:fadeUp .8s 2.5s ease-out both}
+@keyframes dvIn{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:none}}
+@keyframes dvFlash{0%{opacity:0}25%{opacity:.9}100%{opacity:0}}
+@keyframes lineIn{from{transform:scaleX(0);opacity:0}to{transform:none;opacity:1}}
+@keyframes studiosIn{from{opacity:0;transform:scaleX(1.6)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes introOut{to{opacity:0}}
+#start.skip #studio,#start.past #studio{display:none}
+#load{position:absolute;inset:0;opacity:0;animation:fadeIn .9s 4.4s forwards}
+#start.skip #load{animation-delay:0s}
+@keyframes fadeIn{to{opacity:1}}
+#load .slides{position:absolute;inset:0;background:#000}
+#load .slide{position:absolute;inset:0;opacity:0;animation:slideCycle 30s calc(4.4s + var(--i)*5s) infinite linear}
+#load .slide canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kenBurns 30s calc(4.4s + var(--i)*5s) infinite linear}
+#start.skip #load .slide,#start.skip #load .slide canvas{animation-delay:calc(var(--i)*5s)}
+@keyframes slideCycle{0%{opacity:0}3.5%{opacity:1}16.7%{opacity:1}20.2%{opacity:0}100%{opacity:0}}
+@keyframes kenBurns{0%{transform:scale(1.03)}20%{transform:scale(1.13) translate(var(--kx),var(--ky))}100%{transform:scale(1.13) translate(var(--kx),var(--ky))}}
+#load .slide .cap{position:absolute;left:calc(24px + env(safe-area-inset-left,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px));font:700 clamp(13px,2.4vmin,17px) var(--body);letter-spacing:.14em;text-transform:uppercase;color:#fff;text-shadow:0 2px 4px #000}
+#load .logo{position:absolute;right:calc(28px + env(safe-area-inset-right,0px));top:calc(18px + env(safe-area-inset-top,0px));text-align:right;animation:logoIn 1s 4.9s cubic-bezier(.2,.9,.3,1.3) both}
+#start.skip #load .logo{animation-delay:.4s}
+#load .logo small{display:block;font:700 clamp(10px,2vmin,14px) var(--body);letter-spacing:.4em;color:#fff;text-shadow:0 2px 3px #000;margin-bottom:2px}
+#load .logo h1{margin:0;font:400 clamp(44px,12vmin,104px)/.9 var(--display);color:#fff;text-shadow:-3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000,3px 3px 0 #000,0 3px 0 #000,0 -3px 0 #000,3px 0 0 #000,-3px 0 0 #000,0 10px 18px rgba(0,0,0,.6)}
+#load .logo h1 em{display:block;font-style:normal;color:#f0b429;font-size:.82em;letter-spacing:.06em}
+@keyframes logoIn{from{opacity:0;transform:scale(1.4)}to{opacity:1;transform:none}}
+#load .foot{position:absolute;left:0;right:0;bottom:0;padding:0 calc(24px + env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) calc(24px + env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:center;gap:10px;background:linear-gradient(0deg,rgba(0,0,0,.7),transparent);padding-top:40px}
+#load .lbl{align-self:flex-end;font:700 13px var(--body);letter-spacing:.2em;color:#f3e6c4;text-shadow:0 1px 2px #000}
+#load .bar{align-self:stretch;height:8px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.35);border-radius:4px;overflow:hidden}
+#load .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#c0661f,#f0b429,#fff1b8);transform-origin:left;transform:scaleX(.02);animation:loadBar 45s 4.4s cubic-bezier(.15,.6,.3,1) forwards}
+@keyframes loadBar{to{transform:scaleX(.93)}}
+#load .btns{display:none;flex-wrap:wrap;justify-content:center;gap:10px}
+#start.ready #load .bar,#start.ready #load .lbl{display:none}
+#start.ready #load .btns{display:flex;animation:fadeUp .6s both}
+#load .hint{display:none;font:600 13px var(--body);color:rgba(243,230,196,.75);letter-spacing:.06em}#start.ready #load .hint{display:block}
+#go{font:400 clamp(20px,4vmin,28px) var(--display);background:var(--coral);color:#fff;border:0;border-radius:6px;padding:12px 38px;cursor:pointer;box-shadow:0 4px 0 #8f2d14;animation:pulse 1.6s 1s ease-in-out infinite}
+#go:disabled{display:none}#go:active{transform:translateY(3px);box-shadow:0 1px 0 #8f2d14}
+#goLoad{margin:0!important}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.is-touch #load .hint .k{display:none}#load .hint .t{display:none}.is-touch #load .hint .t{display:inline}
 </style></head><body>
 <canvas id="gl"></canvas><div id="vig" style="position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 58%,rgba(20,10,0,.32) 100%)"></div>
 <div id="hud" hidden>
@@ -141,26 +175,15 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
   </div>
 </div>
 <div id="rotate"><i></i><b>Gira tu celular</b><span>Cartagena Libre se juega en horizontal: joystick con el pulgar izquierdo y botones con el derecho.</span></div>
-<div id="start"><div class="box">
-  <h1>Cartagena Libre</h1>
-  <p>Empiezas en el Monumento a la India Catalina. Recorre toda Cartagena y su 1.500.000 habitantes: el Centro amurallado, Getsemaní, Manga, Bocagrande y La Popa, y los barrios de toda la ciudad, desde Crespo, el aeropuerto y La Boquilla hasta Olaya Herrera, El Pozón, Ternera, Nelson Mandela y Mamonal. Entra a los lugares reales de la ciudad (bancos, bares, discotecas, hoteles, farmacias, universidades, talleres, restaurantes y centros comerciales), usa los cajeros, abre tu cuenta de banco y tu Nequi, súbete a un taxi, una moto, una chiva o un coche de caballos, pide un taxi o una buseta para que te lleve, lleva pasajeros y encargos, y no te metas en problemas con la policía, que patrulla en moto. Si se arma un trancón, llega un agente de tránsito a despejarlo. El día pasa en 48 minutos: cada minuto del juego son 2 segundos, y muchos lugares tienen horario.</p>
-  <div class="keys"><b>W A S D / flechas</b><span>trotar o conducir (C: caminar despacio)</span><b>Shift</b><span>correr (gasta energía) / freno de mano</span><b>Espacio · G</b><span>saltar · golpear</span><b>F</b><span>subir al vehículo (o sacar al conductor y robarlo), entrar a locales y comprar (1-9)</span><b>T</b><span>pedir transporte: escoges buseta, mototaxi o taxi (1, 2, 3), llega hasta ti, eliges destino y te lleva (Espacio: llegar ya)</span><b>En las tiendas</b><span>F: tomar productos y pagar en la caja · B: tomar o comer lo de la mochila · X: devolver la canasta</span><b>R · H</b><span>cambiar emisora · bocina</span><b>Botón Calidad</b><span>ajusta gráficos y velocidad (Auto recomendado)</span><b>Mouse</b><span>mover la cámara (clic en el juego para capturarlo; también Q E)</span><b>M · ESC</b><span>mapa de Cartagena · menú para guardar y cargar la partida</span><b>Encargos</b><span>los marcadores $ y T del mapa: acércate y presiona F</span><b>Transcaribe</b><span>en las estaciones de la Av. Pedro de Heredia: F para subir</span><b>P</b><span>celular: Nequi, banco, Uber, DiDi, Lugares (con GPS), mapa y teléfono</span><b>Cajeros y talleres</b><span>F frente al cajero · llega manejando a la puerta del taller y presiona F para reparar</span></div>
-  <div class="keys tkeys"><b>Joystick</b><span>abajo a la izquierda: caminar o conducir</span><b>Arrastrar</b><span>en cualquier parte de la pantalla: mover la cámara</span><b>Entrar</b><span>el botón dorado: subir al vehículo, entrar a locales, comprar, aceptar encargos</span><b>Correr · Saltar · Golpe</b><span>a pie; en el carro son Freno, Bocina y Radio</span><b>Transporte · Celular</b><span>pedir buseta, mototaxi o taxi · Nequi, banco, Uber, DiDi, Lugares y mapa</span><b>Minimapa</b><span>tócalo para ver el mapa de Cartagena</span><b>☰</b><span>menú: guardar y cargar la partida, calidad gráfica, sonido</span><b>Consejo</b><span>pon el celular en horizontal</span></div>
-  <p class="fine">Calles, edificios, murallas y costa del Centro, Getsemaní, Manga, Bocagrande y alrededores tomados de OpenStreetMap (© colaboradores de OpenStreetMap, licencia ODbL); el resto de la ciudad se genera a partir de su geografía aproximada (costa, Ciénaga de la Virgen, avenidas y barrios). Texturas y cielo de Poly Haven y ambientCG (CC0). Personas: modelos de Ready Player Me y Mixamo con animaciones de captura de movimiento de Mixamo; caballo del proyecto ro.me (todos incluidos en los ejemplos de three.js). Vehículos (incluida la chiva rumbera) modelados para el juego. Barrios, bancos, cajeros y demás lugares con nombre del área detallada tomados de OpenStreetMap; las tiendas de barrio sin nombre, los locales de los barrios generados y las emisoras son inventados. Nequi, Uber, DiDi y los bancos son marcas de sus dueños, usadas solo como referencia. La altura y el color de la mayoría de los edificios son aproximados. Relieve: datos de elevación SRTM (NASA/USGS) vía Mapzen Terrain Tiles en AWS Open Data.</p>
-  <button id="go" disabled>Cargando ciudad…</button>
-</div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="mapa.js?v=20261114a"></script>
-<script src="alturas.js?v=20261114a"></script>
-<script src="ciudad-osm.js?v=20261114a"></script>
-<script src="relieve.js?v=20261114a"></script>
-<script src="ambiente.js?v=20261114a"></script>
-<script src="ciudad.js?v=20261115b"></script>
-<script src="modelos.js?v=20261114a"></script>
-<script src="carga.js?v=20261114a"></script>
-<script src="cuerpos.js?v=20261119b"></script><script src="gente.js?v=20261119b"></script>
-<script src="lugares.js?v=20261114a"></script>
-<script src="vehiculos.js?v=20261115a"></script><script src="extra.js?v=20261226b"></script><script src="celular.js?v=20261226a"></script><script src="animales.js?v=20261114a"></script><script src="sitios.js?v=20261114a"></script><script src="marcas.js?v=20261114c"></script><script src="tiendas.js?v=20261114c"></script>
+<div id="start">
+  <div id="studio"><div class="dv">DV</div><div class="line"></div><div class="studios">STUDIOS</div><div class="pres">PRESENTA</div></div>
+  <div id="load"><div class="slides"></div>
+    <div class="logo"><small>DV STUDIOS</small><h1>Cartagena<em>Libre</em></h1></div>
+    <div class="foot"><div class="lbl">CARGANDO CARTAGENA…</div><div class="bar"><i></i></div><div class="btns"><button id="go" disabled>Cargando ciudad…</button></div>
+      <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
+</div>
+<script src="intro.js?v=20261227b"></script>
+<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261115b", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261119b", "gente.js?v=20261119b", "lugares.js?v=20261114a", "vehiculos.js?v=20261115a", "extra.js?v=20261226b", "celular.js?v=20261226a", "animales.js?v=20261114a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -3605,7 +3628,8 @@ function syncCar(v){let y=vehY(v),pitch=0,roll=0;
     if(!v.rig.moto){const gL=ground(v.x+cs*w,v.z-sn*w),gR=ground(v.x-cs*w,v.z+sn*w);roll=Math.atan2(gL-gR,2*w)}
     y+=Math.max(0,(gF+gB)/2-gC)}
   v.mesh.position.set(v.x,y,v.z);v.mesh.rotation.set(pitch,v.yaw,roll)}
-const CRUISE={0:15,1:13,2:12,3:10.5,4:8,5:7,6:6};
+// velocidad de crucero por tipo de vía (m/s): avenidas ~65 km/h, calles de barrio ~30 km/h
+const CRUISE={0:18,1:15.5,2:14.2,3:12.3,4:9.4,5:8.2,6:7};
 const aiEdges=GRAPH.edges.map((e,i)=>i);
 const centroEdges=aiEdges.filter(i=>{const e=GRAPH.edges[i],A=GRAPH.nodes[e.a];return inCentro(A.x,A.z)});
 const bigEdges=aiEdges.filter(i=>GRAPH.edges[i].ty<=2);
@@ -3783,9 +3807,9 @@ function updateAI(v,dt){const e=GRAPH.edges[v.e];
     if(e.two&&nl===1&&v.lr>.25){if(!laneClear(v,e,v.lr,45)){if(laneClear(v,e,0,0))v.lr=0;else tgt=Math.min(tgt,2)}}}
   if(!player.car&&!player.ride&&!EX.inside){const rx=player.x-v.x,rz=player.z-v.z;const al=rx*sy+rz*cy;if(al>0&&al<10&&Math.abs(rx*cy-rz*sy)<2.2)tgt=Math.min(tgt,Math.max(0,al-4))}
   if(!free)for(const p of peds){if(!p.vis)continue;const rx=p.x-v.x,rz=p.z-v.z;if(Math.abs(rx)>10||Math.abs(rz)>10)continue;const al=rx*sy+rz*cy;if(al>0&&al<8&&Math.abs(rx*cy-rz*sy)<1.8)tgt=Math.min(tgt,Math.max(0,al-3.5))}
-  v.speed=lerp(v.speed,tgt,Math.min(1,dt*(tgt<v.speed?4:1.4)));
+  v.speed=lerp(v.speed,tgt,Math.min(1,dt*(tgt<v.speed?4:1.7)));
   v.t+=v.speed*dt;if(H&&H.stop&&!H.halt&&v.e===H.stop.e&&v.t>H.stop.t)v.t=H.stop.t;
-  while(v.t>=GRAPH.edges[v.e].len){v.t-=GRAPH.edges[v.e].len;if(v.next<0){placeAI(v,false);return}const ne=GRAPH.edges[v.next];if(LG(ne).nl>1&&LG(GRAPH.edges[v.e]).nl<2&&v.len<6)v.wantL=Math.floor(rand()*LG(ne).nl);v.pe=v.e;v.e=v.next;v.next=-1;v.cruise=CRUISE[ne.ty]*rr(.8,1.05)*v.spec.cruise*(isRebel(v)?1.18:1);v.runRed=rand()<.6}
+  while(v.t>=GRAPH.edges[v.e].len){v.t-=GRAPH.edges[v.e].len;if(v.next<0){placeAI(v,false);return}const ne=GRAPH.edges[v.next];if(LG(ne).nl>1&&LG(GRAPH.edges[v.e]).nl<2&&v.len<6)v.wantL=Math.floor(rand()*LG(ne).nl);v.pe=v.e;v.e=v.next;v.next=-1;v.cruise=CRUISE[ne.ty]*rr(.8,1.05)*v.spec.cruise*(isRebel(v)?1.18:1)*(v.hail?1.1:1);v.runRed=rand()<.6}
   aiPos(v,dt)}
 // wheels, steering, suspension and level of detail for every visible vehicle
 function updateRigs(dt){const nd=Q.view>600?100:Q.view>450?75:60;const night=NIGHT.value>.5;
@@ -4070,9 +4094,9 @@ function tcUpdatePeople(dt){for(const st of TCW.stations)for(const p of st.ppl){
 function updateTC(dt){if(!TCW.path)return;
   for(const v of TC.buses){const T=v.tc;if(!T)continue;if(v===player.car){v.tc=null;continue}
     if(T.st==='dwell'){v.speed=0;T.dw-=dt;if(T.dw<=0&&!(TC.board&&TC.board.v===v)){T.st='run';if(T.term){T.dir=-T.dir;T.term=false}}}
-    else{const nx=tcNext(T);const goal=nx?nx.s:(T.dir>0?TCW.L-6:6);const rem=(goal-T.s)*T.dir;let want=Math.min(13,Math.sqrt(2*1.5*Math.max(0,rem-.3)));
+    else{const nx=tcNext(T);const goal=nx?nx.s:(T.dir>0?TCW.L-6:6);const rem=(goal-T.s)*T.dir;let want=Math.min(16,Math.sqrt(2*1.8*Math.max(0,rem-.3)));
       for(const o of TC.buses){if(o===v||!o.tc||o.tc.dir!==T.dir)continue;const gap=(o.tc.s-T.s)*T.dir;if(gap>0&&gap<52)want=Math.min(want,Math.max(0,(gap-24)*.6))}
-      v.speed=lerp(v.speed,want,Math.min(1,dt*(want<v.speed?2.2:.7)));T.s+=v.speed*dt*T.dir;
+      v.speed=lerp(v.speed,want,Math.min(1,dt*(want<v.speed?2.2:.85)));T.s+=v.speed*dt*T.dir;
       if(rem<.8&&v.speed<.6){T.st='dwell';v.speed=0;if(nx){T.dw=rr(7,10);onDock(v,nx);if(TC.ride&&TC.ride.v===v&&TC.ride.dest===nx)tcAlight()}else{T.dw=6;T.term=true}}}
     tcPlace(v)}
   tcUpdatePeople(dt);
@@ -4382,7 +4406,7 @@ const pauseEl=document.createElement('div');pauseEl.id='pause';pauseEl.innerHTML
 #pause h2{margin:0 0 12px;font:400 30px var(--display);color:#f0b429}#pause .pbtns{display:flex;flex-direction:column;gap:8px}
 #pause button{font:600 17px var(--body);color:#f5ead7;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:7px;padding:11px 14px;text-align:left;cursor:pointer}
 #pause button:hover,#pause button:focus-visible{background:rgba(240,180,41,.2);outline:none}#pause button.main{background:#e4572e;border-color:#e4572e;color:#fff}
-#pause .pinfo{font-size:14px;opacity:.75;margin:12px 0 0;min-height:1em}#pause .pkeys{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14px;margin-top:10px;opacity:.85}#pause .pkeys b{color:#f0b429}`;document.head.appendChild(st)}
+#pause .pinfo{font-size:14px;opacity:.75;margin:12px 0 0;min-height:1em}#pause .pkeys{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14px;margin-top:10px;opacity:.85}#pause .pkeys b{color:#f0b429}#pause .pkeys.cred{display:block;font-size:13px;line-height:1.35}#pause .pkeys.cred p{margin:0 0 8px}`;document.head.appendChild(st)}
 function savedInfo(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY));if(!d)return null;return d}catch(e){return null}}
 const when=t=>{const d=new Date(t);return d.toLocaleDateString('es-CO',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})};
 function renderPause(){const box=pauseEl.querySelector('.pbtns');box.innerHTML='';const sv=savedInfo();
@@ -4390,9 +4414,12 @@ function renderPause(){const box=pauseEl.querySelector('.pbtns');box.innerHTML='
   add('Continuar',closePause,'main');add('Guardar partida',()=>{saveGame();renderPause()});
   if(sv)add('Cargar partida guardada ('+when(sv.t)+')',()=>{if(loadGame()){closePause()}});
   add('Ver mapa de Cartagena (M)',()=>{closePause(true);openBig()});
-  add(qBtn.textContent,()=>{qBtn.click();renderPause()});add('Sonido: '+(muted?'apagado':'encendido'),()=>{$('btnSnd').click();renderPause()});add('Volumen: '+VOLS[volI][1],()=>{cycleVol();renderPause()});
+  add(qBtn.textContent,()=>{qBtn.click();renderPause()});add('Sonido: '+(muted?'apagado':'encendido'),()=>{$('btnSnd').click();renderPause()});add('Volumen: '+VOLS[volI][1],()=>{cycleVol();renderPause()});add(PAUSE.cred?'Ver los controles':'Créditos',()=>{PAUSE.cred=!PAUSE.cred;renderPause()});
   pauseEl.querySelector('.pinfo').textContent=sv?'Última partida guardada: '+when(sv.t)+' · '+fmt(sv.money):'Todavía no has guardado esta partida.';
-  pauseEl.querySelector('.pkeys').innerHTML='<b>Mouse</b><span>mover la cámara (clic en el juego para capturarlo)</span><b>W A S D</b><span>caminar o manejar</span><b>F</b><span>entrar, subir, aceptar encargos, comprar</span><b>T</b><span>pedir transporte: buseta, mototaxi o taxi</span><b>M</b><span>mapa de Cartagena</span><b>B · X</b><span>tomar de la mochila · devolver la canasta</span><b>ESC</b><span>este menú</span>'}
+  const pk=pauseEl.querySelector('.pkeys');pk.classList.toggle('cred',!!PAUSE.cred);
+  if(PAUSE.cred){pk.innerHTML='<p>Cartagena Libre · DV STUDIOS</p><p>Calles, edificios, murallas y costa del Centro, Getsemaní, Manga, Bocagrande y alrededores tomados de OpenStreetMap (© colaboradores de OpenStreetMap, licencia ODbL); el resto de la ciudad se genera a partir de su geografía aproximada (costa, Ciénaga de la Virgen, avenidas y barrios). Texturas y cielo de Poly Haven y ambientCG (CC0). Personas: modelos de Ready Player Me y Mixamo con animaciones de captura de movimiento de Mixamo; caballo del proyecto ro.me (todos incluidos en los ejemplos de three.js). Vehículos (incluida la chiva rumbera) modelados para el juego. Barrios, bancos, cajeros y demás lugares con nombre del área detallada tomados de OpenStreetMap; las tiendas de barrio sin nombre, los locales de los barrios generados y las emisoras son inventados. Nequi, Uber, DiDi y los bancos son marcas de sus dueños, usadas solo como referencia. La altura y el color de la mayoría de los edificios son aproximados. Relieve: datos de elevación SRTM (NASA/USGS) vía Mapzen Terrain Tiles en AWS Open Data.</p>';return}
+  if(isTouch()){pk.innerHTML='<b>Joystick</b><span>caminar o conducir</span><b>Arrastrar</b><span>mover la cámara</span><b>Entrar</b><span>el botón dorado: subir, entrar, comprar, aceptar encargos</span><b>Correr · Saltar · Golpe</b><span>a pie; en el carro: Freno, Bocina y Radio</span><b>Transporte</b><span>pedir buseta, mototaxi o taxi</span><b>Celular</b><span>Nequi, banco, Uber, DiDi, Lugares, Mensajes (trucos) y mapa</span><b>Minimapa</b><span>tócalo para el mapa (pellizca para acercar)</span>';return}
+  pauseEl.querySelector('.pkeys').innerHTML='<b>Mouse</b><span>mover la cámara (clic en el juego para capturarlo)</span><b>W A S D</b><span>caminar o manejar</span><b>F</b><span>entrar, subir, aceptar encargos, comprar</span><b>T</b><span>pedir transporte: buseta, mototaxi o taxi</span><b>M</b><span>mapa de Cartagena</span><b>B · X</b><span>tomar de la mochila · devolver la canasta</span><b>Shift · C</b><span>correr (o freno de mano) · caminar despacio</span><b>Espacio · G</b><span>saltar · golpear</span><b>R · H</b><span>cambiar emisora · bocina</span><b>P</b><span>celular: Nequi, banco, Uber, DiDi, Lugares y Mensajes (escríbele a Trucos)</span><b>ESC</b><span>este menú</span>'}
 function openPause(){if(!started||PAUSE.open)return;PAUSE.open=true;PAUSE.at=performance.now();renderPause();pauseEl.classList.add('on');syncLock();for(const k in keys)keys[k]=false}
 function closePause(noLock){if(!PAUSE.open)return;PAUSE.open=false;pauseEl.classList.remove('on');if(!noLock)lockMouse()}
 function saveGame(){const P=EX.P;const d={v:1,t:Date.now(),x:player.x,z:player.z,yaw:player.yaw,money,h:gameH,en:P.en,max:P.max,inv:P.inv,spec:P.spec,uni:P.uni,cel:CEL.save()};
@@ -4410,7 +4437,7 @@ window.addEventListener('keydown',e=>{if(!started||e.repeat)return;
 
 /* ---------- mapa grande de Cartagena (clic en el minimapa o M): arrastrar para mover, rueda para acercar ---------- */
 const BIG={open:false,cx:0,cz:0,sc:1};
-const bigEl=document.createElement('div');bigEl.id='bigmap';bigEl.innerHTML='<canvas></canvas><div class="bmhead"><b>Cartagena</b><span class="bmpop"></span><span>Arrastra para mover · rueda o botones para acercar</span><button class="zin" aria-label="Acercar">+</button><button class="zout" aria-label="Alejar">−</button><button class="bclose">Cerrar</button></div><div class="bmleg"></div>';document.body.appendChild(bigEl);
+const bigEl=document.createElement('div');bigEl.id='bigmap';bigEl.innerHTML='<canvas></canvas><div class="bmhead"><b>Cartagena</b><span class="bmpop"></span><span>Arrastra para mover · rueda, dos dedos o botones para acercar</span><button class="zin" aria-label="Acercar">+</button><button class="zout" aria-label="Alejar">−</button><button class="bclose">Cerrar</button></div><div class="bmleg"></div>';document.body.appendChild(bigEl);
 {const st=document.createElement('style');st.textContent=`#bigmap{position:fixed;inset:0;display:none;z-index:35;background:#1b5f66}#bigmap.on{display:block}#bigmap canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
 #bigmap .bmhead{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#f5ead7;font:15px var(--body)}#bigmap .bmhead b{font:400 24px var(--display);color:#f0b429;text-shadow:0 2px 0 #000}
 #bigmap .bmhead span{background:rgba(23,19,15,.7);padding:4px 8px;border-radius:5px}#bigmap button{font:700 16px var(--body);color:#f5ead7;background:rgba(23,19,15,.85);border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:7px 12px;cursor:pointer}#bigmap .bclose{margin-left:auto;background:#e4572e;border-color:#e4572e}
@@ -4439,8 +4466,15 @@ function drawBig(){if(!BIG.open)return;const dpr=Math.min(2,window.devicePixelRa
   g.restore();
   // player arrow (screen space, so it stays a readable size)
   const px=w/2+(player.x-BIG.cx)*BIG.sc,pz=h/2+(player.z-BIG.cz)*BIG.sc,hd=player.car?player.car.yaw:player.yaw;g.save();g.translate(px,pz);g.rotate(Math.PI-hd);g.fillStyle='#fff';g.strokeStyle='#17130f';g.lineWidth=2.5;g.beginPath();g.moveTo(0,-13);g.lineTo(9,10);g.lineTo(0,5);g.lineTo(-9,10);g.closePath();g.fill();g.stroke();g.restore()}
-{let dg=null;bigC.addEventListener('pointerdown',e=>{dg={x:e.clientX,y:e.clientY};bigC.setPointerCapture(e.pointerId)});bigC.addEventListener('pointermove',e=>{if(!dg)return;BIG.cx-=(e.clientX-dg.x)/BIG.sc;BIG.cz-=(e.clientY-dg.y)/BIG.sc;dg={x:e.clientX,y:e.clientY};drawBig()});
-  ['pointerup','pointercancel'].forEach(n=>bigC.addEventListener(n,()=>{dg=null}));
+// un dedo (o el mouse) arrastra el mapa; con dos dedos se amplía o se aleja pellizcando, alrededor del punto entre los dedos
+{const PTS=new Map();let pinch=null;const two=()=>{const [a,b]=[...PTS.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)}};
+  bigC.addEventListener('pointerdown',e=>{PTS.set(e.pointerId,{x:e.clientX,y:e.clientY});try{bigC.setPointerCapture(e.pointerId)}catch(_){}if(PTS.size===2)pinch=two()});
+  bigC.addEventListener('pointermove',e=>{const p=PTS.get(e.pointerId);if(!p)return;
+    if(PTS.size===1){BIG.cx-=(e.clientX-p.x)/BIG.sc;BIG.cz-=(e.clientY-p.y)/BIG.sc;p.x=e.clientX;p.y=e.clientY;drawBig();return}
+    p.x=e.clientX;p.y=e.clientY;if(!pinch)return;const m=two(),w=window.innerWidth,h=window.innerHeight;
+    const wx=BIG.cx+(pinch.x-w/2)/BIG.sc,wz=BIG.cz+(pinch.y-h/2)/BIG.sc,ns=clamp(BIG.sc*m.d/Math.max(8,pinch.d),.035,4);
+    BIG.sc=ns;BIG.cx=wx-(m.x-w/2)/ns;BIG.cz=wz-(m.y-h/2)/ns;pinch=m;drawBig()});
+  ['pointerup','pointercancel'].forEach(n=>bigC.addEventListener(n,e=>{PTS.delete(e.pointerId);pinch=PTS.size===2?two():null}));
   const zoom=f=>{BIG.sc=clamp(BIG.sc*f,.035,4);drawBig()};bigC.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2)},{passive:false});
   bigEl.querySelector('.zin').addEventListener('click',()=>zoom(1.4));bigEl.querySelector('.zout').addEventListener('click',()=>zoom(1/1.4));bigEl.querySelector('.bclose').addEventListener('click',closeBig);
   mc.addEventListener('click',e=>{e.stopPropagation();openBig()});window.addEventListener('resize',drawBig)}
@@ -4457,7 +4491,7 @@ function trafficUpkeep(dt){upkeep-=dt;if(upkeep>0)return;upkeep=.5;let pol=0;
 const TRA={state:'idle',v:null,ch:null,J:null,t:0,cd:10,rel:0,quiet:0,arrived:false,ang:0,x:0,z:0};
 function edgeNear(x,z,r0,r1){for(let t=0;t<40;t++){const a=rand()*TAU,r=rr(r0,r1),px=x+Math.sin(a)*r,pz=z+Math.cos(a)*r;const l=EGR.get(Math.floor(px/EG)+','+Math.floor(pz/EG));if(l&&l.length){const ei=pick(l);if(GRAPH.edges[ei].len>14)return ei}}return -1}
 function traSpawn(J){if(!TRA.ch){TRA.ch=buildCharacter(archetype('transito'));TRA.ch.mesh.visible=false}const st=curbEdge(J.x,J.z,70);if(!st)return false;
-  for(let k=0;k<10;k++){const ei=edgeNear(J.x,J.z,130,260);if(ei<0)continue;const e=GRAPH.edges[ei],A=GRAPH.nodes[e.a];const v=newVehicle(A.x,A.z,0,'transito');v.ai=true;v.e=ei;v.t=e.len*.3;v.cruise=12;v.speed=6;v.next=-1;aiPos(v,0);
+  for(let k=0;k<10;k++){const ei=edgeNear(J.x,J.z,130,260);if(ei<0)continue;const e=GRAPH.edges[ei],A=GRAPH.nodes[e.a];const v=newVehicle(A.x,A.z,0,'transito');v.ai=true;v.e=ei;v.t=e.len*.3;v.cruise=14;v.speed=6;v.next=-1;aiPos(v,0);
     const r=routeFor(v,{ei:st.ei,t:st.t});if(!r||r.len>1000){scene.remove(v.mesh);vehicles.splice(vehicles.indexOf(v),1);continue}
     v.agent=true;v.ghost=true;v.hail={stop:{e:st.ei,t:st.t}};v.route=r.path;TRA.v=v;TRA.ch.mesh.visible=true;seatIn(TRA.ch,v);return true}
   return false}
@@ -4519,7 +4553,7 @@ function crashStart(p,o,H){if(CR.state!=='idle'||CR.cd>0||W>0||!o.ai||o.agent||o
   toast('¡Choque! Ya llamaron al agente de tránsito: espéralo aquí, no te vayas',2600)}
 function crChar(){if(!CR.ch){CR.ch=buildCharacter(archetype('transito'));CR.ch.mesh.visible=false}return CR.ch}
 function crSpawn(J){const ch=crChar();const st=curbEdge(J.x,J.z,70);if(!st)return false;
-  for(let k=0;k<10;k++){const ei=edgeNear(J.x,J.z,110,220);if(ei<0)continue;const e=GRAPH.edges[ei],A=GRAPH.nodes[e.a];const v=newVehicle(A.x,A.z,0,'transito');v.ai=true;v.e=ei;v.t=e.len*.3;v.cruise=13;v.speed=6;v.next=-1;aiPos(v,0);
+  for(let k=0;k<10;k++){const ei=edgeNear(J.x,J.z,110,220);if(ei<0)continue;const e=GRAPH.edges[ei],A=GRAPH.nodes[e.a];const v=newVehicle(A.x,A.z,0,'transito');v.ai=true;v.e=ei;v.t=e.len*.3;v.cruise=15;v.speed=6;v.next=-1;aiPos(v,0);
     const r=routeFor(v,{ei:st.ei,t:st.t});if(!r||r.len>900){scene.remove(v.mesh);vehicles.splice(vehicles.indexOf(v),1);continue}
     v.agent=true;v.ghost=true;v.hail={stop:{e:st.ei,t:st.t}};v.route=r.path;CR.v=v;ch.mesh.visible=true;seatIn(ch,v);return true}
   return false}
@@ -4922,8 +4956,8 @@ if(GPU.soft)$('go').addEventListener('click',()=>setTimeout(()=>toast('Tu navega
 // en el celular: pantalla completa y, donde el navegador lo permite, fijar la pantalla en horizontal
 function goLandscape(){if(!isTouch())return;const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f||document.fullscreenElement||document.webkitFullscreenElement)return;
   try{const r=f.call(d,{navigationUI:'hide'});if(r&&r.then)r.then(()=>{const o=screen.orientation;if(o&&o.lock)o.lock('landscape').catch(()=>{})}).catch(()=>{})}catch(e){}}
-$('go').disabled=false;$('go').textContent='Jugar';
-$('go').addEventListener('click',()=>{document.documentElement.classList.add('playing');goLandscape();initAudio();initAmbient();initTrafficSnd();if(AC&&AC.state==='suspended')AC.resume();started=true;camFrom=camera.position.clone();camBlend=1;$('start').style.display='none';$('hud').hidden=false;initOffers();toast('Bienvenido a Cartagena',2200);lockMouse()});
+$('go').disabled=false;$('go').textContent='Jugar';$('start').classList.add('ready');
+$('go').addEventListener('click',()=>{document.documentElement.classList.add('playing');goLandscape();initAudio();initAmbient();initTrafficSnd();if(AC&&AC.state==='suspended')AC.resume();started=true;camFrom=camera.position.clone();camBlend=1;{const st=$('start');st.classList.add('gone');setTimeout(()=>{st.style.display='none'},750)}$('hud').hidden=false;initOffers();toast('Bienvenido a Cartagena',2200);lockMouse()});
 {const sv=savedInfo();if(sv){const b=document.createElement('button');b.id='goLoad';b.textContent='Continuar partida guardada';b.style.cssText='margin:8px 0 0 10px;font:400 20px var(--display);background:#1f9aa6;color:#fff;border:0;border-radius:6px;padding:12px 22px;cursor:pointer';$('go').after(b);
   b.addEventListener('click',()=>{$('go').click();setTimeout(()=>loadGame(),50)})}}
 window.__TORRE=TORRE;window.__city={CHK,GSEGS,lotsOf,segStyle,roadSegs,MAPICONS,SPECIAL,chunkBuild,LM,MALL_SHOPS,CHURCH_NAMES,solidAt,onLand,isWater,roadClear,inSpecial,onCarriage};window.__tc=TCW;window.__tcb=TC;window.__hl=HAILERS;window.__offers=OFFERS;window.__EX=EX;window.__CEL=CEL;window.__ANI=ANI;window.__M=M;window.__tcDoor=tcDoor;window.__dbg={jam:()=>{const n=nodeNear(30,80);const N=GRAPH.nodes[n];TRA.J={x:N.x,z:N.z};TRA.cd=0;const ok=traSpawn(TRA.J);if(ok){TRA.state='coming';TRA.t=0;TRA.arrived=false}return[ok,N.x,N.z]},tp:(x,z,cy)=>{const r=nearestRoad(x,z,400,s=>!s.walk);player.x=r?r.x+2:x;player.z=r?r.z+2:z;if(cy!==undefined)player.cy=cy;camTy=null;camBlend=0;updateTiles(player.x,player.z);updateChunks(player.x,player.z,1e9);return[player.x,player.z,zoneName(player.x,player.z)]},setH:h=>{gameH=h},setW:n=>{W=n;renderStars()},cops:()=>cops.length,state:()=>({W,arrestT,money,hp:player.car?player.car.hp:null,gameH})};window.__gy=ground;window.__gyRaw=groundRaw;window.__hilly=hilly;window.__isW=isWater;window.__TL=TL;window.__r=renderer;window.__scene=scene;window.__cam=camera;window.__game={findRoute,TRA,CR,player,vehicles,LM,GRAPH,solids,tiles,STAY,peds,RES,DRV,EX,SV,hail,act,cops,get W(){return W}};
@@ -4931,11 +4965,11 @@ requestAnimationFrame(frame);
 };
 </script>
 <script>
-/* load the CC0 textures (Poly Haven, ambientCG) before building the city */
-(function(){const names=['colonial_up','colonial_up_m','colonial_gf','colonial_gf_m','colonial2_up','colonial2_up_m','colonial2_gf','colonial2_gf_m','worn_up','worn_up_m','worn_gf','worn_gf_m','modern_up','modern_up_m','modern_gf','modern_gf_m','tower_a','tower_b','tower_c','roof_tiles','roof_flat','stone_tile','coral_wall','coral_stone','asphalt','cobble','sidewalk','plaza','grass','sand','wood','palm_bark','sky','frond.png','bougain.png'];
-  const L=new THREE.TextureLoader(),TX={};let done=0;const go=document.getElementById('go');
+/* load the CC0 textures (Poly Haven, ambientCG) before building the city (intro.js calls this once the scripts above are loaded) */
+window.__loadCity=(function(){const names=['colonial_up','colonial_up_m','colonial_gf','colonial_gf_m','colonial2_up','colonial2_up_m','colonial2_gf','colonial2_gf_m','worn_up','worn_up_m','worn_gf','worn_gf_m','modern_up','modern_up_m','modern_gf','modern_gf_m','tower_a','tower_b','tower_c','roof_tiles','roof_flat','stone_tile','coral_wall','coral_stone','asphalt','cobble','sidewalk','plaza','grass','sand','wood','palm_bark','sky','frond.png','bougain.png'];
+  const L=new THREE.TextureLoader(),TX={};let done=0;const go=document.getElementById('go'),lbl=document.querySelector('#load .lbl'),say=t=>{go.textContent=t;if(lbl)lbl.textContent=t.toUpperCase()};
   names.forEach(n=>{const f=n.includes('.')?n:n+'.jpg',k=n.replace(/\.png$/,'');L.load('tex/'+f,t=>{TX[k]=t;step()},undefined,()=>{TX[k]=new THREE.Texture();step()})});
-  function step(){done++;go.textContent='Cargando ciudad… '+Math.round(done/names.length*100)+'%';if(done===names.length){go.textContent='Cargando personas y vehículos…';setTimeout(()=>window.cargarModelos(G=>{try{window.__startGame(TX,G)}catch(e){go.textContent='Error: '+e.message;console.error(e)}},e=>{go.textContent='Error al cargar modelos'}),30)}}})();
+  function step(){done++;say('Cargando ciudad… '+Math.round(done/names.length*100)+'%');if(done===names.length){say('Cargando personas y vehículos…');setTimeout(()=>window.cargarModelos(G=>{try{window.__startGame(TX,G)}catch(e){say('Error: '+e.message);console.error(e)}},e=>{say('Error al cargar modelos')}),30)}}});
 </script>
 </body></html>
 

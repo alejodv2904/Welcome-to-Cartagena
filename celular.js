@@ -104,9 +104,11 @@ let MP=null;const EMOJI='"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji"
 function drawBig(g,u,sc){if(WP){g.fillStyle='#4fc3f7';g.strokeStyle='#0b2533';g.lineWidth=3*u;g.beginPath();g.arc(WP.x,WP.z,12*u,0,TAU);g.fill();g.stroke()}}
 if(C.bigEl){
   // clic (sin arrastrar) sobre un lugar: marcarlo en el GPS
-  const cv=C.bigEl.querySelector('canvas');let down=null;
-  cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}});
-  cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5){down=null;return}down=null;if(!MP)MP=mapPlaces();const w=C.bigToWorld(e.clientX,e.clientY),sc=C.BIGSC,rad=(sc>=.5?12:7)/sc;
+  // (al pellizcar con dos dedos para ampliar no se marca nada)
+  const cv=C.bigEl.querySelector('canvas');let down=null,nP=0,multi=false;
+  cv.addEventListener('pointerdown',e=>{nP++;if(nP>1)multi=true;down={x:e.clientX,y:e.clientY}});
+  cv.addEventListener('pointercancel',()=>{nP=Math.max(0,nP-1);if(!nP)multi=false;down=null});
+  cv.addEventListener('pointerup',e=>{nP=Math.max(0,nP-1);if(multi){if(!nP)multi=false;down=null;return}if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5){down=null;return}down=null;if(!MP)MP=mapPlaces();const w=C.bigToWorld(e.clientX,e.clientY),sc=C.BIGSC,rad=(sc>=.5?12:7)/sc;
     let best=null,bd=rad;for(const p of MP){if(!ICON[p.cat]||OFF.has(p.cat))continue;const d=Math.hypot(p.x-w.x,p.z-w.z);if(d<bd){bd=d;best=p}}
     if(best){setWP(best);C.toast(ICON[best.cat][0]+' '+best.name+' · '+C.zoneName(best.x,best.z)+' · marcado en el GPS',2200);C.redrawBig()}})}
 
@@ -138,6 +140,14 @@ const st=document.createElement('style');st.textContent=`
 #phone .hb{height:5px;width:110px;border-radius:3px;background:#5a5a5e;margin:9px auto 1px;cursor:pointer}
 #phone .mv{display:flex;justify-content:space-between;font-size:13px;padding:6px 2px;border-bottom:1px solid rgba(0,0,0,.08)}#phone .mv b.in{color:#2e7d32}#phone .mv b.out{color:#c62828}
 #phone .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#phone .pad button{padding:12px 0;border-radius:50%;aspect-ratio:1;border:0;background:rgba(0,0,0,.07);font:600 22px var(--body,system-ui);cursor:pointer;color:inherit}
+#phone .bdg{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:#e53935;color:#fff;font:700 11px/18px var(--body,system-ui);font-style:normal;text-align:center;padding:0 4px;box-sizing:border-box}
+#phone .ic i{position:relative}#phone .btn .bdg{position:static;display:inline-block}
+#phone .ct{gap:10px}#phone .ct .av{width:40px;height:40px;flex:none;border-radius:50%;background:#1e88e5;color:#fff;display:flex;align-items:center;justify-content:center;font:800 18px var(--body,system-ui);font-style:normal}#phone .ct span{flex:1;min-width:0}#phone .ct small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#phone .msgs{flex:1;min-height:60px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:4px 0}
+#phone .msg{max-width:82%;padding:7px 10px;border-radius:14px;font-size:13px;line-height:1.3;word-wrap:break-word}#phone .msg small{display:block;font-size:10px;opacity:.6;text-align:right;margin-top:2px}
+#phone .msg.them{align-self:flex-start;background:#fff;border-bottom-left-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.12)}#phone .msg.me{align-self:flex-end;background:#1e88e5;color:#fff;border-bottom-right-radius:4px}#phone .msg.typ{opacity:.6;font-style:italic}
+#phone .sendrow{display:flex;gap:6px;align-items:center;padding-top:4px}#phone .smsin{flex:1;min-width:0;padding:9px 12px;border-radius:18px;border:1px solid rgba(0,0,0,.18);background:#fff;color:#17130f;font:600 14px var(--body,system-ui);outline:none;user-select:text;-webkit-user-select:text;text-transform:uppercase}
+#phone .smsin:focus{border-color:#1e88e5}#phone .snd{width:38px;height:38px;flex:none;border-radius:50%;border:0;background:#1e88e5;color:#fff;font-size:16px;cursor:pointer}
 #phone .dial{font:600 28px var(--body,system-ui);text-align:center;min-height:38px;letter-spacing:2px}
 @media (max-width:600px){#phone{left:50%;right:auto;transform:translateX(-50%);bottom:10px}#phone .ph{width:min(300px,calc(100vw - 24px))}}`;document.head.appendChild(st);
 const el=document.createElement('div');el.id='phone';el.innerHTML='<div class="ph"><div class="scr"><div class="sb"><span class="t"></span><span>4G ▮▮▮ 92%</span></div><div class="app"></div></div><div class="hb" title="Inicio"></div><button class="pclose" aria-label="Cerrar el celular">✕</button></div>';document.body.appendChild(el);
@@ -157,7 +167,7 @@ window.addEventListener('keydown',e=>{if(!C.started)return;const tg=e.target&&e.
 
 /* ---------- pantallas ---------- */
 const APPS=[['nequi','Nequi','N','#200020','#ff2d8a'],['banco','Banco','$','#0d47a1','#ffd54f'],['uber','Uber','Uber','#000000','#ffffff'],['didi','DiDi','DiDi','#fc4c02','#ffffff'],
-  ['lugares','Lugares','◉','#2e7d32','#ffffff'],['mapa','Mapa','⌖','#1f9aa6','#ffffff'],['tel','Teléfono','✆','#43a047','#ffffff']];
+  ['lugares','Lugares','◉','#2e7d32','#ffffff'],['mapa','Mapa','⌖','#1f9aa6','#ffffff'],['tel','Teléfono','✆','#43a047','#ffffff'],['sms','Mensajes','✉','#1e88e5','#ffffff']];
 const CATS=[['banco','Bancos'],['cajero','Cajeros'],['bar','Bares'],['discoteca','Discotecas'],['restaurante','Restaurantes'],['comidas','Comidas rápidas'],['cafe','Cafés'],['drogueria','Farmacias'],
   ['supermercado','Supermercados'],['mall','Centros comerciales'],['hotel','Hoteles'],['universidad','Universidades'],['taller','Talleres'],['clinica','Clínicas'],['gimnasio','Gimnasios'],['heladeria','Heladerías']];
 const H={};let ACT={};
@@ -167,7 +177,7 @@ function render(){ACT={};let html='';const fn=H[screen]||H.home;scrEl.classList.
 let aid=0;const act=f=>{const id='a'+(aid++);ACT[id]=f;return id};
 appEl.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='__back'){back();return}const f=ACT[a];if(f){C.tone&&C.tone(880,.03,'sine',.02);f()}});
 
-H.home=()=>APPS.map(([k,n,ic,bg,fg])=>`<button class="ic" data-a="${act(()=>k==='mapa'?(closePhone(),C.openBig()):go(k))}"><i style="background:${bg};color:${fg}">${ic}</i>${esc(n==='Banco'&&FIN.cuenta?FIN.cuenta.banco.replace(/^Banco (de )?/,''):n)}</button>`).join('');
+H.home=()=>APPS.map(([k,n,ic,bg,fg])=>`<button class="ic" data-a="${act(()=>k==='mapa'?(closePhone(),C.openBig()):go(k))}"><i style="background:${bg};color:${fg}">${ic}${k==='sms'&&SMS.unread?'<em class="bdg">'+SMS.unread+'</em>':''}</i>${esc(n==='Banco'&&FIN.cuenta?FIN.cuenta.banco.replace(/^Banco (de )?/,''):n)}</button>`).join('');
 
 /* Nequi */
 H.nequi=s=>{scrEl.style.setProperty('--acc','#200020');const N=FIN.nequi,A=FIN.cuenta;let h=head('Nequi','#200020');
@@ -257,12 +267,37 @@ H.tel=()=>{scrEl.style.setProperty('--acc','#43a047');return head('Teléfono','#
   '<div class="row">'+B(act(()=>{dial=dial.slice(0,-1);render()}),'Borrar')+B(act(()=>call()),'Llamar',undefined,undefined,'pri')+'</div>'};
 function call(){const n=dial;dial='';if(n==='75282'){cheatMoney();closePhone();return}if(n==='123'){C.toast('Línea 123: la policía va en camino… mejor pórtate bien',2000)}else if(n)C.toast('El número '+n+' no contesta',1500);render()}
 
+/* Mensajes: un solo contacto, «Trucos». Se le escribe el truco y él contesta y lo activa (en el celular no hay teclado para escribir
+   DINERO en el juego). Para agregar un truco nuevo basta con ponerlo en TRUCOS. */
+const TRUCOS=[{k:'DINERO',d:'+$ 1.000.000 en efectivo',run:()=>cheatMoney(true)}];
+const SMS={msgs:[],unread:0,draft:'',typing:false};
+const trucosList=()=>TRUCOS.map(t=>'• '+t.k+': '+t.d).join('\n');
+function smsHello(){if(!SMS.msgs.length)SMS.msgs.push({me:false,t:'¡Hola! Soy Trucos 😎 Escríbeme el nombre de un truco y te lo activo de una.\n\nTrucos que hay por ahora:\n'+trucosList(),h:hhmm()})}
+const norm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9Ñ]/g,'');
+function smsReply(txt){const k=norm(txt),T=TRUCOS.find(t=>t.k===k);let r;
+  if(T){T.run();r='✅ Truco '+T.k+' activado: '+T.d+'. ¡Disfrútalo!'}
+  else if(['TRUCOS','AYUDA','HOLA','LISTA','MENU'].includes(k))r='Estos son los trucos que hay por ahora:\n'+trucosList()+'\n\nEscríbeme el nombre y listo.';
+  else r='🤔 No conozco el truco «'+txt.trim().slice(0,30)+'». Por ahora solo existe:\n'+trucosList();
+  SMS.msgs.push({me:false,t:r,h:hhmm()});if(!(open&&screen==='chat')){SMS.unread++;C.toast('✉ Nuevo mensaje de Trucos',1600)}C.tone&&C.tone(1320,.06,'sine',.03)}
+function smsSend(){const inp=appEl.querySelector('.smsin');const txt=(inp?inp.value:SMS.draft).trim();if(!txt||SMS.typing)return;SMS.draft='';SMS.msgs.push({me:true,t:txt,h:hhmm()});SMS.typing=true;
+  if(SMS.msgs.length>80)SMS.msgs.splice(0,SMS.msgs.length-80);render();setTimeout(()=>{SMS.typing=false;smsReply(txt);if(open&&screen==='chat')render()},1100)}
+H.sms=()=>{scrEl.style.setProperty('--acc','#1e88e5');smsHello();const last=SMS.msgs[SMS.msgs.length-1];
+  return head('Mensajes','#1e88e5')+`<button class="btn ct" data-a="${act(()=>go('chat'))}"><i class="av">T</i><span>Trucos<small>${esc(((last.me?'Tú: ':'')+last.t.split('\n')[0]).slice(0,60))}</small></span><b>${SMS.unread?'<em class="bdg">'+SMS.unread+'</em>':esc(last.h)}</b></button>`};
+H.chat=()=>{scrEl.style.setProperty('--acc','#1e88e5');smsHello();SMS.unread=0;
+  POST=()=>{const m=appEl.querySelector('.msgs');if(m)m.scrollTop=m.scrollHeight;const i=appEl.querySelector('.smsin');if(i&&!C.isTouch())i.focus()};
+  return head('Trucos','#1e88e5')+'<div class="msgs">'+SMS.msgs.map(m=>`<div class="msg ${m.me?'me':'them'}">${esc(m.t).replace(/\n/g,'<br>')}<small>${esc(m.h)}</small></div>`).join('')+(SMS.typing?'<div class="msg them typ">escribiendo…</div>':'')+'</div>'+
+    `<div class="sendrow"><input class="smsin" type="text" maxlength="40" placeholder="Escribe un truco…" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(SMS.draft)}"><button class="snd" data-a="${act(smsSend)}" aria-label="Enviar">➤</button></div>`};
+appEl.addEventListener('input',e=>{if(e.target.classList.contains('smsin'))SMS.draft=e.target.value});
+// lo que se escribe en el mensaje no mueve al personaje ni dispara las teclas del juego; Enter envía
+['keydown','keyup','keypress'].forEach(ev=>appEl.addEventListener(ev,e=>{if(!e.target.classList||!e.target.classList.contains('smsin'))return;e.stopPropagation();
+  if(ev==='keydown'&&e.key==='Enter'){e.preventDefault();smsSend()}else if(ev==='keydown'&&e.key==='Escape'){e.target.blur()}}));
+
 /* =========================================================================================
    5. TRUCO DE LA PLATA: +$1.000.000 que se van sumando hasta el último peso
    ========================================================================================= */
 // el contador arranca de a pesos, se acelera y frena al final hasta el último peso (12 segundos por millón)
 const CHEATS=[],CHEAT_T=12,ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
-function cheatMoney(){CHEATS.push({t:0,added:0});C.toast('Truco activado: +'+fmt(1000000),1800)}
+function cheatMoney(quiet){CHEATS.push({t:0,added:0});if(!quiet)C.toast('Truco activado: +'+fmt(1000000),1800)}
 // escribir DINERO (en index.html) también llama a cheatMoney
 
 /* ---------- bucle propio: reloj del celular, llegada al GPS y conteo del truco ---------- */
@@ -278,7 +313,7 @@ function loop(now){const dt=Math.min(.5,(now-last)/1000);last=now;
 requestAnimationFrame(loop);
 
 return{
-  save(){return{cuenta:FIN.cuenta,nequi:FIN.nequi,mov:FIN.mov,pago:FIN.pago}},
-  load(d){d=d||{};FIN.cuenta=d.cuenta||null;FIN.nequi=d.nequi||null;FIN.mov=Array.isArray(d.mov)?d.mov:[];FIN.pago=Object.assign({uber:'efectivo',didi:'efectivo'},d.pago||{})},
+  save(){return{cuenta:FIN.cuenta,nequi:FIN.nequi,mov:FIN.mov,pago:FIN.pago,sms:SMS.msgs}},
+  load(d){d=d||{};FIN.cuenta=d.cuenta||null;FIN.nequi=d.nequi||null;FIN.mov=Array.isArray(d.mov)?d.mov:[];FIN.pago=Object.assign({uber:'efectivo',didi:'efectivo'},d.pago||{});SMS.msgs=Array.isArray(d.sms)?d.sms:[];SMS.unread=0},
   get open(){return open},openPhone,closePhone,FIN,ATMS,setWP,cheatMoney,drawBig,get WP(){return WP},bigToWorld:(x,y)=>C.bigToWorld(x,y),
 };};
