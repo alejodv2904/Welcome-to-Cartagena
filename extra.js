@@ -1010,7 +1010,7 @@ function updateTL(dt){TL.t=(TL.t+dt)%TLC;TL.clock+=dt;if(TL.occ.size>4000)for(co
 const ST=[{name:'Radio apagada'},{name:'Champeta Caliente 98.3',bpm:104,style:'champeta'},{name:'Vallenato Stereo 101.5',bpm:118,style:'vallenato'},{name:'Salsa del Corralito 93.7',bpm:96,style:'salsa'},{name:'Dembow Caribe 89.1',bpm:94,style:'dembow'}];
 const RAD={i:1,out:null,next:0,step:0,bar:0,noise:null,lastCar:null,shown:0};
 const N=n=>440*Math.pow(2,(n-69)/12);
-function radioInit(){const AC=C.getAC();if(!AC||RAD.out)return!!RAD.out;const g=AC.createGain();g.gain.value=0;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=5200;g.connect(f);f.connect(AC.destination);RAD.out=g;
+function radioInit(){const AC=C.getAC();if(!AC||RAD.out)return!!RAD.out;const g=AC.createGain();g.gain.value=0;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=5200;g.connect(f);f.connect(C.getOut&&C.getOut()||AC.destination);RAD.out=g;
   const len=AC.sampleRate;const b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;RAD.noise=b;return true}
 function osc(type,freq,t,dur,vol,opt){const AC=C.getAC();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);if(opt&&opt.to)o.frequency.exponentialRampToValueAtTime(opt.to,t+(opt.tt||dur));
   if(opt&&opt.detune)o.detune.value=opt.detune;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+(opt&&opt.a||.005));g.gain.exponentialRampToValueAtTime(.0001,t+dur);
