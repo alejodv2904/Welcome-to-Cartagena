@@ -536,7 +536,17 @@ const colObj=c=>new THREE.Color(c);
 function densSeg(ax,az,ga,bx,bz,gb,P,dep){const L=Math.hypot(bx-ax,bz-az);if(L<5||dep>9)return;const n=Math.ceil(L/3);let bd=0,bt=0;
   for(let k=1;k<n;k++){const t=k/n,d=Math.abs(ground(ax+(bx-ax)*t,az+(bz-az)*t)-(ga+(gb-ga)*t));if(d>bd){bd=d;bt=t}}
   if(bd<.07)return;bt=clamp(bt,.2,.8);const mx=ax+(bx-ax)*bt,mz=az+(bz-az)*bt,gm=ground(mx,mz);densSeg(ax,az,ga,mx,mz,gm,P,dep+1);P.push([mx,mz]);densSeg(mx,mz,gm,bx,bz,gb,P,dep+1)}
-function densify(pts){const n=pts.length/2,P=[];for(let i=0;i<n-1;i++){const ax=pts[i*2],az=pts[i*2+1],bx=pts[i*2+2],bz=pts[i*2+3];P.push([ax,az]);
+// las vías de OpenStreetMap vienen como tramos rectos: donde doblan suave (menos de 40°), el quiebre se redondea con un arco corto,
+// para que el asfalto y sus líneas no se vean quebrados en las curvas (las esquinas de las calles se quedan como son)
+function roundCorners(pts){const n=pts.length/2;if(n<3)return pts;const out=[pts[0],pts[1]];
+  for(let i=1;i<n-1;i++){const ax=pts[i*2-2],az=pts[i*2-1],bx=pts[i*2],bz=pts[i*2+1],cx=pts[i*2+2],cz=pts[i*2+3];
+    const l1=Math.hypot(bx-ax,bz-az),l2=Math.hypot(cx-bx,cz-bz);if(l1<.5||l2<.5){out.push(bx,bz);continue}
+    const ux=(bx-ax)/l1,uz=(bz-az)/l1,vx=(cx-bx)/l2,vz=(cz-bz)/l2,th=Math.acos(clamp(ux*vx+uz*vz,-1,1));
+    if(th<.1||th>.7){out.push(bx,bz);continue}
+    const d=Math.min(l1/2.2,l2/2.2,9),px=bx-ux*d,pz=bz-uz*d,qx=bx+vx*d,qz=bz+vz*d,k=Math.max(2,Math.ceil(th/.08));
+    for(let j=0;j<=k;j++){const t=j/k,m=1-t;out.push(m*m*px+2*m*t*bx+t*t*qx,m*m*pz+2*m*t*bz+t*t*qz)}}
+  out.push(pts[n*2-2],pts[n*2-1]);return out}
+function densify(pts){pts=roundCorners(pts);const n=pts.length/2,P=[];for(let i=0;i<n-1;i++){const ax=pts[i*2],az=pts[i*2+1],bx=pts[i*2+2],bz=pts[i*2+3];P.push([ax,az]);
     if(hilly(ax,az)||hilly(bx,bz)||hilly((ax+bx)/2,(az+bz)/2)||Math.hypot(bx-ax,bz-az)>30&&(hilly(lerp(ax,bx,.25),lerp(az,bz,.25))||hilly(lerp(ax,bx,.75),lerp(az,bz,.75))))densSeg(ax,az,ground(ax,az),bx,bz,ground(bx,bz),P,0)}
   P.push([pts[n*2-2],pts[n*2-1]]);return P}
 function ribbonP(P,w,lift,mkey,col,off,uScale,joints){if(P.length<2)return;const h=w/2;off=off||0;const L=[],R=[],S=[0];
@@ -547,7 +557,12 @@ function ribbonP(P,w,lift,mkey,col,off,uScale,joints){if(P.length<2)return;const
   for(let i=0;i<P.length-1;i++){const b=bucket(mkey,P[i][0],P[i][1]);
     if(uScale)quad(b,L[i],L[i+1],R[i+1],R[i],[[0,S[i]/uScale],[0,S[i+1]/uScale],[w/uScale,S[i+1]/uScale],[w/uScale,S[i]/uScale]],col);
     else quadW(b,L[i],L[i+1],R[i+1],R[i],8,col)}
-  if(joints)for(let i=1;i<P.length-1;i++){const b=bucket(mkey,P[i][0],P[i][1]);const y=ground(P[i][0],P[i][1])+lift;const c=[P[i][0],y,P[i][1]];const gp=(x,z)=>[x,ground(x,z)+lift,z];for(let k=0;k<8;k++){const a0=k/8*TAU,a1=(k+1)/8*TAU;triW(b,c,gp(P[i][0]+Math.cos(a1)*h,P[i][1]+Math.sin(a1)*h),gp(P[i][0]+Math.cos(a0)*h,P[i][1]+Math.sin(a0)*h),8,col)}}}
+  // (el círculo de unión solo hace falta donde la vía dobla de verdad: en un quiebre suave los tramos ya comparten sus bordes)
+  if(joints)for(let i=1;i<P.length-1;i++){const ax=P[i][0]-P[i-1][0],az=P[i][1]-P[i-1][1],bx=P[i+1][0]-P[i][0],bz=P[i+1][1]-P[i][1];if(ax*bx+az*bz>.995*Math.hypot(ax,az)*Math.hypot(bx,bz))continue;const b=bucket(mkey,P[i][0],P[i][1]);const y=ground(P[i][0],P[i][1])+lift;const c=[P[i][0],y,P[i][1]];const gp=(x,z)=>[x,ground(x,z)+lift,z];for(let k=0;k<8;k++){const a0=k/8*TAU,a1=(k+1)/8*TAU;triW(b,c,gp(P[i][0]+Math.cos(a1)*h,P[i][1]+Math.sin(a1)*h),gp(P[i][0]+Math.cos(a0)*h,P[i][1]+Math.sin(a0)*h),8,col)}}
+  return{L,R}}
+// remate redondo del asfalto en el extremo de una vía (donde sigue en otro tramo que dobla)
+function roadCap(x,z,h,lift,mkey,col){const b=bucket(mkey,x,z),gp=(px,pz)=>[px,ground(px,pz)+lift,pz],c=gp(x,z);
+  for(let k=0;k<10;k++){const a0=k/10*TAU,a1=(k+1)/10*TAU;triW(b,c,gp(x+Math.cos(a1)*h,z+Math.sin(a1)*h),gp(x+Math.cos(a0)*h,z+Math.sin(a0)*h),8,col)}}
 const GRAPH={nodes:[],edges:[],idx:new Map()};
 function gnode(x,z){const k=Math.round(x*10)+','+Math.round(z*10);let n=GRAPH.idx.get(k);if(n===undefined){n=GRAPH.nodes.length;GRAPH.nodes.push({x,z,out:[]});GRAPH.idx.set(k,n)}return n}
 // lanes each way (from OpenStreetMap's lanes, or from the width of the street) and how wide each one is
@@ -560,16 +575,6 @@ const vdeg=new Map();const vk=(x,z)=>Math.round(x*10)+','+Math.round(z*10);
 MAP.roads.forEach(r=>{if(r[0]>5)return;const p=r[5];for(let i=0;i<p.length;i+=2){const k=vk(p[i],p[i+1]);vdeg.set(k,(vdeg.get(k)||0)+((i===0||i===p.length-2)?1:2))}});
 GEN.segs.forEach(s=>{for(const k of [vk(s.ax,s.az),vk(s.bx,s.bz)])vdeg.set(k,(vdeg.get(k)||0)+1)});
 const isJunction=(x,z)=>(vdeg.get(vk(x,z))||0)>=3;
-// split a polyline into runs that stop short of junctions
-function trimRuns(pts,trim){const n=pts.length/2,runs=[];let cur=[];
-  for(let i=0;i<n-1;i++){let ax=pts[i*2],az=pts[i*2+1],bx=pts[i*2+2],bz=pts[i*2+3];const L=Math.hypot(bx-ax,bz-az);if(L<.01)continue;const dx=(bx-ax)/L,dz=(bz-az)/L;
-    const ja=isJunction(ax,az),jb=isJunction(bx,bz);let s0=ja?trim:0,s1=jb?L-trim:L;
-    if(s1<=s0){if(cur.length>3)runs.push(cur);cur=[];continue}
-    if(ja&&cur.length){if(cur.length>3)runs.push(cur);cur=[]}
-    if(!cur.length)cur.push(ax+dx*s0,az+dz*s0);
-    cur.push(ax+dx*s1,az+dz*s1);
-    if(jb){if(cur.length>3)runs.push(cur);cur=[]}}
-  if(cur.length>3)runs.push(cur);return runs}
 const YEL=colObj('#e8c23a'),WHT=colObj('#e9e6dc'),CURB=colObj('#bdb6a8'),WALKC=colObj('#d6cfc2');
 function dashed(pts,w,lift,col,on,offL){const P=densify(pts);let acc=0,run=[];const out=[];
   for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);let s=0;
@@ -604,15 +609,66 @@ function walkRuns(pts,w,sgn,self,ty){const runs=[];let cur=null;const hw=w/2;
       prevOk=o;prevT=t}
     if(cur){const lx=cur[cur.length-2],lz=cur[cur.length-1];if(Math.hypot(lx-bx,lz-bz)>.01)cur.push(bx,bz)}}
   if(cur&&cur.length>=4)runs.push(cur);return runs}
+/* ---------- señalización de las vías ----------
+   las líneas se pintan sobre la superficie misma de la calzada (no sobre el terreno, que en las lomas queda por encima o por debajo del
+   asfalto y las líneas se veían a pedazos o torcidas), siguiendo los mismos vértices de la vía, y se cortan donde empieza otra calzada:
+   no atraviesan los cruces ni quedan pintadas encima de la otra calzada de una avenida, de una rampa o de la vía del Transcaribe */
+const near2=(x,z,q)=>Math.abs(x-q[0])<.2&&Math.abs(z-q[1])<.2,l2s=s=>(s.bx-s.ax)**2+(s.bz-s.az)**2;
+// índice fino (celdas de 8 m) de las calzadas, con el margen ya sumado: cada consulta mira solo las que pasan por su celda
+// (cada celda se arma la primera vez que se consulta; se rehace si se agregan calzadas al índice)
+const PG={cell:8,map:new Map(),n:-1};
+function paintCell(i,j){if(PG.n!==RSID){PG.n=RSID;PG.map.clear()}const k=i*100003+j;let l=PG.map.get(k);if(l)return l;l=[];const C=PG.cell,x=(i+.5)*C,z=(j+.5)*C;
+  const ci=Math.floor(x/RS),cj=Math.floor(z/RS);
+  for(let a=ci-1;a<=ci+1;a++)for(let b=cj-1;b<=cj+1;b++){const A=roadSegs.get(rkey(a,b));if(!A)continue;for(const s of A){if(s.walk&&!s.bw||s.br||l.includes(s))continue;const r=s.w/2+.9+C*.71;
+    const ex=s.bx-s.ax,ez=s.bz-s.az,l2=ex*ex+ez*ez;let t=l2?((x-s.ax)*ex+(z-s.az)*ez)/l2:0;t=clamp(t,0,1);if((x-s.ax-ex*t)**2+(z-s.az-ez*t)**2<=r*r)l.push(s)}}
+  PG.map.set(k,l);return l}
+function paintBlocked(x,z,self,joins){const l=paintCell(Math.floor(x/PG.cell),Math.floor(z/PG.cell));
+  for(const s of l){if(roadKey(s)===self)continue;
+    // la misma calle que sigue en otro tramo no corta las líneas: el tramo que empieza donde esta termina y va en la misma dirección
+    // (o cualquiera, si allí solo se unen los dos tramos)
+    if(joins.length&&joins.some(q=>(near2(s.ax,s.az,q)||near2(s.bx,s.bz,q))&&(q[2]||Math.abs((s.bx-s.ax)*q[3]+(s.bz-s.az)*q[4])>.85*Math.sqrt(l2s(s)))))continue;
+    const ex=s.bx-s.ax,ez=s.bz-s.az,l2=ex*ex+ez*ez;let t=l2?((x-s.ax)*ex+(z-s.az)*ez)/l2:0;t=clamp(t,0,1);const hw=s.w/2+.9;if((x-s.ax-ex*t)**2+(z-s.az-ez*t)**2<hw*hw)return true}return false}
+// las líneas de una vía: P es su eje (los mismos puntos del asfalto) y L, R los bordes del asfalto con su altura
+function roadPaint(P,L,R,w,lines,blocked){const n=P.length;if(n<2)return;const h=w/2,N=[],S=[0];
+  for(let i=0;i<n;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)];let dx=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dx,dz)||1;N.push([-dz/l,dx/l])}
+  for(let i=1;i<n;i++)S.push(S[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
+  for(const ln of lines){const o=ln.o,u=clamp((o+h)/w,0,1),hw=ln.lw/2,D=ln.dash||0;let run=[];
+    const at=(i,t)=>{let nx=lerp(N[i][0],N[i+1][0],t),nz=lerp(N[i][1],N[i+1][1],t);const l=Math.hypot(nx,nz)||1;nx/=l;nz/=l;
+      const x=lerp(P[i][0],P[i+1][0],t)+nx*o,z=lerp(P[i][1],P[i+1][1],t)+nz*o;
+      // la altura exacta del asfalto: cada tramo son dos triángulos partidos por la diagonal L[i]–R[i+1]
+      const y=(u>=1-t?L[i][1]+t*(L[i+1][1]-L[i][1])+(1-u)*(R[i+1][1]-L[i+1][1]):R[i][1]+t*(R[i+1][1]-R[i][1])+u*(L[i][1]-R[i][1]))+.025;return[x,y,z,nx,nz]};
+    const flush=()=>{for(let k=0;k<run.length-1;k++){const p=run[k],q=run[k+1];
+        quadW(bucket('paint',p[0],p[2]),[p[0]+p[3]*hw,p[1],p[2]+p[4]*hw],[q[0]+q[3]*hw,q[1],q[2]+q[4]*hw],[q[0]-q[3]*hw,q[1],q[2]-q[4]*hw],[p[0]-p[3]*hw,p[1],p[2]-p[4]*hw],8,ln.col)}run=[]};
+    // se revisa cada ~3 m si la línea pisa otra calzada (donde cambia, se busca el punto exacto); solo llevan vértice los extremos
+    // del tramo, los bordes de cada trazo, la diagonal de los triángulos del asfalto y los puntos donde la línea se corta
+    const bl=(i,t)=>{const nx=lerp(N[i][0],N[i+1][0],t),nz=lerp(N[i][1],N[i+1][1],t),l=Math.hypot(nx,nz)||1;return blocked(lerp(P[i][0],P[i+1][0],t)+nx/l*o,lerp(P[i][1],P[i+1][1],t)+nz/l*o)};
+    for(let i=0;i<n-1;i++){const Ls=S[i+1]-S[i];if(Ls<.01)continue;const ts=[0,1];if(u>0&&u<1)ts.push(1-u);
+      // los bordes exactos de cada trazo de una línea discontinua
+      if(D)for(let m=Math.ceil(S[i]/D);m*D<S[i+1];m++){const t=(m*D-S[i])/Ls;if(t>0&&t<1)ts.push(t)}
+      ts.sort((a,b)=>a-b);
+      for(let q=0;q<ts.length-1;q++){const ta=ts[q],tb=ts[q+1];if(tb-ta<1e-4)continue;
+        if(D&&Math.floor((S[i]+Ls*(ta+tb)/2)/D)%2){if(run.length)flush();continue}
+        const k=Math.max(1,Math.ceil(Ls*(tb-ta)/3)),st=[];for(let j=0;j<k;j++)st.push(bl(i,ta+(tb-ta)*(j+.5)/k));
+        let a0=ta;
+        for(let j=0;j<k;j++){const ok=!st[j];let end=tb,cut=false;
+          if(j<k-1&&st[j]!==st[j+1]){let lo=ta+(tb-ta)*(j+.5)/k,hi=ta+(tb-ta)*(j+1.5)/k;for(let r=0;r<4;r++){const m=(lo+hi)/2;if(bl(i,m)===st[j])lo=m;else hi=m}end=(lo+hi)/2;cut=true}
+          else if(j<k-1)continue;
+          if(ok){if(!run.length)run.push(at(i,a0));run.push(at(i,end));if(cut)flush()}else if(run.length)flush();
+          a0=end}}}
+    if(run.length)flush()}}
 // pavement, markings, sidewalks and curbs of one street
 function roadGeo(ty,ow,w,pts,self,br,noWalk,lanes){const LS=laneSpec(ty,ow===0,w,lanes||0);const P=densify(pts);
-  ribbonP(P,w,RLIFT[ty],RMAT[ty],colObj(RTINT[ty]),0,0,true);
-  if(ty<=4){// markings, kept clear of junctions
-    for(const run of trimRuns(pts,w*.7)){
-      if(ow===0&&ty<=3)dashed(run,.22,RLIFT[ty]+.01,YEL,3);
-      if(ty<=2){ribbonP(densify(run),.18,RLIFT[ty]+.01,'paint',WHT,w/2-.5);ribbonP(densify(run),.18,RLIFT[ty]+.01,'paint',WHT,-(w/2-.5))}
-      // the lines between the lanes of the same way
-      if(LS.nl>1&&ty<=3)for(let k=1;k<LS.nl;k++)for(const o of ow===0?[LS.lw*k,-LS.lw*k]:[-LS.nl*LS.lw/2+LS.lw*k])dashed(run,.13,RLIFT[ty]+.01,WHT,3,o)}
+  // donde la vía sigue en otro tramo (o llega a otra), el extremo lleva un remate redondo: sin huecos en la unión cuando doblan.
+  // cada extremo: x, z, si allí solo se unen dos tramos y la dirección de la vía en ese extremo
+  const n2=pts.length,ends=[[pts[0],pts[1],pts[2],pts[3]],[pts[n2-2],pts[n2-1],pts[n2-4],pts[n2-3]]].map(([x,z,px,pz])=>{const l=Math.hypot(x-px,z-pz)||1;return[x,z,(vdeg.get(vk(x,z))||0)===2,(x-px)/l,(z-pz)/l,vdeg.get(vk(x,z))||0]}),
+    joins=ends.filter(q=>q[5]>=2);
+  const col=colObj(RTINT[ty]),E=ribbonP(P,w,RLIFT[ty],RMAT[ty],col,0,0,true);for(const q of joins)roadCap(q[0],q[1],w/2,RLIFT[ty],RMAT[ty],col);
+  if(ty<=4){const lines=[];
+    if(ow===0&&ty<=3)lines.push({o:0,lw:.22,col:YEL,dash:3});
+    if(ty<=2)lines.push({o:w/2-.5,lw:.18,col:WHT},{o:-(w/2-.5),lw:.18,col:WHT});
+    // the lines between the lanes of the same way
+    if(LS.nl>1&&ty<=3)for(let k=1;k<LS.nl;k++)for(const o of ow===0?[LS.lw*k,-LS.lw*k]:[-LS.nl*LS.lw/2+LS.lw*k])lines.push({o,lw:.13,col:WHT,dash:3});
+    if(lines.length&&E)roadPaint(P,E.L,E.R,w,lines,br?()=>false:(x,z)=>paintBlocked(x,z,self,joins));
     if(!noWalk)sidewalks(ty,w,pts,self,br)}}
 // raised sidewalks with a curb, on each side where there is room for them
 function sidewalks(ty,w,pts,self,br){
@@ -621,7 +677,7 @@ function sidewalks(ty,w,pts,self,br){
     const C=[];for(let i=0;i<D.length;i++){const a=D[Math.max(0,i-1)],b=D[Math.min(D.length-1,i+1)];let dx=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dx,dz)||1;C.push([D[i][0]-dz/l*sgn*w/2,D[i][1]+dx/l*sgn*w/2])}
     for(let i=0;i<C.length-1;i++){const y0=ground(C[i][0],C[i][1])+RLIFT[ty],y1=ground(C[i+1][0],C[i+1][1])+RLIFT[ty];quad(bucket('plain',C[i][0],C[i][1]),[C[i][0],y0,C[i][1]],[C[i+1][0],y1,C[i+1][1]],[C[i+1][0],y1+.17,C[i+1][1]],[C[i][0],y0+.17,C[i][1]],null,CURB)}}}
 // (the sidewalks of these streets are drawn once every roadway and the places built by hand are known: see drawSidewalks)
-MAP.roads.forEach(r=>{const [ty,ow,lanes,br,name,pts]=r;const w=roadW(ty,ow,lanes,name);roadGeo(ty,ow,w,pts,r,br,true,lanes);
+MAP.roads.forEach(r=>{const [ty,ow,lanes,br,name,pts]=r;const w=roadW(ty,ow,lanes,name);
   if(ty<=5)for(let i=0;i<pts.length-2;i+=2)addRoadSeg({ax:pts[i],az:pts[i+1],bx:pts[i+2],bz:pts[i+3],ty,name,w,outerAv:r[6]===1,road:r,br:!!br});
   else for(let i=0;i<pts.length-2;i+=2)addRoadSeg({ax:pts[i],az:pts[i+1],bx:pts[i+2],bz:pts[i+3],ty,name,w,walk:true});
   if(ty<=4&&!r[7]){const two=ow===0;for(let i=0;i<pts.length-2;i+=2){const a=gnode(pts[i],pts[i+1]),b=gnode(pts[i+2],pts[i+3]);if(ow>=0)gedge(a,b,ty,two,name,w,lanes);if(ow<=0)gedge(b,a,ty,two,name,w,lanes)}}});
@@ -629,6 +685,8 @@ MAP.roads.forEach(r=>{const [ty,ow,lanes,br,name,pts]=r;const w=roadW(ty,ow,lane
 // (con ciudad-osm.js son las calles reales: respetan el sentido único y las de servicio no llevan tránsito)
 const GSEGS=GEN.segs;for(const s of GSEGS){s.w=s.pl?roadW(s.ty,s.ow,s.lanes,s.name):RW[s.ty];s.br=!!(s.pl&&s.pl.br);s.grid=true;s.ja=isJunction(s.ax,s.az);s.jb=isJunction(s.bx,s.bz);addRoadSeg(s);
   if(s.ty>4||s.nograph)continue;const two=s.ow!==1,a=gnode(s.ax,s.az),b=gnode(s.bx,s.bz);gedge(a,b,s.ty,two,s.name,s.w,s.lanes);if(two)gedge(b,a,s.ty,two,s.name,s.w,s.lanes)}
+// el asfalto y las líneas de las vías del mapa, ya con todas las calzadas en el índice (las líneas se cortan donde empieza otra)
+MAP.roads.forEach(r=>{const [ty,ow,lanes,br,name,pts]=r;roadGeo(ty,ow,roadW(ty,ow,lanes,name),pts,r,br,true,lanes)});
 /* ---------- Transcaribe: exclusive two-way busway down the middle of Avenida Pedro de Heredia, with raised stations ---------- */
 const TCW={path:null,S:null,L:0,stations:[]};
 (function(){const segs=CD.OSM
