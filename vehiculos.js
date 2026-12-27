@@ -402,9 +402,9 @@ function riderGeo(type,seat,rear){const pol=type==='motopol',tra=type==='mototra
   const A=B(),z=rear?seat.z-.42:seat.z,y=seat.y+.18+(rear?.04:0),f=rear?.85:1;
   addGeo(A,new THREE.BoxGeometry(.32,.15,.4),pants,mx(0,y,z+.18));
   for(const sd of [-1,1])addGeo(A,new THREE.BoxGeometry(.11,.42,.12),pants,mx(sd*.14,y-.2,z+.38,-.25,0,0));
-  addGeo(A,new THREE.BoxGeometry(.36,.52,.22),shirt,mx(0,y+.32,z-.02,.18*f,0,0));
+  addGeo(A,new THREE.CylinderGeometry(.17,.2,.52,8).scale(1,1,.72),shirt,mx(0,y+.32,z-.02,.18*f,0,0));
   for(const sd of [-1,1])addGeo(A,new THREE.BoxGeometry(.09,.09,.42),shirt,mx(sd*.21,y+.42,z+.2,.55,0,0));
-  addGeo(A,new THREE.BoxGeometry(.18,.2,.2),skin,mx(0,y+.7,z+.06));addGeo(A,new THREE.BoxGeometry(.25,.17,.27),helm,mx(0,y+.82,z+.05));addGeo(A,new THREE.BoxGeometry(.21,.07,.05),'#10161a',mx(0,y+.79,z+.19));addGeo(A,new THREE.BoxGeometry(.27,.04,.29),helm,mx(0,y+.91,z+.05));addGeo(A,new THREE.BoxGeometry(.09,.07,.09),skin,mx(0,y+.6,z+.05));for(const sd of [-1,1])addGeo(A,new THREE.BoxGeometry(.1,.1,.1),skin,mx(sd*.21,y+.34,z+.4));if(!pol&&!tra)addGeo(A,new THREE.BoxGeometry(.3,.4,.12),pants,mx(0,y+.32,z-.17,.18*f,0,0));
+  addGeo(A,new THREE.SphereGeometry(1,8,6).scale(.117,.17,.13),skin,mx(0,y+.76,z+.06));addGeo(A,new THREE.SphereGeometry(1,9,5,0,Math.PI*2,0,Math.PI*.56).scale(.15,.17,.17),helm,mx(0,y+.83,z+.05,-.2,0,0));addGeo(A,new THREE.BoxGeometry(.2,.035,.05),'#10161a',mx(0,y+.785,z+.19));addGeo(A,new THREE.BoxGeometry(.09,.07,.09),skin,mx(0,y+.6,z+.05));for(const sd of [-1,1])addGeo(A,new THREE.BoxGeometry(.1,.1,.1),skin,mx(sd*.21,y+.34,z+.4));if(!pol&&!tra)addGeo(A,new THREE.BoxGeometry(.3,.4,.12),pants,mx(0,y+.32,z-.17,.18*f,0,0));
   const g=toGeo(A);RG.set(key,g);return g}
 function mergeG(list){const A=B();list.forEach(g=>addGeo(A,g,'#fff'));const g=toGeo(A);g.deleteAttribute('color');return g}
 const sirenMat=[new THREE.MeshBasicMaterial({color:0xff2a1a}),new THREE.MeshBasicMaterial({color:0x2a5bff})];

@@ -183,7 +183,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
 <script src="intro.js?v=20261227b"></script>
-<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261115b", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261119b", "gente.js?v=20261119b", "lugares.js?v=20261114a", "vehiculos.js?v=20261115a", "extra.js?v=20261227b", "celular.js?v=20261226a", "animales.js?v=20261114a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c"])</script>
+<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261115b", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cabezas.js?v=20261227e", "cuerpos.js?v=20261227e", "gente.js?v=20261227e", "lugares.js?v=20261114a", "vehiculos.js?v=20261227e", "extra.js?v=20261227e", "celular.js?v=20261226a", "animales.js?v=20261114a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -3322,7 +3322,7 @@ function patTex(kind,cs){const key=kind+'|'+(cs||'');if(PATS[key])return PATS[ke
   else if(kind==='denim'){// jean: sarga en diagonal, hilos claros y desgaste suave
     const base=new THREE.Color(c[0]||'#2b4a7a');g.fillStyle='#'+base.getHexString();g.fillRect(0,0,S,S);g.globalAlpha=.22;g.strokeStyle='#'+base.clone().offsetHSL(0,-.1,.18).getHexString();g.lineWidth=1.4;
     for(let i=-S;i<2*S;i+=4){g.beginPath();g.moveTo(i,0);g.lineTo(i+S,S);g.stroke()}g.globalAlpha=1;for(let k=0;k<700;k++){g.fillStyle=R()<.5?'rgba(255,255,255,.10)':'rgba(0,0,30,.14)';g.fillRect(R()*S,R()*S,1,2)}
-    const gr=g.createRadialGradient(S*.5,S*.5,4,S*.5,S*.5,S*.7);gr.addColorStop(0,'rgba(255,255,255,.10)');gr.addColorStop(1,'rgba(0,0,0,.08)');g.fillStyle=gr;g.fillRect(0,0,S,S)}
+}
   else if(kind==='tiedye'){const gr=g.createRadialGradient(S/2,S/2,4,S/2,S/2,S*.75);['#e91e63','#ff9800','#ffeb3b','#4caf50','#2196f3','#9c27b0'].forEach((col,i)=>gr.addColorStop(i/5,col));g.fillStyle=gr;g.fillRect(0,0,S,S)}
   else{g.fillStyle=c[0]||'#ffffff';g.fillRect(0,0,S,S)}
   const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;PATS[key]=t;return t}
@@ -3330,12 +3330,12 @@ const PAT_BASE={seleccion:'#fcd116',camo:'#6b7a45',tiedye:'#ff9800'};
 // the colours a person is drawn with (shared by the skinned model and the far-away crowd figure)
 const MSPEC=new WeakMap();
 function modelSpec(sp){if(sp.sex==='F'&&(sp.hairStyle==='bun'||sp.vestMesh||sp.hat==='police'))sp.tied=true;if(sp.sex!=='F'&&sp.hem!==undefined&&!sp.belt)sp.belt=true;let spec=MSPEC.get(sp);if(spec)return spec;const f=sp.sex==='F';
-  spec={model:f?'f':'m',skin:sp.skin,top:sp.top,bottom:sp.bottom,shoes:sp.shoes,hairC:sp.hairC,scale:(sp.scale||1)*(f?1.05:1),beard:!f&&!!sp.beard,
+  spec={model:f?'f':'m',skin:sp.skin,top:sp.top,bottom:sp.bottom,shoes:sp.shoes,hairC:sp.hairC,scale:(sp.scale||1)*(f?1.05:1),beard:!f&&sp.beard,build:sp.build!==undefined?sp.build:sp.kid?.25:[.1,.35,.35,.7][Math.floor((sp.scale||1)*7919)%4],shape:sp.shape||(f?'f':'m')+Math.floor((sp.scale||1)*3571)%3,iris:sp.iris,hi:sp.hi,tattoo:sp.tattoo,watch:sp.watch,covered:!!(sp.hat||sp.helmet||sp.bowl),
     pat:sp.pat?patTex(sp.pat,sp.patC):null,sleeve:sp.sleeve===undefined?(sp.longSleeve?0:1):sp.sleeve,shorts:!!(sp.shorts||sp.skirt==='short'),suit:sp.suit,shirtC:sp.shirtC,hem:sp.hem,belt:sp.belt,beltC:sp.beltC,jersey:sp.pat==='seleccion',fem:sp.fem,tied:!!sp.tied};
   if(sp.pat)spec.top=PAT_BASE[sp.pat]||(sp.patC||'#ffffff').split(',')[0];
-  {const bc=new THREE.Color(spec.bottom||'#333333'),hsl={};bc.getHSL(hsl);if(sp.jeans||!sp.skirt&&hsl.h>.55&&hsl.h<.7&&hsl.s>.2&&hsl.l<.55)spec.patB=patTex('denim',spec.bottom)}
-  if(sp.hairStyle!=='none'&&!(!f&&(sp.hat==='vueltiao'||sp.hat==='sun'))){let st=sp.hairStyle||'short';if(sp.tied)st=(sp.helmet||sp.hat==='police')?'bunLow':'bun';else if(f&&st==='short')st='long';spec.hair={style:st,c:sp.hairC||'#1b1310'}}
-  spec.topReg=sp.topReg;spec.noBottom=!!sp.skirt;
+  {const bc=new THREE.Color(spec.bottom||'#333333'),hsl={};bc.getHSL(hsl);if(sp.jeans||!sp.skirt&&hsl.h>.55&&hsl.h<.7&&hsl.s>.2&&hsl.l<.55){spec.patB=patTex('denim',spec.bottom);spec.jean=true}}
+  if(sp.hairStyle!=='none'){let st=sp.hairStyle||'short';if(sp.tied)st=(sp.helmet||sp.hat==='police')?'bunLow':'bun';else if(f&&st==='short')st='long';spec.hair={style:st,c:sp.hairC||'#1b1310',cut:sp.cut}}
+  spec.topReg=sp.topReg;spec.shirtPat=['tropical','hawaii','cuadros'].includes(sp.pat);spec.noBottom=!!sp.skirt;
   if(sp.topReg==='guaya'||sp.topReg==='blouse')spec.top='#f4f1ea';
   if(sp.skirt)spec.bottom=sp.skirtC||spec.bottom;if(sp.skirt&&sp.skirtPat)spec.patB=patTex(sp.skirtPat,sp.skirtPatC);spec.skirt=sp.skirt;spec.skirtReg=sp.skirtReg;MSPEC.set(sp,spec);return spec}
 // reflective vests: Policía (verde neón, franjas grises) and Tránsito (azul oscuro con franjas neón)
@@ -3343,46 +3343,48 @@ const VESTT={};function vestTex(k){if(VESTT[k])return VESTT[k];const c=document.
   g.fillStyle=pol?'#c6f432':'#1d2a4a';g.fillRect(0,0,256,128);g.fillStyle=pol?'#b9bec2':'#c6f432';g.fillRect(0,70,256,12);g.fillRect(0,96,256,12);if(!pol){g.fillRect(40,0,14,70);g.fillRect(74,0,14,70);g.fillRect(168,0,14,70);g.fillRect(202,0,14,70)}
   g.fillStyle=pol?'#20361a':'#ffffff';g.font='900 26px Arial,sans-serif';g.textAlign='center';g.fillText(pol?'POLICÍA':'TRÁNSITO',128,50);g.font='900 15px Arial,sans-serif';g.fillText(pol?'NACIONAL':'DATT',128,124);
   const t=new THREE.CanvasTexture(c);t.anisotropy=4;VESTT[k]=t;return t}
-function vestMesh(k){const geo=new THREE.CylinderGeometry(.205,.2,.5,16,1,true,Math.PI,TAU);const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:vestTex(k),side:THREE.DoubleSide}));m.scale.set(1.04,1,.72);return m}
+const VGEO={},VMAT={};function vestMesh(k,ch){const key=ch.model+ch.build,geo=VGEO[key]||(VGEO[key]=PPL.vestGeo(ch.model,ch.build));if(!VMAT[k]){const t=vestTex(k);t.wrapS=THREE.RepeatWrapping;VMAT[k]=new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide})}const m=new THREE.Mesh(geo,VMAT[k]);m.scale.setScalar(ch.root.scale.x);return m}
 function helmetMesh(c,stripe){const g=new THREE.Group();const m=new THREE.MeshPhongMaterial({color:c,shininess:90,specular:0x666666});const d=new THREE.Mesh(new THREE.SphereGeometry(.152,16,10,0,TAU,0,Math.PI*.6),m);d.scale.set(1,1.02,1.12);g.add(d);
-  const v=new THREE.Mesh(new THREE.SphereGeometry(.156,16,6,-.95,1.9,Math.PI*.42,Math.PI*.2),new THREE.MeshPhongMaterial({color:'#1a1d22',shininess:120,specular:0x999999}));v.scale.set(1,1.02,1.12);g.add(v);
-  if(stripe){const s=new THREE.Mesh(new THREE.BoxGeometry(.03,.012,.28),mat(stripe));s.position.set(0,.142,.01);g.add(s)}return g}
+  const v=new THREE.Mesh(new THREE.SphereGeometry(.157,16,6,Math.PI/2-1.05,2.1,Math.PI*.3,Math.PI*.2),new THREE.MeshPhongMaterial({color:'#1a1d22',shininess:120,specular:0x999999}));v.scale.set(1,1.02,1.12);g.add(v);
+  if(stripe){const s=new THREE.Mesh(new THREE.TorusGeometry(.151,.009,5,22,Math.PI),mat(stripe));s.rotation.y=Math.PI/2;s.scale.set(1.12,1.02,1);g.add(s)}return g}
 const HAIRT={};function hairTexOf(c){return HAIRT[c]||(HAIRT[c]=(()=>{const S=32,cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d');g.fillStyle=c;g.fillRect(0,0,S,S);for(let i=0;i<260;i++){g.fillStyle=Math.random()<.5?'rgba(0,0,0,.35)':'rgba(255,255,255,.1)';g.fillRect(Math.random()*S,Math.random()*S,1,2)}return new THREE.CanvasTexture(cv)})())}
+// frutas de la palenquera: bolas de colores en una sola malla
+let FRUIT=null;function fruitMesh(){if(!FRUIT){const P=[],N=[],C=[],cs=['#f9a825','#e53935','#7cb342','#fb8c00','#fdd835','#8e24aa','#c62828'];const L=[[0,.13,0,.085]];for(let i=0;i<6;i++)L.push([Math.cos(i*1.047)*.12,.085,Math.sin(i*1.047)*.12,.075]);for(let i=0;i<10;i++)L.push([Math.cos(i*.628+.3)*.2,.045,Math.sin(i*.628+.3)*.2,.06]);
+    L.forEach((q,i)=>{const g=new THREE.IcosahedronGeometry(q[3],1),p=g.attributes.position,c=new THREE.Color(cs[i%7]);for(let k=0;k<p.count;k++){P.push(q[0]+p.getX(k),q[1]+p.getY(k),q[2]+p.getZ(k));N.push(p.getX(k)/q[3],p.getY(k)/q[3],p.getZ(k)/q[3]);C.push(c.r,c.g,c.b)}});
+    const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));G.setAttribute('color',new THREE.Float32BufferAttribute(C,3));FRUIT=[G,new THREE.MeshPhongMaterial({vertexColors:true,shininess:40,specular:0x333333})]}return new THREE.Mesh(FRUIT[0],FRUIT[1])}
 function buildCharacter(sp){const f=sp.sex==='F';
   const spec=Object.assign({},modelSpec(sp));if(sp.vestMesh)spec.top=sp.top;if(sp.helmet)spec.hat=false;
-  const ch=PPL.create(spec);const ht=headTop(ch);const A=(bone,obj,x,y,z)=>PPL.attachAt(ch,bone,obj,x,y,z);
-  if(sp.hat==='cap'||sp.hat==='police'){const c=capMesh(sp.hat==='police'?'#3d4a2a':sp.hatC||'#d32f2f');c.userData.cap=true;A('Head',c,0,ht.y-.075,ht.z+.005);
+  const ch=PPL.create(spec);const ht=headTop(ch);const A=(bone,obj,x,y,z)=>PPL.attachAt(ch,bone,obj,x,y,z),HP=(obj,x,y,z)=>PPL.headProp(ch,obj,x,y,z),TR=PPL.torsoR(ch.model,ch.build,1.12*(f?.945:1));
+  if(sp.hat==='cap'||sp.hat==='police'){const c=capMesh(sp.hat==='police'?'#3d4a2a':sp.hatC||'#d32f2f');c.userData.cap=true;c.scale.set(1.06,1.44,1.2);c.rotation.x=-.12;HP(c,0,.058,-.006);
     if(sp.hat==='police'){const band=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.04,14),mat('#1a1a1a'));c.add(band)}}
-  if(!f&&(sp.hat==='vueltiao'||sp.hat==='sun'))A('Head',sunHatMesh(sp.hat==='vueltiao'?'#efe6cc':(sp.hatC||'#f2e6c4')),0,ht.y-.02,ht.z);
-  if(f&&sp.hat==='sun')A('Head',sunHatMesh(sp.hat==='police'?'#3d4a2a':sp.hatC||'#f2e6c4'),0,ht.y-.02,ht.z);
-  if(sp.hat==='scarf'){const s=new THREE.Mesh(new THREE.SphereGeometry(.16,14,8,0,TAU,0,Math.PI*.55),new THREE.MeshLambertMaterial({map:ATL.tex}));s.scale.set(1.15,.75,1.1);
-    {const uv=s.geometry.attributes.uv,r=ATL.R.scarf;for(let i=0;i<uv.count;i++)uv.setXY(i,r[0]+uv.getX(i)*r[2],r[1]+uv.getY(i)*r[3])}A('Head',s,0,ht.y-.09,ht.z-.01)}
+  if(!f&&(sp.hat==='vueltiao'||sp.hat==='sun')){const h=sunHatMesh(sp.hat==='vueltiao'?'#efe6cc':(sp.hatC||'#f2e6c4'));h.scale.set(1.02,1.15,1.14);HP(h,0,.09,-.006)};
+  if(f&&sp.hat==='sun'){const h=sunHatMesh(sp.hatC||'#f2e6c4');h.scale.set(1.02,1.15,1.14);HP(h,0,.09,-.006)};
+  if(sp.hat==='scarf'){const s=new THREE.Mesh(new THREE.SphereGeometry(.16,14,8,0,TAU,0,Math.PI*.55),new THREE.MeshLambertMaterial({map:ATL.tex}));s.scale.set(.78,.86,.93);
+    {const uv=s.geometry.attributes.uv,r=ATL.R.scarf;for(let i=0;i<uv.count;i++)uv.setXY(i,r[0]+uv.getX(i)*r[2],r[1]+uv.getY(i)*r[3])}HP(s,0,.06,-.012)}
   if(sp.bowl){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CylinderGeometry(.27,.16,.1,18,1,true),new THREE.MeshPhongMaterial({color:'#c0c4c8',shininess:80,side:THREE.DoubleSide}));g.add(b);
-    const fr=new THREE.Mesh(new THREE.SphereGeometry(.25,14,7,0,TAU,0,Math.PI/2),new THREE.MeshLambertMaterial({map:ATL.tex}));fr.scale.set(1,.6,1);fr.position.y=.03;
-    {const uv=fr.geometry.attributes.uv,r=ATL.R.fruit;for(let i=0;i<uv.count;i++)uv.setXY(i,r[0]+uv.getX(i)*r[2],r[1]+uv.getY(i)*r[3])}g.add(fr);g.scale.setScalar(.82);A('Head',g,0,ht.y+.05,ht.z)}
+g.add(fruitMesh());g.scale.setScalar(.95);HP(g,0,.225,-.006)}
   if(sp.skirt&&sp.skirtReg==='skirt'){const L=sp.skirt==='long',h=L?.9:.45;const prof=[[.16,0],[.2,-.06],[.235,-.22],[.27,-.46],[.31,-.72],[.34,-.9]].filter(q=>-q[1]<=h+.01).map(q=>new THREE.Vector2(q[0]*(L?1:.95),q[1]));
-    const geo=new THREE.LatheGeometry(prof,22);let m;if(sp.skirtPat){const t=patTex(sp.skirtPat,sp.skirtPatC).clone();t.needsUpdate=true;t.repeat.set(4,2);m=new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide})}else if(sp.skirtReg==='skirt'){const uv=geo.attributes.uv,r=ATL.R.skirt;for(let i=0;i<uv.count;i++)uv.setXY(i,r[0]+uv.getX(i)*r[2]*.999,r[1]+(1-uv.getY(i))*r[3]*.999);m=new THREE.MeshLambertMaterial({map:ATL.tex,side:THREE.DoubleSide})}
+    const geo=new THREE.LatheGeometry(prof,28).scale(1.12,1,1);let m;if(sp.skirtPat){const t=patTex(sp.skirtPat,sp.skirtPatC).clone();t.needsUpdate=true;t.repeat.set(4,2);m=new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide})}else if(sp.skirtReg==='skirt'){const uv=geo.attributes.uv,r=ATL.R.skirt;for(let i=0;i<uv.count;i++)uv.setXY(i,r[0]+uv.getX(i)*r[2]*.999,r[1]+(1-uv.getY(i))*r[3]*.999);m=new THREE.MeshLambertMaterial({map:ATL.tex,side:THREE.DoubleSide})}
     else m=new THREE.MeshLambertMaterial({color:sp.skirtC||'#e4572e',side:THREE.DoubleSide});const sk=new THREE.Mesh(geo,m);
     const hy=ch.bones.Hips.getWorldPosition(new THREE.Vector3());ch.mesh.worldToLocal(hy);A('Hips',sk,0,hy.y-.04,hy.z)}
-  if(sp.backpack){const hy=ch.bones.Spine2.getWorldPosition(new THREE.Vector3());ch.mesh.worldToLocal(hy);A('Spine2',new THREE.Mesh(new THREE.BoxGeometry(.3,.4,.16),mat(sp.backpack)),0,hy.y-.05,hy.z-.2)}
+  if(sp.backpack){const hy=ch.bones.Spine2.getWorldPosition(new THREE.Vector3());ch.mesh.worldToLocal(hy);A('Spine2',new THREE.Mesh(new THREE.BoxGeometry(.3,.4,.16),mat(sp.backpack)),0,hy.y-.04,hy.z-TR[1]-.1)}
   const bpos=n=>{const b=ch.bones[n];if(!b)return null;const v=b.getWorldPosition(new THREE.Vector3());ch.mesh.worldToLocal(v);return v};
-  if(sp.glasses){const hd=bpos('Head');const g=new THREE.Group();const lm=new THREE.MeshPhongMaterial({color:sp.glassC||'#111111',shininess:120,specular:0x666666});
-    for(const sx of [-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(.052,.032,.008),lm);l.position.set(sx*.032,0,0);g.add(l);const t=new THREE.Mesh(new THREE.BoxGeometry(.006,.008,.1),lm);t.position.set(sx*.062,.008,-.05);g.add(t)}
-    const br=new THREE.Mesh(new THREE.BoxGeometry(.03,.006,.006),lm);br.position.y=.01;g.add(br);
-    A('Head',g,0,hd.y+(ht.y-hd.y)*.52,ht.z+.098)}
-  if(sp.chain){const nk=bpos('Neck')||bpos('Spine2');const c=new THREE.Mesh(new THREE.TorusGeometry(.085,.006,6,24),new THREE.MeshPhongMaterial({color:'#e0b43a',shininess:110,specular:0xffe9a0}));c.rotation.x=Math.PI/2-.35;c.scale.set(1,1.15,1);A('Spine2',c,0,nk.y-.05,nk.z+.035)}
+  if(sp.glasses){const g=new THREE.Group();const lm=new THREE.MeshPhongMaterial({color:sp.glassC||'#111111',shininess:120,specular:0x666666});
+    for(const sx of [-1,1]){const l=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),lm);l.scale.set(.041,.032,.008);l.position.set(sx*.049,0,0);l.rotation.y=sx*.24;g.add(l);const t=new THREE.Mesh(new THREE.BoxGeometry(.006,.009,.125),lm);t.position.set(sx*.104,.008,-.075);t.rotation.y=sx*-.2;g.add(t)}
+    const br=new THREE.Mesh(new THREE.BoxGeometry(.034,.008,.008),lm);br.position.set(0,.008,.008);g.add(br);HP(g,0,-.001,.13)}
+  if(sp.chain){const nk=bpos('Neck')||bpos('Spine2');const c=new THREE.Mesh(new THREE.TorusGeometry(.105,.006,6,28),new THREE.MeshPhongMaterial({color:'#e0b43a',shininess:110,specular:0xffe9a0}));c.rotation.x=Math.PI/2-.35;c.scale.set(1,1.15,1);A('Spine2',c,0,nk.y-.035,nk.z+.05)}
   if(sp.flag){const s2=bpos('Spine2');const cv=document.createElement('canvas');cv.width=64;cv.height=48;const fg=cv.getContext('2d');fg.fillStyle='#fcd116';fg.fillRect(0,0,64,24);fg.fillStyle='#003893';fg.fillRect(0,24,64,12);fg.fillStyle='#ce1126';fg.fillRect(0,36,64,12);
-    const fl=new THREE.Mesh(new THREE.PlaneGeometry(.62,.46),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(cv),side:THREE.DoubleSide}));fl.rotation.x=.12;A('Spine2',fl,0,s2.y-.1,s2.z-.15)}
+    const fl=new THREE.Mesh(new THREE.PlaneGeometry(.62,.46),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(cv),side:THREE.DoubleSide}));fl.rotation.x=.12;A('Spine2',fl,0,s2.y-.1,s2.z-TR[1]-.045)}
   if(sp.crossbag){// bolso terciado: correa del hombro izquierdo a la cadera derecha y el bolso atrás
-    const sh=bpos('LeftArm')||bpos('Spine2'),hp=bpos('RightUpLeg')||bpos('Hips'),s2=bpos('Spine2');const a={x:sh.x*.75,y:sh.y+.02,z:s2.z+.12},b={x:hp.x*1.2,y:hp.y+.04,z:s2.z+.11};
+    const sh=bpos('LeftArm')||bpos('Spine2'),hp=bpos('RightUpLeg')||bpos('Hips'),s2=bpos('Spine2');const a={x:sh.x*.75,y:sh.y+.02,z:s2.z+TR[1]+.03},b={x:hp.x*1.2,y:hp.y+.04,z:s2.z+TR[1]+TR[2]+.04};
     const L=Math.hypot(b.x-a.x,b.y-a.y),g=new THREE.Group();const st=new THREE.Mesh(new THREE.BoxGeometry(.035,L,.012),mat('#111111'));g.add(st);const ed=new THREE.Mesh(new THREE.BoxGeometry(.006,L,.014),mat('#e8e8e8'));ed.position.x=.016;g.add(ed);
     g.rotation.z=Math.atan2(b.x-a.x,a.y-b.y);A('Spine2',g,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);
-    const bag=new THREE.Mesh(new THREE.BoxGeometry(.24,.13,.07),mat('#1b1b1b'));A('Spine2',bag,hp.x*1.1,hp.y+.06,s2.z-.13)}
+    const bag=new THREE.Mesh(new THREE.BoxGeometry(.24,.13,.07),mat('#1b1b1b'));A('Spine2',bag,hp.x*1.1,hp.y+.06,s2.z-TR[1]-.05)}
   if(sp.capBack&&ch.props.length){for(const pr of ch.props){if(pr.userData&&pr.userData.cap)pr.rotation.y=Math.PI}}
-  if(sp.kid){const h=ch.bones.Head;if(h)h.scale.setScalar(1.28)}
-  if(sp.cooler){const hy=ch.bones.Hips.getWorldPosition(new THREE.Vector3());ch.mesh.worldToLocal(hy);const c=new THREE.Mesh(new THREE.BoxGeometry(.22,.26,.36),new THREE.MeshPhongMaterial({color:'#eef2f4',shininess:40}));A('Hips',c,-.26,hy.y-.12,hy.z+.02)}
-  if(sp.vestMesh){const hy=ch.bones.Spine2.getWorldPosition(new THREE.Vector3());ch.mesh.worldToLocal(hy);A('Spine2',vestMesh(sp.vestMesh),0,hy.y-.13,hy.z+.005)}
-  if(sp.helmet){const h=helmetMesh(sp.helmet,sp.helmetStripe);A('Head',h,0,ht.y-.13,ht.z+.01);ch.helmet=h}
+  if(sp.kid){const h=ch.bones.Head;if(h)h.scale.setScalar(1.14)}
+  if(sp.cooler){const hy=ch.bones.Hips.getWorldPosition(new THREE.Vector3());ch.mesh.worldToLocal(hy);const c=new THREE.Mesh(new THREE.BoxGeometry(.22,.26,.36),new THREE.MeshPhongMaterial({color:'#eef2f4',shininess:40}));A('Hips',c,-TR[0]-.15,hy.y-.1,hy.z+.02)}
+  if(sp.vestMesh){const hy=ch.bones.Spine2.getWorldPosition(new THREE.Vector3());ch.mesh.worldToLocal(hy);A('Spine2',vestMesh(sp.vestMesh,ch),0,hy.y,hy.z)}
+  if(sp.helmet){const h=helmetMesh(sp.helmet,sp.helmetStripe);h.scale.setScalar(1.04);HP(h,0,.062,-.008);ch.helmet=h}
   ch.mesh.traverse(o=>{if(o.isMesh)o.castShadow=true});ch.phase=rand()*TAU;return ch}
 function animate(ch,speed,dt,pose){PPL.animate(ch,speed,dt,pose)}
 // archetypes of Cartagena
@@ -3437,7 +3439,8 @@ function archetype(kind){const sp={sex:rand()<.5?'F':'M',skin:pick(rand()<.85?SK
   if(sp.sex==='M'){sp.beard=rand()<.35;if(!sp.hat&&rand()<.35){sp.hat='cap';sp.hatC=pick(T_COL)}}
   if(!sp.topReg)styleLocal(sp);return sp}
 const startL=LM.byName('Plaza de los Coches')||LM[0];
-const HERO_SPEC={sex:'M',skin:'#a86f48',hairC:'#1b1310',hairStyle:'short',beard:true,top:'#161616',sleeve:1,bottom:'#7fa6d1',jeans:true,belt:true,hem:1.0,shoes:'#f2f2f2',crossbag:true,scale:1.02};const hero=buildCharacter(HERO_SPEC);
+// el protagonista: rizos con desvanecido, barba completa, camisa azul de botones por fuera, jean, tenis blancos, reloj y tatuaje en el antebrazo izquierdo (v: versión del diseño)
+const HERO_SPEC={v:2,sex:'M',skin:'#ab7252',hairC:'#110e0d',hairStyle:'short',cut:'rizos',beard:'full',shape:'m0',build:.9,iris:'#3d1d0f',hi:true,topReg:'camisa',top:'#1b4290',sleeve:1,bottom:'#294660',jeans:true,shoes:'#f6f6f4',tattoo:true,watch:true,scale:1};const hero=buildCharacter(HERO_SPEC);
 const player={x:INDIA?INDIA.px:startL.mx,z:INDIA?INDIA.pz:startL.mz,yaw:INDIA?INDIA.yaw:0,mesh:hero.mesh,ch:hero,car:null,walk:0,cy:INDIA?INDIA.yaw:0,cp:.38,spd:0};
 scene.add(player.mesh);
 
@@ -3465,14 +3468,21 @@ function zoneKind(x,z){const n=zoneName(x,z);const r=rand();
 const CROWD=(function(){const P=[],Nn=[],PL=[],PV=[];
   // parts: 0 skin 1 top 2 bottom 3 shoes 4 hair 5 hat 6 skirt 7 lower leg 8 forearm   limbs: 1/2 legs, 3/4 arms
   function add(g,part,limb,piv){g=g.index?g.toNonIndexed():g;const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));Nn.push(n.getX(i),n.getY(i),n.getZ(i));PL.push(part,limb);PV.push(piv||0)}}
-  const bx=(w,h,d,x,y,z,part,limb,piv)=>add(new THREE.BoxGeometry(w,h,d).translate(x,y+h/2,z),part,limb,piv);
+  // tubo de sección ovalada: [y, medio ancho, medio fondo, z] de arriba hacia abajo
+  const tb=(n,R,x,part,limb,piv,cap)=>{const p=[],I=[];for(const r of R)for(let i=0;i<=n;i++){const t=i/n*TAU;p.push(x+Math.sin(t)*r[1],r[0],(r[3]||0)+Math.cos(t)*r[2])}
+    for(let j=0;j<R.length-1;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,c=a+n+1;I.push(a,c,b,b,c,c+1)}if(cap){const m=p.length/3,q=R[R.length-1];p.push(x,q[0],q[3]||0);const o=(R.length-1)*(n+1);for(let i=0;i<n;i++)I.push(o+i,m,o+i+1)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(I);g.computeVertexNormals();const N=g.attributes.normal.array;for(let j=0;j<R.length;j++){const a=j*(n+1)*3,b=a+n*3;for(let k=0;k<3;k++)N[a+k]=N[b+k]=(N[a+k]+N[b+k])/2}add(g,part,limb,piv)};
+  // brazo: el mismo tubo, abierto hacia afuera desde el hombro
+  const arm=(n,R,s,part,limb,cap)=>{const i0=P.length;tb(n,R,0,part,limb,1.264,cap);for(let i=i0;i<P.length;i+=3)P[i]+=s*(.2+Math.max(0,1.3-P[i+1])*.17)};
   for(const s of [-1,1]){const L=s<0?1:2,A=s<0?3:4;
-    bx(.12,.08,.25,s*.1,0,.035,3,L,.92);bx(.12,.42,.14,s*.1,.07,0,7,L,.92);bx(.145,.46,.165,s*.1,.47,0,2,L,.92);
-    bx(.1,.31,.115,s*.235,1.13,0,1,A,1.42);bx(.09,.3,.1,s*.235,.85,0,8,A,1.42);bx(.08,.1,.09,s*.235,.75,0,0,A,1.42)}
-  bx(.34,.14,.2,0,.86,0,2,0);bx(.36,.5,.21,0,.98,0,1,0);bx(.1,.07,.1,0,1.47,0,0,0);bx(.19,.23,.21,0,1.52,.005,0,0);
-  bx(.205,.07,.225,0,1.7,0,4,0);bx(.2,.16,.05,0,1.55,-.095,4,0);
-  add(new THREE.CylinderGeometry(.23,.23,.02,12).translate(0,1.76,0),5,0);add(new THREE.CylinderGeometry(.11,.12,.1,10).translate(0,1.81,0),5,0);
-  add(new THREE.CylinderGeometry(.19,.3,.52,12,1,true).translate(0,.7,0),6,0);
+    add(new THREE.SphereGeometry(1,6,4,0,TAU,0,Math.PI*.55).scale(.062,.1,.16).translate(s*.125,.01,.05),3,L,.87);tb(6,[[.5,.084,.089],[.1,.08,.084]],s*.122,7,L,.87);tb(6,[[.86,.098,.105],[.48,.085,.09]],s*.112,2,L,.87);
+    arm(6,[[1.342,.02,.03],[1.325,.05,.055],[1.27,.07,.07],[1.18,.077,.076],[1.05,.08,.077]],s,1,A);arm(5,[[1.07,.058,.056],[.85,.046,.044]],s,8,A);arm(5,[[.86,.03,.046],[.79,.034,.05],[.7,.016,.026]],s,0,A,true)}
+  tb(8,[[.96,.175,.13],[.82,.175,.125],[.77,.1,.08]],0,2,0,0,true);tb(9,[[1.385,.085,.082,-.01],[1.345,.16,.09,-.005],[1.29,.195,.112],[1.18,.198,.142,.01],[1.0,.196,.152,.014],[.82,.204,.148]],0,1,0);
+  add(new THREE.SphereGeometry(1,10,8).scale(.113,.186,.132).translate(0,1.565,.004),0,0);for(const s of [-1,1])add(new THREE.SphereGeometry(1,4,3).scale(.022,.05,.03).translate(s*.12,1.535,-.016),0,0);
+  for(const s of [-1,1]){add(new THREE.SphereGeometry(1,5,3).scale(.017,.019,.008).translate(s*.047,1.566,.126),3,0);add(new THREE.BoxGeometry(.05,.011,.01).translate(s*.05,1.61,.122),4,0)}
+  add(new THREE.SphereGeometry(1,12,6,0,TAU,0,Math.PI*.52).scale(.132,.165,.15).rotateX(-.42).translate(0,1.618,-.006),4,0);
+  add(new THREE.CylinderGeometry(.24,.24,.02,12).translate(0,1.68,0),5,0);add(new THREE.CylinderGeometry(.115,.132,.15,10).translate(0,1.755,0),5,0);
+  add(new THREE.CylinderGeometry(.208,.31,.6,12,1,true).translate(0,.72,0),6,0);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));g.setAttribute('pl',new THREE.Float32BufferAttribute(PL,2));g.setAttribute('piv',new THREE.Float32BufferAttribute(PV,1));
   const MAX=3600;const att={};for(const [k,n] of [['aSkin',3],['aTop',3],['aBot',3],['aHair',3],['aHat',3],['aInfo',4]]){att[k]=new THREE.InstancedBufferAttribute(new Float32Array(MAX*n),n);att[k].setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,att[k])}
   const U={uTime:{value:0}};
@@ -3485,11 +3495,11 @@ const CROWD=(function(){const P=[],Nn=[],PL=[],PV=[];
         float ang=limb<0.5?0.0:limb<1.5?sw:limb<2.5?-sw:limb<3.5?-sw*0.8:sw*0.8;float ca=cos(ang),sa=sin(ang);
         objectNormal=vec3(objectNormal.x,objectNormal.y*ca-objectNormal.z*sa,objectNormal.y*sa+objectNormal.z*ca);`)
       .replace('#include <begin_vertex>',`vec3 transformed=vec3(position);float yy=transformed.y-piv;transformed.y=piv+yy*ca-transformed.z*sa;transformed.z=yy*sa+transformed.z*ca;
-        float part=pl.x;if(part>4.5&&part<5.5&&hatF<0.5)transformed=vec3(0.0,1.6,0.0);if(part>5.5&&part<6.5&&skirtF<0.5)transformed=vec3(0.0,0.9,0.0);
+        float part=pl.x;if(part>4.5&&part<5.5&&hatF<0.5)transformed=vec3(0.0,1.6,0.0);if(part>3.5&&part<4.5&&hatF>0.5)transformed.y=min(transformed.y,1.675);if(part>5.5&&part<6.5&&skirtF<0.5)transformed=vec3(0.0,0.9,0.0);
         vec3 pc=aSkin;if(part>0.5&&part<1.5)pc=aTop;else if(part>1.5&&part<2.5)pc=aBot;else if(part>2.5&&part<3.5)pc=vec3(0.13);else if(part>3.5&&part<4.5)pc=aHair;else if(part>4.5&&part<5.5)pc=aHat;
         else if(part>5.5&&part<6.5)pc=aBot;else if(part>6.5&&part<7.5)pc=(shortsF>0.5||skirtF>0.5)?aSkin:aBot;else if(part>7.5)pc=longF>0.5?aTop:aSkin;vPC=pc;`);
     sh.fragmentShader='varying vec3 vPC;\n'+sh.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb*=vPC;')};
-  m.customProgramCacheKey=()=>'crowd1';
+  m.customProgramCacheKey=()=>'crowd2';
   const mesh=new THREE.InstancedMesh(g,m,MAX);mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(mesh);
   let n=0;const me=mesh.instanceMatrix.array;
   // only the figures the camera can see go to the GPU (the sphere is generous so shadows don't pop at the screen edges)
@@ -3502,7 +3512,7 @@ const CROWD=(function(){const P=[],Nn=[],PL=[],PV=[];
 function crowdLook(sp){const ms=modelSpec(sp);const f=ms.model==='f';const C=c=>new THREE.Color(c);
   const hatC=sp.bowl?'#e8a33a':sp.hat==='vueltiao'?'#efe6cc':sp.hat==='police'?'#3d4a2a':sp.hat==='scarf'?'#e53935':sp.hat?(sp.hatC||'#f2e6c4'):'#000';
   const flags=(sp.shorts||sp.skirt==='short'?1:0)+(sp.skirt?2:0)+(sp.hat||sp.bowl?4:0)+(sp.longSleeve?8:0);
-  return{aSkin:C(sp.skin||'#8d5a3b'),aTop:C(ms.top||'#ffffff').multiplyScalar(f&&!sp.vest&&sp.topReg!=='blouse'?.62:1),aBot:C(ms.bottom||'#333333'),aHair:C(sp.hairC||'#1b1310'),aHat:C(hatC),flags,scale:ms.scale*.98,phase:rand()*TAU}}
+  return{aSkin:C(sp.skin||'#8d5a3b'),aTop:C(ms.top||'#ffffff'),aBot:C(ms.bottom||'#333333'),aHair:C(sp.hairC||'#1b1310'),aHat:C(hatC),flags,scale:ms.scale*(f?.94:.99),phase:rand()*TAU}}
 function makePed(kind,x,z,eager){const sp=archetype(kind);const p={sp,look:crowdLook(sp),ch:null,mesh:null,kind,x,z,ang:0,spd:kind==='palenquera'?rr(.8,1.1):kind==='tourist'?rr(.95,1.3):kind==='nino'?rr(.75,1.05):sp.style==='mayor'?rr(.7,1):rr(1.1,1.5),from:-1,to:-1,side:1,stand:0,inScene:false,skin:false,vis:false};
   if(eager)pedBuild(p);return p}
 function pedBuild(p){if(p.ch)return;p.ch=buildCharacter(p.sp);p.mesh=p.ch.mesh;p.mesh.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=true})}
@@ -3928,7 +3938,7 @@ function updateRigs(dt){const nd=Q.view>600?100:Q.view>450?75:60;const night=NIG
 const _cz=new Map();function inCentroF(v){const k=(Math.round(v.x/60))+','+(Math.round(v.z/60));let r=_cz.get(k);if(r===undefined){r=inCentro(v.x,v.z);_cz.set(k,r)}return r}
 // drivers: a small pool of seated people moved into the nearest moving vehicles
 const DRV=[];
-function seatIn(ch,v,rear){const s=v.rig.seat;const hipY=ch.model==='f'?.93:1.0;ch.mesh.position.set(rear?-s.x:s.x,s.y-hipY+(v.rig.moto?.06:.12)+(rear&&v.rig.moto?.04:0),EX.seatZ(v,rear));ch.mesh.rotation.set(0,0,0);v.rig.body.add(ch.mesh);ch.mesh.visible=true}
+function seatIn(ch,v,rear){const s=v.rig.seat;const hipY=PPL.HIP[ch.model];ch.mesh.position.set(rear?-s.x:s.x,s.y-hipY+(v.rig.moto?.06:.12)+(rear&&v.rig.moto?.04:0),EX.seatZ(v,rear));ch.mesh.rotation.set(0,0,0);v.rig.body.add(ch.mesh);ch.mesh.visible=true}
 function unseat(ch){if(ch.mesh.parent)ch.mesh.parent.remove(ch.mesh);ch.mesh.visible=false}
 // every vehicle close to the player has someone at the wheel (police cars get an officer)
 for(let i=0;i<QL.alta.drivers+34;i++){const cop=i<22;const ch=buildCharacter(archetype(cop?'policeMoto':rand()<.15?'vendor':'local'));ch.mesh.visible=false;DRV.push({ch,v:null,cop})}
@@ -4523,18 +4533,20 @@ function renderPause(){const box=pauseEl.querySelector('.pbtns');box.innerHTML='
   add(qBtn.textContent,()=>{qBtn.click();renderPause()});add('Sonido: '+(muted?'apagado':'encendido'),()=>{$('btnSnd').click();renderPause()});add('Volumen: '+VOLS[volI][1],()=>{cycleVol();renderPause()});add(PAUSE.cred?'Ver los controles':'Créditos',()=>{PAUSE.cred=!PAUSE.cred;renderPause()});
   pauseEl.querySelector('.pinfo').textContent=sv?'Última partida guardada: '+when(sv.t)+' · '+fmt(sv.money):'Todavía no has guardado esta partida.';
   const pk=pauseEl.querySelector('.pkeys');pk.classList.toggle('cred',!!PAUSE.cred);
-  if(PAUSE.cred){pk.innerHTML='<p>Cartagena Libre · DV STUDIOS</p><p>Calles, edificios, murallas y costa del Centro, Getsemaní, Manga, Bocagrande y alrededores tomados de OpenStreetMap (© colaboradores de OpenStreetMap, licencia ODbL); el resto de la ciudad se genera a partir de su geografía aproximada (costa, Ciénaga de la Virgen, avenidas y barrios). Texturas y cielo de Poly Haven y ambientCG (CC0). Personas: modelos de Ready Player Me y Mixamo con animaciones de captura de movimiento de Mixamo; caballo del proyecto ro.me (todos incluidos en los ejemplos de three.js). Vehículos (incluida la chiva rumbera) modelados para el juego. Barrios, bancos, cajeros y demás lugares con nombre del área detallada tomados de OpenStreetMap; las tiendas de barrio sin nombre y los locales de los barrios generados son inventados. En el radio del carro suenan en vivo, por su señal de internet, emisoras de Cartagena: Olímpica Stereo, La Reina y Radio Tiempo (Organización Radial Olímpica), Tropicana y Los40 (Caracol Radio); las demás emisoras del radio son inventadas, con música generada por el juego. Nequi, Uber, DiDi y los bancos son marcas de sus dueños, usadas solo como referencia. La altura y el color de la mayoría de los edificios son aproximados. Relieve: datos de elevación SRTM (NASA/USGS) vía Mapzen Terrain Tiles en AWS Open Data.</p>';return}
+  if(PAUSE.cred){pk.innerHTML='<p>Cartagena Libre · DV STUDIOS</p><p>Calles, edificios, murallas y costa del Centro, Getsemaní, Manga, Bocagrande y alrededores tomados de OpenStreetMap (© colaboradores de OpenStreetMap, licencia ODbL); el resto de la ciudad se genera a partir de su geografía aproximada (costa, Ciénaga de la Virgen, avenidas y barrios). Texturas y cielo de Poly Haven y ambientCG (CC0). Personas: personajes propios hechos por código, con animaciones de captura de movimiento de Mixamo; caballo del proyecto ro.me (todos incluidos en los ejemplos de three.js). Vehículos (incluida la chiva rumbera) modelados para el juego. Barrios, bancos, cajeros y demás lugares con nombre del área detallada tomados de OpenStreetMap; las tiendas de barrio sin nombre y los locales de los barrios generados son inventados. En el radio del carro suenan en vivo, por su señal de internet, emisoras de Cartagena: Olímpica Stereo, La Reina y Radio Tiempo (Organización Radial Olímpica), Tropicana y Los40 (Caracol Radio); las demás emisoras del radio son inventadas, con música generada por el juego. Nequi, Uber, DiDi y los bancos son marcas de sus dueños, usadas solo como referencia. La altura y el color de la mayoría de los edificios son aproximados. Relieve: datos de elevación SRTM (NASA/USGS) vía Mapzen Terrain Tiles en AWS Open Data.</p>';return}
   if(isTouch()){pk.innerHTML='<b>Joystick</b><span>caminar o conducir</span><b>Arrastrar</b><span>mover la cámara</span><b>Entrar</b><span>el botón dorado: subir, entrar, comprar, aceptar encargos</span><b>Correr · Saltar · Golpe</b><span>a pie; en el carro: Freno, Bocina y Radio</span><b>Transporte</b><span>pedir buseta, mototaxi o taxi</span><b>Celular</b><span>Nequi, banco, Uber, DiDi, Lugares, Mensajes (trucos) y mapa</span><b>Minimapa</b><span>tócalo para el mapa (pellizca para acercar)</span>';return}
   pauseEl.querySelector('.pkeys').innerHTML='<b>Mouse</b><span>mover la cámara (clic en el juego para capturarlo)</span><b>W A S D</b><span>caminar o manejar</span><b>F</b><span>entrar, subir, aceptar encargos, comprar</span><b>T</b><span>pedir transporte: buseta, mototaxi o taxi</span><b>M</b><span>mapa de Cartagena</span><b>B · X</b><span>tomar de la mochila · devolver la canasta</span><b>Shift · C</b><span>correr (o freno de mano) · caminar despacio</span><b>Espacio · G</b><span>saltar · golpear</span><b>R · H</b><span>cambiar emisora · bocina</span><b>P</b><span>celular: Nequi, banco, Uber, DiDi, Lugares y Mensajes (escríbele a Trucos)</span><b>ESC</b><span>este menú</span>'}
 function openPause(){if(!started||PAUSE.open)return;PAUSE.open=true;PAUSE.at=performance.now();renderPause();pauseEl.classList.add('on');syncLock();for(const k in keys)keys[k]=false}
 function closePause(noLock){if(!PAUSE.open)return;PAUSE.open=false;pauseEl.classList.remove('on');if(!noLock)lockMouse()}
 function saveGame(){const P=EX.P;const d={v:1,t:Date.now(),x:player.x,z:player.z,yaw:player.yaw,money,h:gameH,en:P.en,max:P.max,inv:P.inv,spec:P.spec,uni:P.uni,cel:CEL.save()};
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(d));toast('Partida guardada',1500);return true}catch(e){toast('No se pudo guardar: el navegador no permite guardar datos',2600);return false}}
+// partidas guardadas con el protagonista de antes: queda el diseño nuevo y conserva sus accesorios
+function heroFrom(sp){if(sp.v===HERO_SPEC.v)return sp;const o=Object.assign({},HERO_SPEC);for(const k of ['hat','hatC','glasses','chain','backpack'])if(sp[k])o[k]=sp[k];return o}
 function loadGame(){const d=savedInfo();if(!d){toast('No hay partida guardada',1400);return false}
   if(player.car||player.ride||TC.ride||EX.inside){toast('Bájate del vehículo o sal del local para cargar la partida',2000);return false}
   let x=d.x,z=d.z;if(solidAt(x,z)||!onLand(x,z)){const r=nearestRoad(x,z,200,s=>!s.walk);if(r){x=r.x;z=r.z}}
   player.x=x;player.z=z;player.yaw=player.cy=d.yaw||0;money=d.money|0;$('money').textContent=fmt(money);gameH=d.h||10;
-  const P=EX.P;P.en=d.en||100;P.max=d.max||100;P.inv=Array.isArray(d.inv)?d.inv:[];if(d.spec)EX.setSpec(d.spec);P.uni=Object.assign({mat:false,cred:0,grado:false,donde:''},d.uni||{});CEL.load(d.cel);
+  const P=EX.P;P.en=d.en||100;P.max=d.max||100;P.inv=Array.isArray(d.inv)?d.inv:[];if(d.spec)EX.setSpec(heroFrom(d.spec));P.uni=Object.assign({mat:false,cred:0,grado:false,donde:''},d.uni||{});CEL.load(d.cel);
   W=0;renderStars();player.mesh.position.set(x,standY(x,z),z);updateTiles(x,z);camFrom=null;toast('Partida cargada',1500);return true}
 window.addEventListener('keydown',e=>{PAUSE.ui=anyUI()&&!PAUSE.open},true);
 window.addEventListener('keydown',e=>{if(!started||e.repeat)return;

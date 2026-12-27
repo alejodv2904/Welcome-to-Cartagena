@@ -39,7 +39,7 @@ const MENUS={
 };
 MENUS.mall_comidas=MENUS.fritos.concat(MENUS.restaurante.slice(0,2));
 // ropa caribeña: camiseta de la Selección, camisa de flores, bermuda, chanclas y gafas de sol
-MENUS.ropa.unshift({n:'Camiseta de la Selección',p:120000,o:{pat:'seleccion',top:'#fcd116',topReg:null,sleeve:1}},{n:'Camisa de flores',p:65000,o:{pat:'tropical',patC:'#1f9aa6,#1b5e20,#ff7043',top:'#1f9aa6',topReg:null,sleeve:1}},
+MENUS.ropa.unshift({n:'Camisa azul de botones',p:75000,o:{topReg:'camisa',top:'#1b4290',pat:null,sleeve:1}},{n:'Camiseta de la Selección',p:120000,o:{pat:'seleccion',top:'#fcd116',topReg:null,sleeve:1}},{n:'Camisa de flores',p:65000,o:{pat:'tropical',patC:'#1f9aa6,#1b5e20,#ff7043',top:'#1f9aa6',topReg:null,sleeve:1}},
   {n:'Bermuda',p:55000,o:{bottom:'#d8c7a3',shorts:true}},{n:'Chanclas',p:25000,o:{shoes:'#8d5a3b'}},{n:'Gafas de sol',p:40000,o:{glasses:true}});
 MENUS.recuerdos.splice(2,0,{n:'Camisa de flores amarilla',p:60000,o:{pat:'hawaii',patC:'#f0b429,#2e7d32,#d81b60',top:'#f0b429',topReg:null,sleeve:1}});
 MENUS.joyeria[1]={n:'Cadena de oro',p:300000,o:{chain:true},msg:'Brilla bajo el sol del Caribe'};
@@ -747,7 +747,7 @@ function updateInside(dt,inp){const def=CUR.def;const now=performance.now()/1000
   const F=C.isTouch()?'Toca el botón':'F',pk=nearPick(),m=nearMenu(),cj=nearCaja()&&P.cart.length;
   setPrompt(menuOpen?'':!pk&&!cj&&!m&&onFloor?(P.dance?'¡A gozar! Muévete para dejar de bailar':F+' · bailar'):pk?F+' · tomar '+pk.item.n.toLowerCase()+' ('+C.fmt(pk.item.p)+')':cj?F+' · pagar '+P.cart.length+(P.cart.length>1?' artículos: ':' artículo: ')+C.fmt(cartTotal()):m?F+(def.home?' · usar '+m.label.toLowerCase():' · comprar en '+m.label):
     player.iz>def.R.d/2-2.2?(P.cart.length?'Llevas '+P.cart.length+' sin pagar: si sales es robo'+(C.isTouch()?'':' (X: devolver)'):'Sal por la puerta para volver a la calle'):P.cart.length&&def.caja?'Paga en la caja, junto al mostrador':'')}
-function seatY(ch){return .46-(ch.model==='f'?.93:1.0)+.1}
+function seatY(ch){return .46-C.PPL.HIP[ch.model]+.1}
 function onDanceFloor(){const f=CUR.def&&CUR.def.floor;return !!f&&player.ix>f.x0&&player.ix<f.x1&&player.iz>f.z0&&player.iz<f.z1}
 
 /* menú de compras */
@@ -823,7 +823,7 @@ function closeDoorLater(d,ms){setTimeout(()=>{d.tgt=0},ms)}
 function wpt(v,lx,lz){const c=Math.cos(v.yaw),s=Math.sin(v.yaw);return{x:v.x+lx*c+lz*s,z:v.z-lx*s+lz*c}}
 // z of the front or rear seat: cars give their own rear seat (rz) that fits under the roof
 function seatZ(v,rear){const s=v.rig.seat;return rear?(s.rz!==undefined?s.rz:s.z-(v.rig.moto?.42:.95)):s.z}
-function seatLocal(v,ch,rear){const s=v.rig.seat;const hipY=ch.model==='f'?.93:1.0;return V3(rear?-s.x:s.x,s.y-hipY+(v.rig.moto?.06:.12)+(rear&&v.rig.moto?.04:0),seatZ(v,rear))}
+function seatLocal(v,ch,rear){const s=v.rig.seat;const hipY=C.PPL.HIP[ch.model];return V3(rear?-s.x:s.x,s.y-hipY+(v.rig.moto?.06:.12)+(rear&&v.rig.moto?.04:0),seatZ(v,rear))}
 function seatWorld(v,ch,rear){v.rig.root.updateMatrixWorld(true);return v.rig.body.localToWorld(seatLocal(v,ch,rear))}
 const SITB=[['LeftUpLeg',.12,-.12,1],['RightUpLeg',-.12,-.12,1],['LeftLeg',.02,-1,.25],['RightLeg',-.02,-1,.25],['LeftArm',.22,-.55,.8],['RightArm',-.22,-.55,.8],['LeftForeArm',-.25,.15,1],['RightForeArm',.25,.15,1]];
 function sitBlend(ch,k){if(k<=.01)return;for(const b of SITB)aim(ch,b[0],b[1],b[2],b[3],Math.min(1,k))}
