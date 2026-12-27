@@ -4542,7 +4542,7 @@ function loadGame(){const d=savedInfo();if(!d){toast('No hay partida guardada',1
 window.addEventListener('keydown',e=>{PAUSE.ui=anyUI()&&!PAUSE.open},true);
 window.addEventListener('keydown',e=>{if(!started||e.repeat)return;
   if(e.code==='Escape'){if(BIG.open){closeBig();return}if(PAUSE.open){if(performance.now()-PAUSE.at>300)closePause();return}if(!PAUSE.ui)openPause();return}
-  if(e.code==='KeyM'&&!PAUSE.open&&!PAUSE.ui){BIG.open?closeBig():openBig()}});
+  if(e.code==='KeyM'&&!PAUSE.open){if(BIG.open)closeBig();else if(!PAUSE.ui)openBig()}});
 
 /* ---------- mapa grande de Cartagena (clic en el minimapa o M): arrastrar para mover, rueda para acercar ---------- */
 const BIG={open:false,cx:0,cz:0,sc:1};
