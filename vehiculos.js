@@ -1,5 +1,5 @@
 /* Vehículos de Cartagena modelados por código: carrocería curva (secciones interpoladas), vidrios y pintura con reflejos,
-   ruedas con llanta y rin que giran y doblan, suspensión, luces, placas y sombra de contacto. Diseños genéricos (sin marcas). */
+   ruedas con llanta y rin que giran y doblan, suspensión, luces, placas y sombra de contacto. Los carros particulares y los taxis son modelos reales (ver MOD); los demás, genéricos. */
 window.VEHICULOS=function(THREE,opts){
 'use strict';
 const TAU=Math.PI*2;const env=opts.env;
@@ -60,10 +60,10 @@ function wheelGeo(r,w,spokes,style){const key=r+'|'+w+'|'+spokes+'|'+style;if(WG
   prof.unshift(new THREE.Vector2(ri,-w/2*.9));prof.push(new THREE.Vector2(ri,w/2*.9));
   const tyre=new THREE.LatheGeometry(prof,22);tyre.rotateZ(Math.PI/2);addGeo(A,tyre,'#1b1b1c');
   // rim: dish + spokes + hub, on the outer face
-  const rimC=style==='black'?'#2b2b2b':style==='steel'?'#8d9196':'#c9ccd1';
-  const dish=new THREE.CylinderGeometry(ri,ri,.03,20);dish.rotateZ(Math.PI/2);addGeo(A,dish,'#55585c',mx(w*.32,0,0));
+  const rimC=style==='black'?'#2b2b2b':style==='steel'?'#8d9196':'#c9ccd1',dos=style==='dark';
+  const dish=new THREE.CylinderGeometry(ri,ri,.03,20);dish.rotateZ(Math.PI/2);addGeo(A,dish,dos?'#17181a':'#55585c',mx(w*.32,0,0));
   const lip=new THREE.TorusGeometry(ri*.98,.018,6,22);lip.rotateY(Math.PI/2);addGeo(A,lip,rimC,mx(w*.4,0,0));
-  for(let k=0;k<spokes;k++){const a=k/spokes*TAU;const sp=new THREE.BoxGeometry(.03,ri*.9,ri*.18);addGeo(A,sp,rimC,mx(w*.39,Math.cos(a)*ri*.47,Math.sin(a)*ri*.47,a,0,0))}
+  for(let k=0;k<spokes;k++){const a=k/spokes*TAU;if(dos){for(const q of [-1,1]){const b=a+q*.17;addGeo(A,new THREE.BoxGeometry(.03,ri*.9,ri*.09),rimC,mx(w*.39,Math.cos(b)*ri*.5,Math.sin(b)*ri*.5,a+q*.06,0,0))}continue}const sp=new THREE.BoxGeometry(.03,ri*.9,spokes>6?ri*.11:ri*.18);addGeo(A,sp,rimC,mx(w*.39,Math.cos(a)*ri*.47,Math.sin(a)*ri*.47,a,0,0))}
   const hub=new THREE.CylinderGeometry(ri*.22,ri*.26,.05,10);hub.rotateZ(Math.PI/2);addGeo(A,hub,rimC,mx(w*.4,0,0));
   const g=toGeo(A);WG.set(key,g);return g}
 /* ---------- cabina de verdad: carrocería con el hueco de la cabina, puertas que son parte de la lata, vidrios claros y el interior ----------
@@ -90,15 +90,15 @@ function extr(A,pts,x0,x1,col){let ar=0;pts.forEach((p,i)=>{const q=pts[(i+1)%pt
 function mark(D,kind,A,fn){if(!D){fn();return}const s=A.p.length/3;fn();const n=A.p.length/3-s;if(!n)return;const l=D.parts[D.parts.length-1];if(l&&l[0]===kind&&l[1]+l[2]===s)l[2]+=n;else D.parts.push([kind,s,n])}
 /* p: {z0,z1 extremos, w,y0,yt funciones de z, th grueso de la puerta, zf base del parabrisas, cz0/cz1 borde delantero/trasero del techo,
    zr base del vidrio trasero, roof, belt, W, wt medio ancho del techo, fl piso, hip altura de la cadera, x0 puesto del conductor, doors, tap colores} */
-function prof(p,z){const w=p.w(z),y0=p.y0(z),yt=p.yt(z),r=Math.min(.12,(yt-y0)*.3),bx=p.boxy;return[[0,y0],[w*(bx?.97:.92),y0],[w,y0+r*.8],[w,yt-(bx?.06:.11)],[w*(bx?.995:.965),yt-.03],[w-p.th,yt],[w*.5,yt+(bx?.004:.012)],[0,yt+(bx?.004:.018)]]}
+function prof(p,z){const w=p.w(z),y0=p.y0(z),yt=p.yt(z),r=p.r||Math.min(.12,(yt-y0)*.3),bx=p.boxy;return[[0,y0],[w*(bx?.97:.92),y0],[w,y0+r*.8],[w,yt-(bx?.06:.11)],[w*(bx?.995:.965),yt-.03],[w-p.th,yt],[w*.5,yt+(bx?.004:.012)],[0,yt+(bx?.004:.018)]]}
 function shell(A,p,col){const zs=new Set();const n=p.n||26,L=p.z1-p.z0;for(let i=0;i<=n;i++)zs.add(+(p.z0+L*(.5-.5*Math.cos(Math.PI*i/n))).toFixed(4));
   const must=[p.zr,p.zf];for(const d of p.doors)must.push(d.z0,d.z1);let l=[...zs].filter(z=>z===+p.z0.toFixed(4)||z===+p.z1.toFixed(4)||!must.some(m=>Math.abs(m-z)<.05)).concat(must);l=[...new Set(l)].sort((a,b)=>a-b);
   const g=loft(l.map(z=>({z,pts:prof(p,z)}))),I=g.index.array,P=g.attributes.position,N=g.attributes.normal,cc=C(col),k=14;
-  const put=(t)=>{for(let q=0;q<3;q++){const i=I[t+q];A.p.push(P.getX(i),P.getY(i),P.getZ(i));A.n.push(N.getX(i),N.getY(i),N.getZ(i));A.c.push(cc.r,cc.g,cc.b);A.u.push(0,0)}};
-  const strip=(j,i)=>{put((j*k+i)*6);put((j*k+i)*6+3)};
+  const kd=C('#1b1c1e');const put=(t,cc)=>{for(let q=0;q<3;q++){const i=I[t+q];A.p.push(P.getX(i),P.getY(i),P.getZ(i));A.n.push(N.getX(i),N.getY(i),N.getZ(i));A.c.push(cc.r,cc.g,cc.b);A.u.push(0,0)}};
+  const strip=(j,i)=>{const q=p.r&&(i<2||i>11)?kd:cc;put((j*k+i)*6,q);put((j*k+i)*6+3,q)};
   const inDoor=(j,i)=>{const z=(l[j]+l[j+1])/2,s=i>=2&&i<=4?1:i>=9&&i<=11?-1:0;return s&&p.doors.find(d=>d.side===s&&z>d.z0&&z<d.z1)};
   for(let j=0;j<l.length-1;j++)for(let i=0;i<k;i++){const z=(l[j]+l[j+1])/2;if(i>=5&&i<=8&&z>p.zr&&z<p.zf||inDoor(j,i))continue;strip(j,i)}
-  for(let t=(l.length-1)*k*6;t<I.length;t+=3)put(t);
+  for(let t=(l.length-1)*k*6;t<I.length;t+=3)put(t,cc);
   for(const d of p.doors)mark(d,'paint',A,()=>{for(let j=0;j<l.length-1;j++)for(let i=0;i<k;i++)if(inDoor(j,i)===d)strip(j,i)})}
 // pieza pegada al costado (franjas, manijas, espejos): se parte en los bordes de las puertas y cada pedazo se va con la suya
 function sideBox(A,p,w,h,d,col,sd,x,y,z){const cuts=[z-d/2,z+d/2];for(const q of p.doors)if(q.side===sd)for(const e of [q.z0,q.z1])if(e>z-d/2+.004&&e<z+d/2-.004)cuts.push(e);cuts.sort((a,b)=>a-b);
@@ -118,10 +118,11 @@ function cabin(A,p,col){const N=B(),G=B();const W=p.W,xi=W*(p.boxy?.985:.965)-p.
   const rl=z=>z>p.cz0?top+(yf-top)*(z-p.cz0)/(p.zf-p.cz0):z<p.cz1?top+(yr-top)*(p.cz1-z)/(p.cz1-p.zr):top;// borde de arriba de los vidrios
   const c=p.tap,dk='#1f2124',mid='#34373c',lin='#c9c4b8',trim='#15171a';
   // ---- techo (con curva) y tapizado del techo
-  const nx=8,ex=.035,rx=wt+.046,ry=x=>roof+.028+.034*(1-Math.pow(Math.abs(x/rx),2.4));for(let i=0;i<nx;i++){const x0=rx,a=-x0+2*x0*i/nx,b=-x0+2*x0*(i+1)/nx,y=ry,za=p.cz1-ex,zb=p.cz0+ex,s=A.p.length/3;
-      q4(A,[a,y(a),za],[a,y(a),zb],[b,y(b),zb],[b,y(b),za],col);const nn=x=>{const d=-(y(x+.01)-y(x-.01))/.02,l=Math.hypot(d,1);return[d/l,1/l,0]};[a,a,b,a,b,b].forEach((x,k)=>{const n=nn(x);A.n[(s+k)*3]=n[0];A.n[(s+k)*3+1]=n[1];A.n[(s+k)*3+2]=0})}
+  const nx=8,ex=.035,rx=wt+.046,ry=x=>roof+.028+.034*(1-Math.pow(Math.abs(x/rx),2.4));for(let i=0;i<nx;i++){const x0=rx,a=-x0+2*x0*i/nx,b=-x0+2*x0*(i+1)/nx,y=ry,za=p.cz1-ex,zb=p.cz0+ex,tz=p.cam?[0,1,2,3,4,5].map(i=>[za+(zb-za)*i/6,za+(zb-za)*(i+1)/6]):[[za,zb]],cz=z=>p.cam?p.cam*(1-Math.pow((2*z-za-zb)/(zb-za),2)):0;
+      for(const [q,r] of tz){q4(A,[a,y(a)+cz(q),q],[a,y(a)+cz(r),r],[b,y(b)+cz(r),r],[b,y(b)+cz(q),q],col);const s=A.p.length/3-6;const nn=x=>{const d=-(y(x+.01)-y(x-.01))/.02,l=Math.hypot(d,1);return[d/l,1/l,0]};[a,a,b,a,b,b].forEach((x,k)=>{const n=nn(x);A.n[(s+k)*3]=n[0];A.n[(s+k)*3+1]=n[1];A.n[(s+k)*3+2]=0})}}
   if(!hd)for(let i=0;i<nx;i++)for(const [z,d] of [[p.cz1-ex,-1],[p.cz0+ex,1]]){const a=-rx+2*rx*i/nx,b=-rx+2*rx*(i+1)/nx;face(A,[a,roof-.012,z],[b,roof-.012,z],[b,ry(b),z],[a,ry(a),z],col,[0,0,d])}
   if(!hd)for(const s of [-1,1])face(A,[s*rx,roof-.012,p.cz1-ex],[s*rx,roof-.012,p.cz0+ex],[s*rx,ry(rx),p.cz0+ex],[s*rx,ry(rx),p.cz1-ex],col,[s,0,0]);
+  if(p.cam)for(const s of [-1,1]){const a=p.cz1-ex,b=p.cz0+ex;for(let i=0;i<6;i++){const u=a+(b-a)*i/6,v=a+(b-a)*(i+1)/6,k=z=>p.cam*(1-Math.pow((2*z-a-b)/(b-a),2));face(A,[s*rx,ry(rx)-.004,u],[s*rx,ry(rx)-.004,v],[s*rx,ry(rx)+k(v),v],[s*rx,ry(rx)+k(u),u],col,[s,0,0])}}
   const hy=hd?top+.12:roof-.035;face(N,[-wt,hy,p.cz1],[wt,hy,p.cz1],[wt,hy,p.cz0],[-wt,hy,p.cz0],lin,[0,-1,0]);
   if(hd){for(const s of [-1,1]){face(A,[s*(sx(top)+.02),top,p.cz1-ex],[s*(sx(top)+.02),top,p.cz0+ex],[s*rx,ry(rx),p.cz0+ex],[s*rx,ry(rx),p.cz1-ex],col,[s,0,0]);
       face(N,[s*(wt-.01),top,p.cz1],[s*(wt-.01),top,p.cz0],[s*(wt-.01),hy,p.cz0],[s*(wt-.01),hy,p.cz1],lin,[-s,0,0])}
@@ -134,10 +135,10 @@ function cabin(A,p,col){const N=B(),G=B();const W=p.W,xi=W*(p.boxy?.985:.965)-p.
     bar(A,P(top-.008,p.cz0+.02),P(top-.008,p.cz1-.02),.04,.05,col);
     for(const z of p.pillars){const t=rl(z),b=yb(z)-.02;bar(A,P(b,z),P(t,z),pw[1],.036,p.pilC||trim);bar(N,P(b,z,.022),P(t,z,.022),pw[1]*.9,.045,lin)}
     // vidrio de cada puerta y de los demás espacios
-    const zz=new Set([p.zr,p.cz1,p.cz0,p.zf]);for(const d of p.doors)if(d.side===s){zz.add(d.z0);zz.add(d.z1)}for(let z=p.zr;z<p.zf;z+=.2)zz.add(z);const l=[...zz].sort((a,b)=>a-b);
+    const zz=new Set([p.zr,p.cz1,p.cz0,p.zf]);for(const d of p.doors)if(d.side===s){zz.add(d.z0);zz.add(d.z1)}for(let z=p.zr;z<p.zf;z+=.2)zz.add(z);if(p.solid)zz.add(p.solid);const l=[...zz].sort((a,b)=>a-b);
     const seg=(a,b)=>face(G,[s*sx(yb(a)-.01),yb(a)-.01,a],[s*sx(yb(b)-.01),yb(b)-.01,b],[s*sx(rl(b)),rl(b),b],[s*sx(rl(a)),rl(a),a],'#ffffff',[s,0,0]);
     const of=(a,b)=>p.doors.find(d=>d.side===s&&(a+b)/2>d.z0&&(a+b)/2<d.z1)||null;
-    for(let i=0;i<l.length-1;i++)if(!of(l[i],l[i+1])&&!(p.blind&&l[i]<p.blind))seg(l[i],l[i+1]);for(const d of p.doors)if(d.side===s)mark(d,'glass',G,()=>{for(let i=0;i<l.length-1;i++)if(of(l[i],l[i+1])===d)seg(l[i],l[i+1])})}
+    for(let i=0;i<l.length-1;i++)if(!of(l[i],l[i+1])&&!(p.blind&&l[i]<p.blind)){if(p.solid&&(l[i]+l[i+1])/2<p.solid)for(const [M,k,cl,d] of [[A,.004,p.solidC||col,1],[N,-.012,lin,-1]])face(M,[s*(sx(yb(l[i])-.01)+k),yb(l[i])-.01,l[i]],[s*(sx(yb(l[i+1])-.01)+k),yb(l[i+1])-.01,l[i+1]],[s*(sx(rl(l[i+1]))+k),rl(l[i+1]),l[i+1]],[s*(sx(rl(l[i]))+k),rl(l[i]),l[i]],cl,[s*d,0,0]);else seg(l[i],l[i+1])}for(const d of p.doors)if(d.side===s)mark(d,'glass',G,()=>{for(let i=0;i<l.length-1;i++)if(of(l[i],l[i+1])===d)seg(l[i],l[i+1])})}
   const pane=(M,zb,zt,y0,y1,d,bow,cl,ins)=>{const n=8,x0=sx(y0)-(ins||0),x1=sx(y1)-(ins||0);for(let i=0;i<n;i++){const u=-1+2*i/n,v=-1+2*(i+1)/n,k=q=>d*bow*(1-q*q);
       const s=M.p.length/3;face(M,[u*x0,y0,zb+k(u)],[v*x0,y0,zb+k(v)],[v*x1,y1,zt+k(v)*.6],[u*x1,y1,zt+k(u)*.6],cl,[0,0,d]);}};
   pane(G,p.zf,p.cz0,yf-.01,top,1,p.bow===undefined?.07:p.bow,'#ffffff');
@@ -162,7 +163,7 @@ function cabin(A,p,col){const N=B(),G=B();const W=p.W,xi=W*(p.boxy?.985:.965)-p.
       sideBox(A,p,.03,.035,.17,'#c3c6ca',s,W*p.w((d.z0+d.z1)/2)/W+.008,p.belt-.13,d.z0+.14)}
     if(z<zF)fill(z,zF)}
   // guardabarros por dentro: tapan la llanta que entra al habitáculo
-  for(const z of p.wz||[])if(z-p.wr<zF&&z+p.wr>zB)for(const s of [-1,1]){const q=p.wr+.05,x0=W-.25,x1=W-.02,g=new THREE.CylinderGeometry(q,q,x1-x0,14,1,true,0,TAU);g.rotateZ(Math.PI/2);addGeo(N,g,'#222427',mx(s*(x0+x1)/2,p.wr,z));const c2=new THREE.CircleGeometry(q,14);addGeo(N,c2,'#222427',mx(s*x0,p.wr,z,0,-s*Math.PI/2,0))}
+  for(const z of p.wz||[])if(z-p.wr<zF&&z+p.wr>zB)for(const s of [-1,1]){const q=p.wr+.05,x0=W-.25,x1=W-.02,g=new THREE.CylinderGeometry(q,q,x1-x0,14,1,true,0,TAU);g.rotateZ(Math.PI/2);const c2=new THREE.CircleGeometry(q,14),y0=p.y0(z)-p.wr+.02;c2.rotateY(-s*Math.PI/2);for(const G of [g,c2]){const P=G.attributes.position;for(let i=0;i<P.count;i++)P.setY(i,Math.max(y0,P.getY(i)))}addGeo(N,g,'#222427',mx(s*(x0+x1)/2,p.wr,z));addGeo(N,c2,'#222427',mx(s*x0,p.wr,z))}
   // ---- tablero
   const dz=p.zf,x0=p.x0,db=yf+(p.dashUp||0);const df=Math.min(dz+.03,zF-.01);extr(N,[[df,db-.005],[dz-.2,db+.012],[dz-.33,db-.02],[dz-.37,db-.09],[dz-.33,db-.2],[dz-.22,db-.33],[df,db-.36]],-xi,xi,dk);
   addGeo(N,new THREE.BoxGeometry(xi*2-.02,.018,.012),c[1],mx(0,db-.105,dz-.372,.1,0,0));
@@ -187,45 +188,187 @@ function cabin(A,p,col){const N=B(),G=B();const W=p.W,xi=W*(p.boxy?.985:.965)-p.
   const an=fl+.13;return{inner:N,glass:G,doors:p.doors,
     ctl:{wheel:wh,feet:[[x0+.1,an,sz+.76],[x0-.11,an,sz+.78]],lean:-.13,sill:fl+.1,fl}}}
 // sombra negra del hueco de la llanta sobre la lata
-function wells(A,W,wz,r){for(const z of wz)for(const s of [-1,1]){const g=new THREE.CircleGeometry(r+.055,22,-.35,Math.PI+.7);addGeo(A,g,'#0b0b0c',mx(s*(W+.004),r+.005,z,0,s*Math.PI/2,0));const t=new THREE.TorusGeometry(r+.06,.013,5,22,Math.PI);addGeo(A,t,'#1b1c1e',mx(s*(W+.004),r+.005,z,0,s*Math.PI/2,0))}}
+function wells(A,W,wz,r,a){a=a===undefined?.35:a;for(const z of wz)for(const s of [-1,1]){const g=new THREE.CircleGeometry(r+.055,22,-a,Math.PI+a*2);addGeo(A,g,'#0b0b0c',mx(s*(W+.004),r+.005,z,0,s*Math.PI/2,0));const t=new THREE.TorusGeometry(r+.06,.013,5,22,Math.PI);addGeo(A,t,'#1b1c1e',mx(s*(W+.004),r+.005,z,0,s*Math.PI/2,0))}}
 /* ---------- vehicle designs ---------- */
 const SPEC={};
 // each returns {A (painted body arrays), glass:[geo], head:[geo], tail:[geo], extra:[{geo,mat}], wheels:[{x,z,r,w,front,spokes,style}], seat:{x,y,z}, len, wid,
 // inner (interior), doors, ctl (steering wheel, pedals and lean of the driver)}
-function sedan(col,o){o=o||{};const L=o.L||4.45,W=(o.W||1.76)/2,A=B();const hood=o.hood||.92,deck=o.deck||.97,belt=o.belt||.88;
-  const roof=o.roof||1.48,zf=o.zf!==undefined?o.zf:.9,zr=o.zr!==undefined?o.zr:-1.62,cz0=zf-(o.ws||.62),cz1=zr+(o.rw||.55);const wz=o.wz||[L/2-.92,-L/2+.85],wr=o.wr||.32;
-  const hip=o.hip||.57,fl=o.fl||.36,sz=zf-.93,rz=sz-(o.rk||.83),x0=W*.42;
+/* ---------- carros reales de la calle: Kia Picanto y K3, Renault Duster, Stepway y Logan, Chevrolet Onix, Mazda 2 y CX-30, Toyota Corolla Cross,
+   Hilux y Fortuner. Cada uno sale de una ficha (medidas reales en metros) y de su propio dibujo de trompa y cola: faros, parrilla, bómper,
+   stops, emblema y nombre se pegan a la lata siguiendo su curva con panel(). ---------- */
+// planta de la trompa (e=1) o la cola (e=-1): u es la distancia por la lata desde el centro del carro hacia el costado
+function planta(p,e){const ze=e>0?p.z1:p.z0,R=[[0,ze,0]],add=(x,z)=>{const q=R[R.length-1];R.push([x,z,q[2]+Math.hypot(x-q[0],z-q[1])])};
+  for(let i=0;i<=60;i++){const d=1.5*Math.pow(i/60,2.2);add(p.w(ze-e*d),ze-e*d)}
+  const at=u=>{let i=1;while(i<R.length-1&&R[i][2]<u)i++;const a=R[i-1],b=R[i],t=(u-a[2])/((b[2]-a[2])||1);return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
+  const uAt=z=>{for(let i=2;i<R.length;i++)if((R[i][1]-z)*e<=0)return R[i][2];return R[R.length-1][2]};
+  const dentro=(x,y,z)=>{if(z<p.z0||z>p.z1)return false;const P=prof(p,z);if(y<P[0][1]||y>P[7][1])return false;let h=0;for(let i=0;i<7;i++){const a=P[i],b=P[i+1];if(y>=a[1]&&y<=b[1])h=Math.max(h,b[1]-a[1]<1e-6?Math.max(a[0],b[0]):a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]))}return Math.abs(x)<=h+1e-5};
+  const memo=new Map();
+  const S=(u,y)=>{const k=Math.round(u*2000)+'|'+Math.round(y*2000);let r=memo.get(k);if(r)return r;const s=u<0?-1:1,v=Math.abs(u),c=at(v),a=at(Math.max(0,v-.03)),b=at(v+.03);let nx=(b[1]-a[1])*-e,nz=(b[0]-a[0])*e;const l=Math.hypot(nx,nz)||1;nx/=l;nz/=l;
+    let lo=-.01,hi=.03;while(hi<.7&&!dentro(c[0]-nx*hi,y,c[1]-nz*hi)){lo=hi;hi+=.03}for(let i=0;i<9;i++){const m=(lo+hi)/2;dentro(c[0]-nx*m,y,c[1]-nz*m)?hi=m:lo=m}
+    r=[s*(c[0]-nx*hi),y,c[1]-nz*hi,s*nx,nz];memo.set(k,r);return r};
+  const N=(u,y)=>{const q=.012,a=S(u-q,y),b=S(u+q,y),c=S(u,y-q),d=S(u,y+q),m=S(u,y),X=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],Y=[d[0]-c[0],d[1]-c[1],d[2]-c[2]];let n=[X[1]*Y[2]-X[2]*Y[1],X[2]*Y[0]-X[0]*Y[2],X[0]*Y[1]-X[1]*Y[0]];
+    if(n[0]*m[3]+n[2]*m[4]<0)n=n.map(v=>-v);const l=Math.hypot(...n);return l<1e-9?[m[3],0,m[4]]:n.map(v=>v/l)};
+  return{S,N,uAt}}
+// lámina pegada a la lata: pts es el contorno [[u,y],...]; se dibuja a los dos lados (o.one: a uno solo) con grueso off y borde
+function panel(A,F,pts,off,col,o){o=o||{};const cc=C(col),mxl=o.fine||.11;const T=THREE.ShapeUtils.triangulateShape(pts.map(q=>new THREE.Vector2(q[0],q[1])),[]);const L=(a,b)=>Math.hypot(a[0]-b[0],(a[1]-b[1])*.7);const out=[];
+  const cut=(a,b,c,d)=>{const x=L(a,b),y=L(b,c),z=L(c,a),m=Math.max(x,y,z);if(m<mxl||d>9){out.push([a,b,c]);return}const h=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];if(m===x){const k=h(a,b);cut(a,k,c,d+1);cut(k,b,c,d+1)}else if(m===y){const k=h(b,c);cut(a,b,k,d+1);cut(a,k,c,d+1)}else{const k=h(c,a);cut(a,b,k,d+1);cut(k,b,c,d+1)}};
+  for(const t of T)cut(pts[t[0]],pts[t[1]],pts[t[2]],0);
+  let cx=0,cy=0;for(const q of pts){cx+=q[0]/pts.length;cy+=q[1]/pts.length}
+  for(const s of o.one?[1]:[1,-1]){const V=(q,h)=>{const a=F.S(q[0]*s,q[1]),n=F.N(q[0]*s,q[1]);return{p:[a[0]+n[0]*h,a[1]+n[1]*h,a[2]+n[2]*h],n}};
+    for(const t of out){const v=t.map(q=>V(q,off));const u=v[1].p.map((q,i)=>q-v[0].p[i]),w=v[2].p.map((q,i)=>q-v[0].p[i]),n=v[0].n;const f=(u[1]*w[2]-u[2]*w[1])*n[0]+(u[2]*w[0]-u[0]*w[2])*n[1]+(u[0]*w[1]-u[1]*w[0])*n[2];
+      for(const q of f<0?[v[0],v[2],v[1]]:v){A.p.push(...q.p);A.n.push(...q.n);A.c.push(cc.r,cc.g,cc.b);A.u.push(0,0)}}
+    if(off>.009)pts.forEach((a,i)=>{const b=pts[(i+1)%pts.length];if(!o.one&&a[0]===0&&b[0]===0)return;const n=Math.max(1,Math.ceil(L(a,b)/mxl));const M=V([cx,cy],0).p;
+      for(let k=0;k<n;k++){const g=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],q=g(k/n),r=g((k+1)/n),x=V(q,off).p,y=V(r,off).p,z=V(r,-.01).p,w=V(q,-.01).p;face(A,x,y,z,w,col,[x[0]-M[0],x[1]-M[1],x[2]-M[2]])}})}}
+// letras de trazos rectos para los nombres (cada letra en un cuadro de 1 x 1)
+const LET={};
+{const D={A:[[0,0,.5,1],[.5,1,1,0],[.2,.38,.8,.38]],C:[[1,1,0,1],[0,1,0,0],[0,0,1,0]],D:[[0,0,0,1],[0,1,.7,1],[.7,1,1,.7],[1,.7,1,.3],[1,.3,.7,0],[.7,0,0,0]],E:[[1,1,0,1],[0,1,0,0],[0,0,1,0],[0,.5,.8,.5]],F:[[1,1,0,1],[0,1,0,0],[0,.5,.8,.5]],G:[[1,1,0,1],[0,1,0,0],[0,0,1,0],[1,0,1,.5],[1,.5,.5,.5]],H:[[0,0,0,1],[1,0,1,1],[0,.5,1,.5]],I:[[.5,0,.5,1]],K:[[0,0,0,1],[0,.45,1,1],[.3,.6,1,0]],L:[[0,1,0,0],[0,0,1,0]],M:[[0,0,0,1],[0,1,.5,.35],[.5,.35,1,1],[1,1,1,0]],N:[[0,0,0,1],[0,1,1,0],[1,0,1,1]],O:[[0,0,0,1],[0,1,1,1],[1,1,1,0],[1,0,0,0]],P:[[0,0,0,1],[0,1,1,1],[1,1,1,.45],[1,.45,0,.45]],R:[[0,0,0,1],[0,1,1,1],[1,1,1,.45],[1,.45,0,.45],[.45,.45,1,0]],S:[[1,1,0,1],[0,1,0,.5],[0,.5,1,.5],[1,.5,1,0],[1,0,0,0]],T:[[0,1,1,1],[.5,1,.5,0]],U:[[0,1,0,0],[0,0,1,0],[1,0,1,1]],V:[[0,1,.5,0],[.5,0,1,1]],W:[[0,1,.25,0],[.25,0,.5,.7],[.5,.7,.75,0],[.75,0,1,1]],X:[[0,0,1,1],[0,1,1,0]],Y:[[0,1,.5,.5],[1,1,.5,.5],[.5,.5,.5,0]],Z:[[0,1,1,1],[1,1,0,0],[0,0,1,0]],0:[[0,0,0,1],[0,1,1,1],[1,1,1,0],[1,0,0,0]],2:[[0,1,1,1],[1,1,1,.5],[1,.5,0,.5],[0,.5,0,0],[0,0,1,0]],3:[[0,1,1,1],[1,1,1,0],[1,0,0,0],[.2,.5,1,.5]],'-':[[.1,.5,.9,.5]],' ':[]};Object.assign(LET,D)}
+// texto centrado en u=cu (dir: 1 en la trompa, -1 en la cola, para que se lea bien desde afuera)
+function rotulo(A,F,txt,cu,y,h,col,dir,o){o=o||{};const w=h*(o.w||.72),gap=h*(o.gap||.42),g=o.t||h*.17,tot=txt.length*w+(txt.length-1)*gap;let x=-tot/2;
+  for(const ch of txt){for(const [a,b,c,d] of LET[ch]||[]){let dx=(c-a)*w,dy=(d-b)*h;const l=Math.hypot(dx,dy);dx/=l;dy/=l;const q=(X,Y,k,m)=>[cu+dir*(x+X*w+dx*k*g/2-dy*m*g/2),y+(Y-.5)*h+dy*k*g/2+dx*m*g/2];
+      panel(A,F,[q(a,b,-1,-1),q(c,d,1,-1),q(c,d,1,1),q(a,b,-1,1)],o.off||.012,col,{one:true,fine:.3})}x+=w+gap}}
+const elipse=(cx,cy,rx,ry,n,a0,a1)=>[...Array(n)].map((_,i)=>{const a=(a0||0)+((a1===undefined?TAU:a1)-(a0||0))*i/(a1===undefined?n:n-1);return[cx+Math.cos(a)*rx,cy+Math.sin(a)*ry]});
+// aro (contorno con hueco) hecho de tramos
+function aro(A,F,P,g,off,col,o){const n=P.length;let cx=0,cy=0;for(const q of P){cx+=q[0]/n;cy+=q[1]/n}const I=P.map(q=>{const l=Math.hypot(q[0]-cx,q[1]-cy)||1,k=(l-g)/l;return[cx+(q[0]-cx)*k,cy+(q[1]-cy)*k]});for(let i=0;i<n;i++){const j=(i+1)%n;panel(A,F,[P[i],P[j],I[j],I[i]],off,col,Object.assign({fine:.2},o))}}
+let EB='#dfe2e6';// cromo de emblemas y letras: más oscuro en los carros claros, para que se lea
+const EMB={// emblemas: k es el tamaño
+  kia(A,F,y,k,d){rotulo(A,F,'KIA',0,y,k*.55,EB,d,{w:.95,gap:.12,t:k*.1,off:.02})},
+  renault(A,F,y,k){aro(A,F,[[0,y+k*.62],[k*.44,y],[0,y-k*.62],[-k*.44,y]],k*.2,.026,EB,{one:true})},
+  chevrolet(A,F,y,k){const a=k*.8,b=k*.2,c=k*.28,q=k*.07;const P=[[-c+q,y+b*1.35],[c+q,y+b*1.35],[c,y+b*.55],[a,y+b*.55],[a-q*1.6,y-b*.55],[c-q,y-b*.55],[c-q,y-b*1.35],[-c-q,y-b*1.35],[-c,y-b*.55],[-a,y-b*.55],[-a+q*1.6,y+b*.55],[-c+q,y+b*.55]];panel(A,F,P,.024,'#d8a634',{one:true})},
+  mazda(A,F,y,k){aro(A,F,elipse(0,y,k*.62,k*.5,14),k*.09,.036,EB,{one:true});for(const s of [1,-1]){panel(A,F,[[0,y-k*.12],[s*k*.3,y+k*.12],[s*k*.52,y+k*.17],[s*k*.5,y+k*.06],[s*k*.3,y],[0,y-k*.26]],.036,EB,{one:true,fine:.3})}},
+  toyota(A,F,y,k,h){h=h||0;aro(A,F,elipse(0,y,k*.66,k*.45,16),k*.08,.024+h,EB,{one:true});aro(A,F,elipse(0,y+k*.13,k*.4,k*.2,12),k*.065,.025+h,EB,{one:true});aro(A,F,elipse(0,y,k*.17,k*.42,12),k*.06,.026+h,EB,{one:true})}};
+const NEG='#131416',GRI='#2b2d31',PLA='#a3a7ac',CRO='#d3d6da';
+/* ficha: L largo, W ancho, H alto, va/vt voladizo de adelante y de atrás (la distancia entre ejes sale de ahí), wr radio de la llanta */
+function auto(col,o){const lu=C(col);EB=lu.r*.3+lu.g*.6+lu.b*.1>.42?'#7d8289':'#dfe2e6';const L=o.L,W=o.W/2,A=B(),HL=B(),TL=B();const hood=o.hood,nose=o.nose,deck=o.deck,belt=o.belt,bR=o.beltR||belt,gc=o.gc||.2,cam=.022,roof=o.H-.062-cam-(o.rails?.03:0);
+  const zf=o.zf,zr=o.zr,cz0=zf-(o.ws||.62),cz1=zr+(o.rw||.55),wz=[L/2-o.va,-L/2+o.vt],wr=o.wr;const hip=o.hip,fl=o.fl,sz=zf-(o.sd||.93),rz=sz-(o.rk||.83),x0=W*.42;
   const zB=sz-.27,f0=Math.min(zf-.1,wz[0]-wr-.08),r1=Math.max(zr+.12,wz[1]+wr+.09);
-  const doors=[];for(const s of [1,-1]){const k=s>0?'L':'R';doors.push({key:k+'f',side:s,z0:zB+.0,z1:f0,parts:[]});if(!o.two)doors.push({key:k+'r',side:s,z0:r1,z1:zB-.012,parts:[]})}
-  const tail0=-L/2,p={z0:-L/2,z1:L/2,W,wz,wr,th:W*.135,belt,roof,wt:W*.75,zf,zr,cz0,cz1,fl,hip,sz,x0,doors,tap:TAPIZ[(o.tp!==undefined?o.tp:parseInt(C(col).getHexString(),16))%TAPIZ.length],pillars:[zB-.006],
-    w:z=>W*interp([[-L/2,.86],[-L/2+.35,.98],[L/2-.45,.98],[L/2,.84]],z),y0:z=>interp([[-L/2,.42],[-L/2+.5,.3],[L/2-.6,.3],[L/2,.4]],z),
-    yt:z=>interp([[tail0,deck-.06],[Math.min(tail0+.4,zr-.02),deck+.01],[zr,deck],[zr+.55,belt],[zf-.3,belt],[zf,hood+.03],[L/2-.35,hood-.04],[L/2,hood-.14]],z),
+  const doors=[];for(const s of [1,-1]){const k=s>0?'L':'R';doors.push({key:k+'f',side:s,z0:zB,z1:f0,parts:[]});doors.push({key:k+'r',side:s,z0:r1,z1:zB-.012,parts:[]})}
+  const cu=(d,D,e)=>{if(d>=D)return 1;const t=1-Math.max(0,d)/D;return e+(1-e)*Math.pow(1-Math.pow(t,2.2),1/2.2)},re=(d,D)=>d>=D?0:1-Math.sqrt(Math.max(0,1-Math.pow(1-Math.max(0,d)/D,2)));
+  const ef=o.ef||[.42,.56],er=o.er||(o.aleron?[.17,.74]:[.36,.62]);
+  const p={z0:-L/2,z1:L/2,W,wz,wr,n:30,r:.06,th:W*.135,belt,roof,wt:W*(o.wt||.75),zf,zr,cz0,cz1,fl,hip,sz,x0,doors,wy:o.wy||.3,cam,tap:TAPIZ[o.tp||0],solidC:o.cuarto,pillars:[zB-.006],solid:o.solid!==undefined?r1-o.solid:null,pw:o.pw,
+    w:z=>W*.988*Math.min(cu(L/2-z,ef[0],ef[1]),cu(z+L/2,er[0],er[1])),y0:z=>interp([[-L/2,gc+.05],[-L/2+.5,gc],[L/2-.55,gc],[L/2,gc+.02]],z),
+    yt:z=>interp([[-L/2,deck-(o.dd||.02)],[zr,deck],[zr+.55,bR],[zf-.3,belt],[zf,hood+.03],[L/2-.3,nose+(hood-nose)*.42],[L/2,nose+.02]],z)-.1*re(L/2-z,.17)-(o.dr===undefined?.05:o.dr)*re(z+L/2,.12),
     seats:[[x0,hip,sz,.5],[-x0,hip,sz,.5],[0,hip+.02,rz,W*1.56,{bench:true,heads:[x0,-x0],sb:.54}]],zback:rz-.3,fw:zf+.06};
-  shell(A,p,col);const cb=cabin(A,p,col);
-  // bumpers, grille, sills, mirrors
-  const dark='#1e1f21';addGeo(A,rbox(W*2-.06,.22,.2,.07),o.bumper||col,mx(0,.42,L/2-.03));addGeo(A,rbox(W*2-.06,.22,.2,.07),o.bumper||col,mx(0,.44,-L/2+.03));
-  addGeo(A,new THREE.BoxGeometry(W*1.1,.13,.04),dark,mx(0,hood-.29,L/2+.0));for(let k=0;k<3;k++)addGeo(A,new THREE.BoxGeometry(W*1.06,.012,.02),'#9a9da2',mx(0,hood-.33+k*.04,L/2+.02));addGeo(A,new THREE.BoxGeometry(W*1.4,.07,.05),dark,mx(0,.35,L/2+.06));
-  for(const s of [-1,1]){addGeo(A,new THREE.BoxGeometry(.03,.08,wz[0]-wz[1]-2*wr-.12),dark,mx(s*(W-.01),.34,(wz[0]+wz[1])/2));
-    mark(doors.find(d=>d.side===s&&d.z1===f0),'paint',A,()=>{addGeo(A,rbox(.19,.12,.09,.035),col,mx(s*(W+.07),belt+.1,f0-.12));addGeo(A,new THREE.BoxGeometry(.15,.085,.006),'#a9bccb',mx(s*(W+.075),belt+.1,f0-.168));addGeo(A,new THREE.BoxGeometry(.12,.03,.05),dark,mx(s*(W-.05),belt+.05,f0-.12))});
-    if(o.checks)for(let k=0;k<8;k++)sideBox(A,p,.012,.06,.12,k%2?'#111':'#f2c01e',s,W-.012,.6,-.93+k*.2)}
-  wells(A,W-.008,wz,wr);
-  const head=[],tail=[];for(const s of [-1,1]){head.push(rbox(.34,.12,.08,.03).applyMatrix4(mx(s*(W-.27),hood-.24,L/2-.03,-.2,s*.18,0)));tail.push(rbox(.3,.13,.07,.03).applyMatrix4(mx(s*(W-.26),deck-.2,-L/2-.012,0,s*.1,0)))}
-  const plates=[new THREE.PlaneGeometry(.34,.17).applyMatrix4(mx(0,.45,L/2+.078)),new THREE.PlaneGeometry(.34,.17).applyMatrix4(mx(0,.66,-L/2-.012,0,Math.PI,0))];
-  return Object.assign({A,p,head,tail,plates,wheels:wz.map((z,i)=>[-1,1].map(s=>({x:s*(W-.1),z,r:wr,w:.21,front:i===0,spokes:o.spokes||5,style:o.rim||'alloy'}))).flat(),
-    seat:{x:x0,y:hip-.12,z:sz,rz,ry:.02},len:L,wid:W*2,roof,cz0,cz1},cb)}
-SPEC.car=(col)=>sedan(col);
-SPEC.hatch=(col)=>sedan(col,{L:3.7,W:1.68,roof:1.53,zr:-1.7,zf:.76,ws:.58,rw:.3,deck:.98,hood:.92,belt:.91,hip:.61,wz:[1.2,-1.22],wr:.3,spokes:4,rim:'steel'});
-SPEC.taxi=(col)=>{const s=sedan(col,{L:3.65,W:1.66,roof:1.55,zr:-1.68,zf:.75,ws:.57,rw:.32,deck:.98,hood:.92,belt:.91,hip:.61,wz:[1.18,-1.2],wr:.29,spokes:4,rim:'steel',bumper:'#2a2a2a',checks:true,tp:2});
-  s.extra=[{geo:new THREE.BoxGeometry(.56,.16,.22).applyMatrix4(mx(0,s.roof+.11,(s.cz0+s.cz1)/2)),mat:M.taxiSign}];
+  shell(A,p,col);const cb=cabin(A,p,col);const F=planta(p,1),R=planta(p,-1),dark='#1b1c1e';
+  const ang=Math.asin((wr-gc)/(wr+.055));const c={A,p,W,L,col,gc,F,R,TL,uF:F.uAt(wz[0]+wr+.075),uR:R.uAt(wz[1]-wr-.075),
+    f:(P,h,k,q)=>panel(A,F,P,h,k,q),r:(P,h,k,q)=>panel(A,R,P,h,k,q),fl:(P,h,q)=>panel(HL,F,P,h||.022,'#fff',q),rl:(P,h,q)=>panel(TL,R,P,h||.022,'#fff',q),
+    faro:P=>panel(A,F,P,.014,'#22262b'),dot:(u,y,r,h)=>{panel(HL,F,elipse(u,y,r,r,10),h||.02,'#fff',{fine:.2})},
+    sf:(k,y,h,col)=>panel(A,F,[[0,y],[k,y],[k,y+h],[0,y+h]],.02,col||CRO)};
+  // bómper adelante y atrás, uniones de puertas y capó
+  const rg=(A,F,u,y0,y1,h,k)=>panel(A,F,[[0,y0],[u,y0],[u,y1],[0,y1]],h,k);
+  rg(A,F,c.uF,gc+.17,o.bf||.52,.018,o.bump||col);rg(A,R,c.uR,gc+.2,o.br||.56,.022,o.bump||col);rg(A,F,c.uF,gc+.03,gc+.19,.024,dark);rg(A,R,c.uR,gc+.06,gc+.24,.028,dark);
+  for(const s of [-1,1]){const ds=doors.filter(d=>d.side===s);for(const z of [f0,zB-.006,r1]){const w=s*(p.w(z)+.0025);face(A,[w,p.y0(z)+.1,z-.004],[w,p.y0(z)+.1,z+.004],[w,p.yt(z)-.11,z+.004],[w,p.yt(z)-.11,z-.004],'#0c0d0e',[s,0,0])}
+    const y=p.yt(zf)+.004;bar(A,[s*W*.8,y+.006,zf+.03],[s*W*.66,p.yt(L/2-.2)+.012,L/2-.2],.006,.004,'#0c0d0e');
+    mark(ds.find(d=>d.z1===f0),'paint',A,()=>{addGeo(A,rbox(.2,.125,.1,.04),o.espejo||col,mx(s*(W+.075),belt+.1,f0-.12));addGeo(A,new THREE.BoxGeometry(.155,.088,.006),'#a9bccb',mx(s*(W+.08),belt+.1,f0-.173));addGeo(A,new THREE.BoxGeometry(.12,.03,.05),dark,mx(s*(W-.05),belt+.05,f0-.12))});
+    sideBox(A,p,.02,.075,wz[0]-wz[1]-2*wr-.14,dark,s,W-.004,gc+.075,(wz[0]+wz[1])/2);
+    if(o.plast){// molduras negras de los camperos: arcos de las llantas y parte baja de las puertas
+      for(const z of wz){const g=new THREE.RingGeometry(wr+.05,wr+.05+o.plast,24,1,-ang*.8,Math.PI+ang*1.6);addGeo(A,g,GRI,mx(s*(W+.007),wr+.005,z,0,s*Math.PI/2,0))}
+      sideBox(A,p,.022,.15,wz[0]-wz[1]-2*wr-.12-o.plast,GRI,s,W-.004,gc+.18,(wz[0]+wz[1])/2);if(o.franja)sideBox(A,p,.012,.025,(wz[0]-wz[1]-2*wr)*.8,PLA,s,W+.004,gc+.22,(wz[0]+wz[1])/2)}
+    if(o.checks)for(let k=0;k<17;k++)sideBox(A,p,.012,.05,.1,'#141414',s,W-.008,k%2?.62:.67,-.86+k*.1);
+    if(o.rails){const x=s*(p.wt+.005),y=roof+.075;addGeo(A,rbox(.035,.03,cz0-cz1-.12,.012),o.rails,mx(x,y,(cz0+cz1)/2));for(const z of [cz0-.1,(cz0+cz1)/2,cz1+.1])addGeo(A,new THREE.BoxGeometry(.03,.05,.09),NEG,mx(x,y-.025,z))}}
+  wells(A,W-.014,wz,wr,ang);
+  if(o.aleron)addGeo(A,rbox(p.wt*2+.02,.035,.2,.015),o.aleron===1?col:o.aleron,mx(0,roof+.045,cz1-.09,.08,0,0));
+  if(o.aleta!==false)extr(A,[[cz1+.24,roof+.075],[cz1+.13,roof+.135],[cz1+.1,roof+.075]],-.012,.012,col);
+  o.dib(c);if(o.mas)o.mas(c);
+  const pf=F.S(0,o.pf||.42),pr=R.S(0,o.pr);const plates=[new THREE.PlaneGeometry(.33,.165).applyMatrix4(mx(0,o.pf||.42,pf[2]+.045)),new THREE.PlaneGeometry(.33,.165).applyMatrix4(mx(0,o.pr,pr[2]-.045,0,Math.PI,0))];
+  for(const [y,z] of [[o.pf||.42,pf[2]+.034],[o.pr,pr[2]-.034]])addGeo(A,new THREE.BoxGeometry(.35,.185,.02),'#111',mx(0,y,z));
+  return Object.assign({A,p,head:[toGeo(HL)],tail:[toGeo(TL)],plates,wheels:wz.map((z,i)=>[-1,1].map(s=>({x:s*(W-(o.ww||.2)/2+.012),z,r:wr,w:o.ww||.2,front:i===0,spokes:o.spokes||5,style:o.rim||'alloy'}))).flat(),
+    seat:{x:x0,y:hip-.12,z:sz,rz,ry:.02},len:L,wid:W*2,roof:o.H,cz0,cz1,comun:true},cb)}
+// ---- caras y colas
+function caraPicanto(c){const {f,fl,r,rl,W,uF,uR}=c;
+  c.faro([[.40,.665],[.37,.735],[.52,.775],[.80,.845],[.93,.86],[.93,.78],[.84,.69],[.62,.655]]);c.dot(.60,.715,.042);c.dot(.76,.755,.038);fl([[.42,.735],[.80,.825],[.92,.845],[.92,.828],[.80,.805],[.43,.72]]);
+  f([[0,.655],[.36,.67],[.37,.735],[.22,.725],[.12,.735],[0,.735]],.016,NEG);f([[0,.735],[.12,.735],[.22,.725],[.37,.735],[.37,.748],[.22,.738],[.12,.748],[0,.748]],.022,CRO);f([[0,.643],[.36,.658],[.36,.67],[0,.655]],.022,CRO);
+  f([[0,.30],[.42,.30],[.52,.36],[.46,.53],[0,.53]],.024,NEG);for(let k=0;k<3;k++)f([[0,.34+k*.055],[.46,.34+k*.055],[.46,.35+k*.055],[0,.35+k*.055]],.03,'#3a3d42');
+  f([[.62,.38],[.80,.40],[.82,.53],[.70,.50]],.026,NEG);c.dot(.735,.455,.032,.032);EMB.kia(c.A,c.F,.79,.13,1);
+  // stops en C, de pie a los lados
+  r([[.50,.70],[.50,.90],[.62,.955],[.80,.965],[.86,.90],[.84,.70],[.70,.67]],.012,'#4a0d10');rl([[.53,.72],[.53,.885],[.64,.935],[.80,.945],[.83,.90],[.82,.86],[.66,.86],[.60,.83],[.60,.76],[.66,.735],[.82,.735],[.81,.71],[.70,.69]]);r([[.63,.765],[.81,.765],[.82,.835],[.68,.835],[.63,.81]],.02,'#d9dade');
+  r([[0,.30],[.62,.30],[.70,.44],[0,.44]],.03,GRI);r([[.55,.46],[.72,.46],[.72,.49],[.55,.49]],.028,'#8a1a1a');EMB.kia(c.A,c.R,.90,.13,-1);rotulo(c.A,c.R,'PICANTO',.35,.72,.035,EB,-1)}
+function caraRenault(c,o){const {f,fl,r,rl}=c,b=o.b||0;// Logan y Stepway: parrilla negra con el rombo grande y faros con luz en C
+  c.faro([[.40,.66+b],[.40,.775+b],[.62,.80+b],[.90,.815+b],[.93,.74+b],[.86,.665+b],[.6,.645+b]]);c.dot(.56,.725+b,.045);c.dot(.72,.735+b,.042);
+  fl([[.84,.785+b],[.90,.795+b],[.91,.74+b],[.85,.685+b],[.66,.668+b],[.66,.683+b],[.83,.70+b],[.875,.745+b]]);
+  f([[0,.635+b],[.40,.655+b],[.40,.765+b],[0,.775+b]],.016,NEG);f([[.09,.735+b],[.40,.73+b],[.40,.745+b],[.09,.752+b]],.022,CRO);f([[.09,.675+b],[.40,.68+b],[.40,.693+b],[.09,.69+b]],.022,CRO);
+  EMB.renault(c.A,c.F,.71+b,.15);f([[0,.32+b*.6],[.50,.32+b*.6],[.62,.38+b*.6],[.56,.50+b],[0,.52+b]],.026,NEG);for(let k=0;k<3;k++)f([[0,.35+b*.7+k*.05],[.52,.35+b*.7+k*.05],[.52,.36+b*.7+k*.05],[0,.36+b*.7+k*.05]],.032,'#3a3d42');
+  f([[.68,.40+b],[.86,.42+b],[.86,.53+b],[.72,.52+b]],.026,NEG);c.dot(.78,.47+b,.036,.034);if(o.plata)f([[0,.27+b*.6],[.44,.27+b*.6],[.54,.35+b*.6],[.46,.35+b*.6],[.40,.31+b*.6],[0,.31+b*.6]],.036,PLA)}
+const carasMazda=(c,o)=>{const {f,fl}=c,b=o.b,w=o.w;// parrilla en escudo con el ala cromada que abraza los faros
+  c.faro([[w-.02,.705+b],[w+.02,.75+b],[.66,.785+b],[.93,.815+b],[.95,.785+b],[.86,.735+b],[.62,.695+b]]);c.dot(.60,.738+b,.034);c.dot(.74,.756+b,.032);fl([[.80,.775+b],[.93,.80+b],[.935,.787+b],[.82,.75+b],[.64,.712+b],[.64,.724+b],[.80,.758+b]]);
+  f([[0,.44+b],[.26,.45+b],[w-.03,.60+b],[w,.76+b],[.2,.785+b],[0,.785+b]],.026,NEG);for(let k=0;k<5;k++){const y=.50+b+k*.05,q=Math.min(w-.05,.27+k*.045);f([[0,y],[q,y],[q,y+.009],[0,y+.009]],.031,'#3b3e43')}
+  f([[0,.425+b],[.27,.435+b],[w,.595+b],[w+.05,.70+b],[.64,.70+b],[.64,.712+b],[w+.02,.715+b],[w-.03,.605+b],[.25,.452+b],[0,.442+b]],.036,CRO);EMB.mazda(c.A,c.F,.68+b,.17);
+  f([[0,.31+b*.6],[.55,.31+b*.6],[.60,.38+b*.6],[0,.39+b]],.028,NEG);f([[.62,.40+b],[.92,.44+b],[.92,.47+b],[.64,.44+b]],.026,NEG)};
+const COL={blanco:'#f1f1ee',plata:'#b9bdc2',gris:'#5a5e64',negro:'#141517',rojo:'#a3141c',azul:'#1f4b8f'};
+const MOD={
+  picanto:{n:'Kia Picanto',cols:['blanco','plata','gris','rojo','azul'],L:3.595,W:1.595,H:1.485,va:.705,vt:.49,wr:.285,hood:.93,nose:.86,deck:.98,belt:.92,beltR:.97,zf:.74,zr:-1.66,ws:.62,rw:.3,hip:.5,fl:.28,sd:.92,rk:.80,solid:.13,pw:[.075,.09,.2],aleron:1,pr:.62,pf:.42,spokes:8,dib:caraPicanto},
+  duster:{n:'Renault Duster',cols:['blanco','gris','plata','negro','naranja'],L:4.341,W:1.822,H:1.693,va:.84,vt:.828,wr:.35,gc:.27,hood:1.09,nose:1.02,deck:1.1,belt:1.05,beltR:1.09,zf:.88,zr:-2.0,ws:.55,rw:.26,hip:.68,fl:.44,cuarto:'#12181c',solid:.3,pw:[.085,.09,.26],plast:.07,rails:PLA,aleron:1,espejo:NEG,pr:.86,pf:.56,bf:.6,br:.66,spokes:5,tp:3,dib(c){const {f,fl,r,rl}=c;
+      c.faro([[.46,.80],[.46,.95],[.92,.98],[.96,.90],[.92,.80],[.7,.78]]);c.dot(.60,.875,.05);for(let k=0;k<3;k++)fl([[.70+k*.075,.84],[.75+k*.075,.84],[.75+k*.075,.935],[.70+k*.075,.93]]);fl([[.50,.80],[.66,.795],[.66,.812],[.50,.818]]);
+      f([[0,.79],[.46,.80],[.46,.95],[0,.955]],.016,NEG);for(let k=0;k<2;k++)for(let i=0;i<3;i++)f([[.12+i*.115,.825+k*.065],[.215+i*.115,.825+k*.065],[.215+i*.115,.855+k*.065],[.12+i*.115,.855+k*.065]],.026,CRO);EMB.renault(c.A,c.F,.875,.16);
+      f([[0,.40],[.62,.42],[.86,.50],[.98,.62],[.70,.66],[.56,.71],[0,.71]],.026,GRI);f([[0,.50],[.52,.50],[.58,.66],[0,.67]],.032,NEG);for(let k=0;k<3;k++)f([[0,.53+k*.045],[.53,.53+k*.045],[.53,.54+k*.045],[0,.54+k*.045]],.038,'#3f4247');c.dot(.76,.575,.045,.036);
+      f([[0,.37],[.40,.37],[.56,.47],[.48,.48],[.38,.43],[0,.43]],.044,PLA);
+      // stops cuadrados con la cruz
+      r([[.60,.80],[.60,1.03],[.92,1.03],[.92,.80]],.014,'#3d0b0e');rl([[.625,.93],[.73,.93],[.73,1.01],[.625,1.01]]);rl([[.775,.93],[.90,.93],[.90,1.01],[.775,1.01]]);rl([[.625,.82],[.73,.82],[.73,.89],[.625,.89]]);rl([[.775,.82],[.90,.82],[.90,.89],[.775,.89]]);
+      r([[0,.42],[.66,.42],[.82,.52],[.78,.60],[0,.60]],.03,GRI);r([[0,.40],[.42,.40],[.50,.50],[0,.50]],.036,PLA);r([[0,.955],[.36,.955],[.36,.985],[0,.985]],.022,NEG);EMB.renault(c.A,c.R,1.03,.11);rotulo(c.A,c.R,'DUSTER',.39,.77,.045,EB,-1);
+      for(const s of [-1,1]){addGeo(c.A,rbox(.02,.1,.2,.01),NEG,mx(s*(c.W+.002),.93,c.p.wz[0]-.42));addGeo(c.A,new THREE.BoxGeometry(.02,.022,.16),CRO,mx(s*(c.W+.006),.95,c.p.wz[0]-.42))}}},
+  onix:{n:'Chevrolet Onix',cols:['blanco','plata','negro','rojo','azul'],L:4.474,W:1.731,H:1.471,va:.86,vt:1.014,wr:.31,hood:.93,nose:.82,deck:1.04,belt:.90,beltR:.96,zf:.93,zr:-1.52,ws:.72,rw:.56,hip:.49,fl:.28,solid:.02,pr:.70,pf:.46,rim:'alloy',spokes:10,dib(c){const {f,fl,r,rl}=c;
+      c.faro([[.46,.665],[.44,.715],[.70,.76],[.95,.80],[.96,.765],[.86,.695],[.66,.655]]);c.dot(.62,.70,.032);c.dot(.76,.722,.03);fl([[.46,.712],[.70,.75],[.94,.787],[.945,.772],[.70,.735],[.47,.70]]);
+      f([[0,.65],[.46,.665],[.44,.715],[0,.73]],.016,NEG);f([[0,.628],[.46,.645],[.66,.638],[.66,.652],[.46,.668],[0,.652]],.026,CRO);
+      f([[0,.33],[.40,.33],[.54,.42],[.50,.60],[0,.625]],.022,NEG);for(let k=0;k<4;k++){const y=.375+k*.055,q=.44+k*.015;f([[0,y],[q,y],[q,y+.01],[0,y+.01]],.028,'#43464b')}f([[.40,.315],[.56,.415],[.52,.60],[.50,.60],[.535,.42],[.40,.335]],.03,CRO);
+      f([[.68,.39],[.90,.42],[.90,.53],[.74,.49]],.026,NEG);fl([[.80,.44],[.885,.45],[.885,.51],[.84,.50]],.034);EMB.chevrolet(c.A,c.F,.64,.17);
+      r([[.40,.80],[.40,.90],[.88,.945],[1.0,.93],[.96,.83],[.72,.785]],.014,'#4a0d10');rl([[.42,.875],[.88,.925],[.98,.915],[.97,.885],[.72,.875],[.60,.845],[.60,.80],[.42,.81]]);rl([[.70,.80],[.90,.83],[.93,.855],[.72,.845]]);
+      r([[0,.33],[.66,.33],[.74,.44],[0,.44]],.03,GRI);EMB.chevrolet(c.A,c.R,.885,.15);rotulo(c.A,c.R,'ONIX',.5,.735,.045,EB,-1)}},
+  k3:{n:'Kia K3',cols:['blanco','gris','negro','plata','azul'],L:4.545,W:1.765,H:1.475,va:.865,vt:1.01,wr:.315,hood:.93,nose:.83,deck:1.05,belt:.90,beltR:.97,zf:.97,zr:-1.58,ws:.76,rw:.66,hip:.49,fl:.28,solid:.02,pr:.55,pf:.40,br:.66,rim:'dark',spokes:5,tp:2,dib(c){const {f,fl,r,rl}=c;
+      // parrilla angosta de lado a lado que termina en los faros verticales
+      f([[0,.66],[.50,.665],[.50,.745],[.22,.735],[0,.735]],.018,NEG);for(let i=0;i<5;i++)f([[.12+i*.075,.675],[.165+i*.075,.675],[.165+i*.075,.725],[.12+i*.075,.725]],.024,'#4a4d52');
+      c.faro([[.50,.64],[.50,.745],[.72,.775],[.97,.80],[.98,.76],[.95,.60],[.86,.57],[.82,.65]]);c.dot(.60,.70,.03);c.dot(.70,.712,.03);c.dot(.79,.723,.028);fl([[.50,.735],[.72,.765],[.965,.79],[.97,.76],[.94,.60],[.90,.585],[.925,.745],[.72,.748],[.50,.72]]);f([[0,.735],[.22,.735],[.50,.745],[.50,.757],[.22,.747],[0,.747]],.024,CRO);
+      f([[0,.32],[.60,.32],[.74,.42],[.66,.58],[.56,.60],[0,.60]],.024,NEG);for(let k=0;k<4;k++){const y=.37+k*.055;f([[0,y],[.58,y],[.58,y+.009],[0,y+.009]],.03,'#3f4247')}f([[.62,.32],[.76,.42],[.70,.54],[.68,.54],[.735,.425],[.6,.335]],.032,PLA);EMB.kia(c.A,c.F,.79,.14,1);
+      // stops en forma de rayo
+      r([[0,.885],[.60,.905],[.94,.95],[1.0,.93],[.98,.75],[.90,.75],[.88,.86],[.60,.86],[0,.855]],.014,'#4a0d10');rl([[.46,.878],[.62,.885],[.93,.935],[.98,.92],[.965,.77],[.93,.77],[.93,.885],[.62,.868],[.46,.866]]);rl([[.70,.70],[.90,.75],[.90,.78],[.68,.725]],.02);
+      r([[0,.33],[.70,.33],[.84,.47],[.70,.47],[.6,.42],[0,.42]],.032,NEG);EMB.kia(c.A,c.R,.94,.14,-1);rotulo(c.A,c.R,'K3',.52,.80,.05,EB,-1)}},
+  stepway:{n:'Renault Stepway',cols:['blanco','rojo','gris','plata','naranja'],L:4.083,W:1.761,H:1.6,va:.82,vt:.673,wr:.325,gc:.24,hood:1.0,nose:.90,deck:1.04,belt:.97,beltR:1.01,zf:.83,zr:-1.88,ws:.58,rw:.3,hip:.59,fl:.36,solid:.12,pw:[.08,.09,.2],plast:.06,rails:GRI,aleron:1,pr:.80,pf:.5,bf:.58,br:.62,rim:'dark',spokes:5,tp:4,dib(c){const {r,rl}=c;caraRenault(c,{b:.07,plata:true});
+      r([[.54,.74],[.54,.97],[.70,1.0],[.90,.98],[.90,.76],[.74,.72]],.014,'#4a0d10');rl([[.57,.88],[.57,.95],[.70,.98],[.88,.96],[.88,.88]]);rl([[.57,.76],[.74,.74],[.88,.775],[.88,.82],[.57,.82]]);r([[.60,.83],[.87,.83],[.87,.868],[.60,.868]],.022,'#d9dade');
+      r([[0,.40],[.66,.40],[.80,.50],[.76,.60],[0,.60]],.03,GRI);r([[0,.38],[.40,.38],[.48,.47],[0,.47]],.036,PLA);EMB.renault(c.A,c.R,.97,.11);rotulo(c.A,c.R,'STEPWAY',.35,.90,.036,EB,-1);
+      for(const s of [-1,1])addGeo(c.A,new THREE.BoxGeometry(.012,.03,.3),PLA,mx(s*(c.W+.004),.60,c.p.wz[0]-.52))}},
+  cx30:{n:'Mazda CX-30',cols:['rojo','gris','blanco','negro','azul'],L:4.395,W:1.795,H:1.54,va:.92,vt:.82,wr:.345,gc:.23,hood:1.0,nose:.89,deck:1.08,belt:.96,beltR:1.05,zf:.84,zr:-1.98,ws:.66,rw:.42,hip:.56,fl:.34,solid:.08,pw:[.075,.09,.27],plast:.12,aleron:1,pr:.70,pf:.40,bf:.52,br:.58,rim:'dark',spokes:10,tp:3,ef:[.46,.54],dib(c){const {f,r,rl}=c;carasMazda(c,{b:.07,w:.46});
+      f([[0,.34],[.62,.34],[.80,.43],[c.uF,.50],[c.uF,.36],[.7,.30],[0,.30]],.032,GRI);
+      r([[.38,.855],[.40,.905],[.70,.955],[.98,.965],[.98,.915],[.78,.86]],.014,'#4a0d10');for(const [u,q] of [[.62,.036],[.78,.04]])aro(c.TL,c.R,elipse(u,.905,q,q,12),.014,.024,'#fff');rl([[.40,.885],[.56,.91],[.56,.897],[.40,.872]]);rl([[.84,.945],[.97,.95],[.97,.93],[.85,.925]]);
+      r([[0,.36],[c.uR,.40],[c.uR,.60],[.72,.60],[.60,.52],[0,.52]],.032,GRI);EMB.mazda(c.A,c.R,.955,.13);rotulo(c.A,c.R,'CX-30',.46,.79,.042,EB,-1);for(const s of [1,-1])panel(c.A,c.R,elipse(s*.55,.40,.05,.035,10),.045,CRO,{one:true})}},
+  cross:{n:'Toyota Corolla Cross',cols:['blanco','gris','plata','negro','rojo'],L:4.46,W:1.825,H:1.62,va:.95,vt:.87,wr:.345,gc:.26,hood:1.06,nose:.97,deck:1.1,belt:1.0,beltR:1.05,zf:.88,zr:-2.04,ws:.62,rw:.32,hip:.62,fl:.39,cuarto:'#12181c',solid:.3,pw:[.08,.09,.24],plast:.085,rails:PLA,aleron:1,pr:.80,pf:.45,bf:.56,br:.62,rim:'dark',spokes:5,tp:0,dib(c){const {f,fl,r,rl}=c;
+      c.faro([[.46,.83],[.46,.895],[.72,.92],[.98,.935],[.98,.87],[.86,.825],[.66,.81]]);c.dot(.58,.862,.032);c.dot(.70,.868,.032);fl([[.50,.892],[.72,.912],[.975,.926],[.975,.88],[.945,.86],[.945,.905],[.72,.896],[.50,.878]]);
+      f([[0,.835],[.46,.83],[.46,.895],[0,.90]],.02,GRI);f([[0,.50],[.60,.50],[.66,.56],[.52,.80],[0,.815]],.02,NEG);for(let k=0;k<5;k++){const y=.545+k*.05,q=.60-k*.03;f([[0,y],[q,y],[q,y+.016],[0,y+.016]],.027,'#4c5056')}
+      f([[.60,.485],[.69,.56],[.545,.815],[.515,.80],[.655,.56],[.58,.51]],.032,PLA);f([[.74,.52],[.92,.55],[.94,.66],[.78,.60]],.028,NEG);c.dot(.85,.592,.034,.036);f([[0,.39],[.56,.39],[.66,.47],[0,.47]],.034,GRI);f([[0,.375],[.44,.375],[.5,.415],[0,.415]],.04,PLA);EMB.toyota(c.A,c.F,.865,.15);
+      r([[.40,.90],[.40,.96],[.72,1.0],[.99,1.0],[.99,.92],[.80,.87]],.014,'#4a0d10');rl([[.42,.925],[.72,.965],[.97,.985],[.97,.965],[.72,.945],[.42,.91]]);rl([[.72,.89],[.96,.93],[.96,.945],[.72,.92]]);r([[0,.945],[.40,.945],[.40,.965],[0,.965]],.024,CRO);
+      r([[0,.42],[.72,.42],[.86,.52],[.80,.62],[0,.62]],.032,GRI);r([[0,.40],[.44,.40],[.5,.48],[0,.48]],.038,PLA);EMB.toyota(c.A,c.R,1.02,.12);rotulo(c.A,c.R,'COROLLA',.44,.865,.032,EB,-1);rotulo(c.A,c.R,'CROSS',.44,.815,.032,EB,-1)}},
+  logan:{n:'Renault Logan',cols:['blanco','plata','gris','rojo','negro'],L:4.359,W:1.733,H:1.517,va:.82,vt:.905,wr:.31,gc:.21,hood:.95,nose:.84,deck:1.05,belt:.93,beltR:.98,zf:.87,zr:-1.52,ws:.6,rw:.42,hip:.52,fl:.3,solid:.02,pw:[.08,.09,.2],pr:.72,pf:.44,rim:'steel',spokes:7,tp:4,dib(c){const {r,rl}=c;caraRenault(c,{b:.0});
+      r([[.58,.72],[.58,.93],[.74,.96],[.98,.95],[.98,.76],[.80,.70]],.014,'#4a0d10');rl([[.61,.84],[.61,.915],[.74,.94],[.96,.93],[.96,.85]]);rl([[.61,.74],[.80,.72],[.96,.775],[.96,.80],[.61,.785]]);r([[.63,.797],[.95,.81],[.95,.838],[.63,.828]],.022,'#d9dade');
+      r([[0,.34],[.60,.34],[.68,.42],[0,.42]],.03,GRI);r([[0,.835],[.30,.835],[.30,.86],[0,.86]],.024,CRO);EMB.renault(c.A,c.R,.925,.11);rotulo(c.A,c.R,'LOGAN',.44,.80,.04,EB,-1)}},
+  mazda2:{n:'Mazda 2',cols:['rojo','gris','blanco','negro','plata'],L:4.07,W:1.695,H:1.495,va:.86,vt:.64,wr:.305,hood:.95,nose:.83,deck:1.03,belt:.91,beltR:1.0,zf:.78,zr:-1.86,ws:.66,rw:.36,hip:.51,fl:.29,solid:.1,pw:[.075,.09,.22],aleron:1,pr:.70,pf:.36,rim:'dark',spokes:5,ef:[.44,.54],dib(c){const {f,r,rl}=c;carasMazda(c,{b:0,w:.44});
+      r([[.48,.80],[.46,.87],[.66,.95],[.90,.97],[.92,.90],[.80,.80],[.64,.77]],.014,'#4a0d10');aro(c.TL,c.R,elipse(.68,.875,.055,.05,12),.016,.024,'#fff');rl([[.76,.93],[.90,.95],[.905,.91],[.80,.83],[.78,.85],[.85,.905]]);rl([[.49,.85],[.60,.89],[.60,.875],[.49,.83]]);
+      r([[0,.32],[.62,.32],[.70,.42],[0,.42]],.032,NEG);EMB.mazda(c.A,c.R,.91,.13);rotulo(c.A,c.R,'MAZDA2',.42,.745,.036,EB,-1);panel(c.A,c.R,elipse(-.5,.34,.045,.032,10),.045,CRO,{one:true})}},
+  hilux:{n:'Toyota Hilux',cols:['blanco','plata','gris','negro','rojo'],L:5.325,W:1.855,H:1.815,va:1.0,vt:1.24,wr:.385,ww:.24,gc:.34,hood:1.15,nose:1.08,deck:1.12,belt:1.12,beltR:1.13,zf:1.18,zr:-.86,ws:.58,rw:.14,rk:.76,hip:.8,fl:.55,solid:.02,pw:[.085,.09,.14],plast:.08,er:[.14,.9],dr:.02,aleta:false,pr:.76,pf:.56,bf:.66,br:.60,bump:null,spokes:6,rim:'alloy',tp:2,dib(c){caraToyota(c,.0)},mas(c){const {A,W,L,col,p}=c;
+      const z0=-L/2+.05,z1=p.zr-.07,B_=z1-z0,z=(z0+z1)/2,y=1.22;addGeo(A,new THREE.BoxGeometry(W*2-.16,.02,B_),'#26282b',mx(0,1.135,z));for(let i=0;i<9;i++)addGeo(A,new THREE.BoxGeometry(.04,.014,B_-.1),'#33363a',mx((i-4)*.17,1.15,z));
+      for(const s of [-1,1]){addGeo(A,rbox(.08,.3,B_,.03),col,mx(s*(W-.055),y,z));addGeo(A,rbox(.1,.03,B_,.012),NEG,mx(s*(W-.055),y+.155,z));
+        addGeo(A,rbox(.13,.36,.1,.03),'#5a0d10',mx(s*(W-.07),1.165,z0-.01))}
+      addGeo(A,rbox(W*2-.26,.5,.06,.02),col,mx(0,1.12,z0-.015));addGeo(A,rbox(W*2-.26,.03,.075,.012),NEG,mx(0,1.375,z0-.015));addGeo(A,rbox(.24,.06,.02,.01),NEG,mx(0,1.30,z0-.05));
+      const T={S:(u,v)=>[u,v,z0-.046,0,-1],N:()=>[0,0,-1]};rotulo(A,T,'TOYOTA',0,1.12,.1,'#8d9196',-1,{w:.85,gap:.5,off:.006});rotulo(A,T,'HILUX',.52,.945,.05,EB,-1,{off:.006});
+      for(const s of [-1,1])for(const [k,h] of [[1.255,.11],[1.11,.14]])addGeo(c.TL,rbox(.085,h,.02,.008),'#fff',mx(s*(W-.075),k,z0-.058));
+      addGeo(A,rbox(W*1.7,.13,.16,.04),PLA,mx(0,.60,-L/2-.03));addGeo(A,new THREE.BoxGeometry(W*1.2,.012,.12),NEG,mx(0,.668,-L/2-.03))}},
+  fortuner:{n:'Toyota Fortuner',cols:['blanco','negro','gris','plata','rojo'],L:4.795,W:1.855,H:1.835,va:1.0,vt:1.05,wr:.385,ww:.24,gc:.33,hood:1.15,nose:1.05,deck:1.2,belt:1.1,beltR:1.17,zf:.98,zr:-2.22,ws:.62,rw:.32,hip:.8,fl:.55,cuarto:'#12181c',solid:.36,pw:[.085,.09,.24],plast:.06,rails:PLA,aleron:1,pr:.92,pf:.56,bf:.64,br:.68,spokes:6,rim:'dark',tp:1,dib(c){caraToyota(c,1)}}};
+function caraToyota(c,sw){const {f,fl,r,rl,uF}=c;
+  if(!sw){// Hilux: parrilla grande de seis lados con marco
+    c.faro([[.50,.88],[.50,.97],[.74,1.01],[1.0,1.03],[1.0,.93],[.88,.87],[.7,.85]]);c.dot(.62,.925,.038);c.dot(.75,.94,.036);fl([[.52,.965],[.74,1.0],[.99,1.02],[.99,.95],[.965,.93],[.965,.995],[.74,.982],[.52,.95]]);
+    f([[0,.62],[.44,.62],[.56,.70],[.50,.98],[.38,1.01],[0,1.01]],.03,GRI);f([[0,.66],[.42,.66],[.51,.72],[.46,.955],[.36,.975],[0,.975]],.036,NEG);for(let k=0;k<5;k++)f([[0,.70+k*.05],[.46,.70+k*.05],[.46,.716+k*.05],[0,.716+k*.05]],.042,'#4c5056');
+    aro(c.A,c.F,[[-.44,.62],[.44,.62],[.56,.70],[.50,.98],[.38,1.01],[-.38,1.01],[-.50,.98],[-.56,.70]],.022,.044,CRO,{one:true});EMB.toyota(c.A,c.F,.86,.2,.022);
+    f([[.64,.60],[.92,.64],[.94,.78],[.74,.72]],.03,NEG);c.dot(.84,.69,.042,.038);f([[0,.45],[.6,.45],[.72,.55],[0,.55]],.034,GRI)}
+  else{// Fortuner: faros afilados y parrilla baja con cromo en gancho
+    c.faro([[.42,.90],[.42,.955],[.70,.99],[1.0,1.03],[1.0,.98],[.84,.915],[.62,.885]]);c.dot(.57,.926,.03);c.dot(.70,.944,.03);fl([[.46,.95],[.70,.98],[.99,1.018],[.99,1.0],[.70,.965],[.46,.938]]);fl([[.60,.892],[.84,.925],[.96,.97],[.96,.957],[.84,.912],[.60,.88]]);
+    f([[0,.86],[.42,.88],[.42,.955],[0,.97]],.02,NEG);for(let k=0;k<2;k++)f([[0,.885+k*.04],[.41,.895+k*.035],[.41,.905+k*.035],[0,.895+k*.04]],.028,PLA);f([[0,.835],[.44,.855],[.62,.72],[.90,.70],[.90,.725],[.64,.745],[.46,.88],[0,.86]],.036,CRO);
+    f([[0,.52],[.60,.52],[.66,.60],[.50,.78],[0,.80]],.026,NEG);for(let k=0;k<4;k++)f([[0,.57+k*.055],[.55-k*.03,.57+k*.055],[.55-k*.03,.582+k*.055],[0,.582+k*.055]],.032,'#45484d');f([[.72,.58],[.92,.60],[.94,.68],[.74,.67]],.03,NEG);c.dot(.84,.632,.034,.038);f([[0,.45],[.56,.45],[.68,.52],[0,.52]],.036,PLA);EMB.toyota(c.A,c.F,.915,.17);
+    r([[.40,1.02],[.40,1.07],[.70,1.10],[1.0,1.13],[1.0,1.06],[.80,1.0]],.014,'#4a0d10');rl([[.42,1.05],[.70,1.085],[.98,1.115],[.98,1.095],[.70,1.065],[.42,1.035]]);rl([[.72,1.02],[.98,1.065],[.98,1.08],[.72,1.045]]);r([[0,1.03],[.40,1.03],[.40,1.065],[0,1.065]],.026,CRO);
+    r([[0,.48],[.76,.48],[.90,.58],[.84,.68],[0,.68]],.032,GRI);r([[0,.46],[.5,.46],[.56,.54],[0,.54]],.038,PLA);EMB.toyota(c.A,c.R,1.13,.13);rotulo(c.A,c.R,'FORTUNER',.46,.98,.038,EB,-1)}}
+COL.naranja='#b5521b';
+for(const k in MOD)SPEC[k]=col=>auto(col,MOD[k]);
+SPEC.taxi=(col)=>{const s=auto(col,Object.assign({},MOD.picanto,{checks:true,tp:2,rim:'steel',spokes:8}));
+  s.extra=[{geo:new THREE.BoxGeometry(.56,.16,.22).applyMatrix4(mx(0,s.roof+.075,(s.cz0+s.cz1)/2)),mat:M.taxiSign}];
   // taxímetro en el tablero y rosario en el retrovisor
-  const N=s.inner,zf=.75,y=.95;addGeo(N,rbox(.15,.07,.08,.015),'#17181a',mx(-.12,y+.045,zf-.26));addGeo(N,new THREE.BoxGeometry(.11,.035,.005),'#d8261a',mx(-.12,y+.05,zf-.303));
-  for(let k=0;k<7;k++)for(const q of [-1,1])addGeo(N,new THREE.SphereGeometry(.007,5,4),'#7a4a26',mx(q*.018*Math.sin((k+1)/8*Math.PI),1.39-k*.02,s.cz0+.07));addGeo(N,new THREE.BoxGeometry(.008,.045,.006),'#c9a54a',mx(0,1.23,s.cz0+.07));addGeo(N,new THREE.BoxGeometry(.028,.008,.006),'#c9a54a',mx(0,1.238,s.cz0+.07));return s};
-SPEC.suv=(col)=>sedan(col,{L:4.6,W:1.86,roof:1.76,hood:1.1,deck:1.12,belt:1.05,hip:.8,fl:.46,zr:-2.12,zf:.93,ws:.6,rw:.28,wz:[1.42,-1.42],wr:.37,spokes:6});
-SPEC.police=(col)=>{const s=sedan('#f4f4f2',{L:4.5,W:1.78,roof:1.48,bumper:'#1f1f1f'});
-  for(const sd of [-1,1]){addGeo(s.A,new THREE.BoxGeometry(.012,.16,3.6),'#0f6b33',mx(sd*(1.78/2+.006),.66,0));addGeo(s.A,new THREE.BoxGeometry(.012,.04,3.6),'#f2c01e',mx(sd*(1.78/2+.007),.56,0))}
-  const bar=new THREE.BoxGeometry(1.0,.1,.24).applyMatrix4(mx(0,s.roof+.07,(s.cz0+s.cz1)/2));s.extra=[{geo:bar,mat:'siren'}];
-  s.extra.push({geo:new THREE.PlaneGeometry(1.4,.26).applyMatrix4(mx(1.78/2+.012,.86,-.2,0,Math.PI/2,0)),mat:M.police},{geo:new THREE.PlaneGeometry(1.4,.26).applyMatrix4(mx(-1.78/2-.012,.86,-.2,0,-Math.PI/2,0)),mat:M.police});return s};
-// buseta: carrocería alta con ventanas de verdad, puerta del conductor y puerta de pasajeros, puestos de a dos y pasamanos
+  const N=s.inner,zf=MOD.picanto.zf,y=MOD.picanto.hood+.03,g=s.p.roof-1.53;addGeo(N,rbox(.15,.07,.08,.015),'#17181a',mx(-.12,y+.045,zf-.26));addGeo(N,new THREE.BoxGeometry(.11,.035,.005),'#d8261a',mx(-.12,y+.05,zf-.303));
+  for(let k=0;k<7;k++)for(const q of [-1,1])addGeo(N,new THREE.SphereGeometry(.007,5,4),'#7a4a26',mx(q*.018*Math.sin((k+1)/8*Math.PI),1.39+g-k*.02,s.cz0+.07));addGeo(N,new THREE.BoxGeometry(.008,.045,.006),'#c9a54a',mx(0,1.23+g,s.cz0+.07));addGeo(N,new THREE.BoxGeometry(.028,.008,.006),'#c9a54a',mx(0,1.238+g,s.cz0+.07));return s};
+const CARROS={};for(const k in MOD)CARROS[k]={nombre:MOD[k].n,colores:MOD[k].cols.map(q=>COL[q])};
 SPEC.buseta=(col,alt)=>{const L=7,W=1.125,H=2.85,A=B(),wz=[1.45,-2.2],wr=.42,belt=1.55,fl=.85,x0=.6,sz=2.42,hip=1.42;
   const doors=[{key:'Lf',side:1,z0:2.02,z1:3.0,parts:[]},{key:'Rf',side:-1,z0:2.02,z1:3.0,parts:[]}],rows=[.95,.05,-.85,-1.75],seats=[[x0,hip,sz,.5,{legs:fl}]];
   for(const z of rows)for(const s of [-1,1])seats.push([s*.6,fl+.52,z,.82,{bench:true,heads:[.2,-.2],legs:fl,nohead:true}]);seats.push([0,fl+.52,-2.78,2.0,{bench:true,nohead:true,legs:fl}]);
@@ -463,11 +606,6 @@ function truck(col,kind){const A=B();const L=7.2,W=1.15,dark='#1e1f21',gl='#1f2b
 SPEC.camion=(col)=>truck(col,'box');
 SPEC.estacas=(col)=>truck(col,'stake');
 // pickup (camioneta de platón): sedan cabin up front, open bed with side walls behind it
-SPEC.pickup=(col)=>{const s=sedan(col,{L:5.2,W:1.86,roof:1.86,hood:1.14,deck:1.1,belt:1.07,hip:.86,fl:.5,zr:-.72,zf:1.4,ws:.6,rw:.14,rk:.74,wz:[1.78,-1.7],wr:.38,spokes:6,rim:'steel',bumper:'#2a2a2a'});
-  const W=1.86/2,z0=-5.2/2+.06,z1=-.78,BL=z1-z0,zc=(z0+z1)/2;addGeo(s.A,new THREE.BoxGeometry(W*2-.18,.02,BL),'#26282b',mx(0,1.11,zc));
-  for(const sd of [-1,1])addGeo(s.A,new THREE.BoxGeometry(.07,.42,BL),col,mx(sd*(W-.05),1.3,zc));addGeo(s.A,new THREE.BoxGeometry(W*2-.04,.42,.07),col,mx(0,1.3,z0));
-  for(const sd of [-1,1])addGeo(s.A,new THREE.BoxGeometry(.05,.05,.9),'#9a9da2',mx(sd*(W-.05),1.55,-1.25));return s};
-// motocarro: three-wheeler with a canopy, front cowl and a bench for passengers or cargo
 SPEC.motocarro=(col)=>{const A=B();const dark='#1c1c1e';
   addGeo(A,new THREE.BoxGeometry(1.25,.14,2.25),dark,mx(0,.38,-.15));addGeo(A,new THREE.BoxGeometry(1.2,.35,.9),col,mx(0,.62,-.7));
   addGeo(A,new THREE.BoxGeometry(.8,.95,.25),col,mx(0,.85,.98));addGeo(A,new THREE.BoxGeometry(.78,.45,.03),'#26343e',mx(0,1.55,.98));
@@ -501,22 +639,17 @@ function woodWheel(r,w,spokes){const key='wood|'+r;if(WG.has(key))return WG.get(
   const hub=new THREE.CylinderGeometry(.07,.07,.12,10);hub.rotateZ(Math.PI/2);addGeo(A,hub,'#3a2617');const g=toGeo(A);WG.set(key,g);return g}
 
 /* ---------- assemble ---------- */
-const CACHE=new Map();
+const CACHE=new Map(),COMUN=new Map();
 function design(type,col,alt){const key=type+col+(alt||'');if(CACHE.has(key))return CACHE.get(key);const d=SPEC[type](col,alt||['#e4572e','#1565c0']);
-  d.bodyGeo=toGeo(d.A);if(d.inner){d.innerGeo=toGeo(d.inner);d.glassGeo=toGeo(d.glass);d.glass=[]}d.wgeo=d.wheels.map(w=>w.style==='wood'?woodWheel(w.r,w.w,w.spokes):wheelGeo(w.r,w.w,w.spokes,w.style));
+  d.bodyGeo=toGeo(d.A);const S0=d.comun&&COMUN.get(type);if(S0){d.innerGeo=S0.innerGeo;d.glassGeo=S0.glassGeo;d.glass=[]}else if(d.inner){d.innerGeo=toGeo(d.inner);d.glassGeo=toGeo(d.glass);d.glass=[]}d.wgeo=d.wheels.map(w=>w.style==='wood'?woodWheel(w.r,w.w,w.spokes):wheelGeo(w.r,w.w,w.spokes,w.style));
   if(d.trailer){const t=d.trailer;t.bodyGeo=toGeo(t.A);t.wgeo=t.wheels.map(w=>wheelGeo(w.r,w.w,w.spokes,w.style));t.tailGeo=t.tail.length?mergeG(t.tail):null}
-  // far-away version: everything merged into one mesh
-  const L=B();addGeo(L,d.bodyGeo,'#ffffff',null,(x,y,z)=>null);for(let i=0;i<L.c.length;i++)L.c[i]=d.bodyGeo.attributes.color.array[i];
-  for(const g of d.glass)addGeo(L,g,'#26343e');for(const g of d.head)addGeo(L,g,'#d9d6c8');for(const g of d.tail)addGeo(L,g,'#7a1010');
-  d.wheels.forEach((w,i)=>{const g=d.wgeo[i];const m=mx(w.x,w.r,w.z);const off=L.c.length;addGeo(L,g,'#ffffff',m);const src=g.attributes.color.array;for(let k=0;k<src.length;k++)L.c[off+k]=src[k]});
-  for(const e of d.extra||[])addGeo(L,e.geo,e.mat==='siren'?'#2244aa':'#f4f4f2');
   // far-away version: a few boxes (body, dark cabin, wheels) instead of the full merged model, so hundreds of cars stay cheap
   {const S=B(),Lh=d.len/2,Wd=d.wid,R=d.roof||1.5,bc=col||'#cccccc';const big=R>2.2,moto=!!d.moto;
     if(moto){addGeo(S,new THREE.BoxGeometry(.3,.6,d.len*.8),bc,mx(0,.65,0));addGeo(S,new THREE.BoxGeometry(.1,.6,.6),'#1b1b1b',mx(0,.3,d.len*.35));addGeo(S,new THREE.BoxGeometry(.1,.6,.6),'#1b1b1b',mx(0,.3,-d.len*.35))}
     else{const y0=big?.45:.32,yb=big?R*.5:R*.55;addGeo(S,new THREE.BoxGeometry(Wd*.98,yb-y0,d.len*.98),bc,mx(0,(y0+yb)/2,0));
       if(big)addGeo(S,new THREE.BoxGeometry(Wd*.99,R-yb,d.len*.96),'#2a3640',mx(0,(yb+R)/2,0));else{addGeo(S,new THREE.BoxGeometry(Wd*.86,R-yb,d.len*.5),'#26343e',mx(0,(yb+R)/2,-d.len*.05));addGeo(S,new THREE.BoxGeometry(Wd*.8,.04,d.len*.42),bc,mx(0,R,-d.len*.05))}
       for(const w of d.wheels)addGeo(S,new THREE.BoxGeometry(.22,w.r*1.9,w.r*1.9),'#151515',mx(w.x,w.r,w.z))}
-    d.lodGeo=toGeo(S)}d.head=d.head.length?mergeG(d.head):null;d.tail=d.tail.length?mergeG(d.tail):null;CACHE.set(key,d);return d}
+    d.lodGeo=toGeo(S)}if(S0){d.head=S0.head;d.tail=S0.tail}else{d.head=d.head.length?mergeG(d.head):null;d.tail=d.tail.length?mergeG(d.tail):null}if(d.comun&&!COMUN.has(type))COMUN.set(type,d);d.A=d.p=null;CACHE.set(key,d);return d}
 // a seated person made of a few boxes (used only far away): shirt, trousers, skin and helmet colours vary a little
 const RG=new Map();
 function riderGeo(type,seat,rear){const pol=type==='motopol',tra=type==='mototra';const shirts=['#f4f1ea','#d32f2f','#1565c0','#2e7d32','#f0b429','#111111','#7b1fa2','#1f9aa6'];
@@ -588,4 +721,4 @@ function closeDoor(R,key){const o=R.openD&&R.openD[key];if(!o)return;delete R.op
   for(const [kind,s,arr] of o.saved){const a=R[kind].geometry.attributes.position;a.array.set(arr,s*3);a.needsUpdate=true}
   // con todas cerradas vuelve a la malla compartida (salvo la lata abollada, que es propia)
   if(!Object.keys(R.openD).length){for(const kind in R.own){if(kind==='paint'&&R.dmg!==undefined)continue;R[kind].geometry.dispose();R[kind].geometry=R.own[kind]}R.own=R.dmg!==undefined?{paint:R.own.paint||true}:null}}
-return{openDoor,closeDoor,build,animateRig,setNear,trailerStep,M,sirenMat,design}};
+return{CARROS,openDoor,closeDoor,build,animateRig,setNear,trailerStep,M,sirenMat,design}};
