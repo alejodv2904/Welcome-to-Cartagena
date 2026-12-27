@@ -1009,9 +1009,13 @@ function updateTL(dt){TL.t=(TL.t+dt)%TLC;TL.clock+=dt;if(TL.occ.size>4000)for(co
   for(const q of TL.ped){const t=tlPh(q.gi),k=t>=18&&t<27?'walk':t>=27&&t<33?'flash':'stop';const on=q.kind==='walk'?(k==='walk'||k==='flash'&&blink):k==='stop';q.m.color.copy(on?q.c:dark)}}
 
 /* =========================================================================================
-   9. RADIO DEL CARRO: música generada en vivo (champeta, vallenato, salsa, dembow)
+   9. RADIO DEL CARRO: las emisoras de Cartagena en vivo (la señal por internet de cada una) y, de respaldo, las del juego con
+      música generada en vivo (champeta, vallenato, salsa, dembow)
    ========================================================================================= */
-const ST=[{name:'Radio apagada'},{name:'Champeta Caliente 98.3',bpm:104,style:'champeta'},{name:'Vallenato Stereo 101.5',bpm:118,style:'vallenato'},{name:'Salsa del Corralito 93.7',bpm:96,style:'salsa'},{name:'Dembow Caribe 89.1',bpm:94,style:'dembow'}];
+const STW='https://playerservices.streamtheworld.com/api/livestream-redirect/';
+const ST=[{name:'Radio apagada'},{name:'Olímpica Stereo 90.5',live:STW+'OLP_CARTAGENA.mp3'},{name:'La Reina 95.5',live:STW+'RNA_CARTAGENA.mp3'},
+  {name:'Tropicana Cartagena',live:STW+'TR_CARTAGENA.mp3'},{name:'Radio Tiempo 88.5',live:STW+'RT_CARTAGENA.mp3'},{name:'Los40 Cartagena',live:STW+'LOS40_CARTAGENA.mp3'},
+  {name:'Champeta Caliente 98.3',bpm:104,style:'champeta'},{name:'Vallenato Stereo 101.5',bpm:118,style:'vallenato'},{name:'Salsa del Corralito 93.7',bpm:96,style:'salsa'},{name:'Dembow Caribe 89.1',bpm:94,style:'dembow'}];
 const RAD={i:1,out:null,next:0,step:0,bar:0,noise:null,lastCar:null,shown:0};
 const N=n=>440*Math.pow(2,(n-69)/12);
 function radioInit(){const AC=C.getAC();if(!AC||RAD.out)return!!RAD.out;const g=AC.createGain();g.gain.value=0;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=5200;g.connect(f);f.connect(C.getOut&&C.getOut()||AC.destination);RAD.out=g;
@@ -1043,15 +1047,41 @@ function scheduleStep(st,t,s,bar){const ch=PROG[st.style][bar%4];const root=ch[0
     if(s%2===0){const mel=[2,1,0,1,2,2,1,0];const nn=ch[mel[(s/2)%8]]+12+((bar+s)%5===0?2:0);accordion(t,N(nn),sx*2.1,.06)}}
   if(st.style==='salsa'){if([0,3,6,10,12].includes(s))clave(t);if(s%4===0)bell(t);if(s===7||s===8)conga(t,s===7?330:260,.45);if(s===14)conga(t,200,.4);
     if(s===6||s===12)bass(t,N(root-24+(s===12?7:0)),sx*3,.55);if([0,3,6,8,10,13].includes(s)){const o=s%2?12:0;for(const n of ch)piano(t,N(n+o),.09)}}}
+/* las emisoras en vivo: un solo reproductor que pasa por el mismo volumen y el mismo filtro "dentro del carro" que las del juego.
+   Solo descarga la señal mientras se oye (en un carro, con sonido y sin el menú abierto); si una emisora no responde en 12 s o se cae,
+   dice "sin señal" y pasa a la siguiente (y por 3 minutos se la salta) */
+const LIVE={el:null,url:'',ok:false,t0:0,blocked:false,unlocked:false};
+const SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+function liveInit(){if(LIVE.el)return true;const AC=C.getAC();if(!AC||!radioInit())return false;const el=new Audio();el.crossOrigin='anonymous';el.preload='none';
+  try{AC.createMediaElementSource(el).connect(RAD.out)}catch(e){return false}
+  el.addEventListener('playing',()=>{if(LIVE.url&&!LIVE.ok){LIVE.ok=true;if(ST[RAD.i].live===LIVE.url&&player.car)showStation()}});
+  el.addEventListener('error',()=>{if(LIVE.url)liveFail()});
+  el.addEventListener('ended',()=>{if(LIVE.url){LIVE.url='';LIVE.ok=false}});   // se cortó: radioUpdate la vuelve a sintonizar
+  LIVE.el=el;return true}
+function livePlay(){LIVE.el.play().then(()=>{LIVE.blocked=false},e=>{if(e&&e.name==='NotAllowedError')LIVE.blocked=true})}
+function liveStart(url){if(!liveInit())return;LIVE.url=url;LIVE.ok=false;LIVE.blocked=false;LIVE.t0=performance.now();LIVE.el.src=url;livePlay()}
+function liveStop(){const el=LIVE.el;if(!el||!LIVE.url)return;LIVE.url='';LIVE.ok=false;el.pause();el.removeAttribute('src');el.load()}
+function liveFail(){const st=ST[RAD.i];liveStop();if(!st.live)return;st.down=performance.now();
+  radioEl.textContent='📻 '+st.name+' · sin señal';radioEl.classList.add('on');clearTimeout(radT);radT=setTimeout(()=>radioEl.classList.remove('on'),2600)}
+// el navegador solo deja sonar audio después de que la persona toca o teclea algo: el primer toque desbloquea el reproductor (con un
+// silencio), y si una emisora quedó bloqueada se vuelve a intentar con el siguiente
+for(const ev of ['click','touchend','keydown'])window.addEventListener(ev,()=>{if(!C.getAC())return;
+  if(!LIVE.unlocked&&liveInit()){LIVE.unlocked=true;if(!LIVE.url){LIVE.el.src=SILENT;LIVE.el.play().catch(()=>{})}}
+  if(LIVE.blocked&&LIVE.url){LIVE.t0=performance.now();livePlay()}});
+function radioPause(){const AC=C.getAC();if(RAD.out&&AC)RAD.out.gain.setTargetAtTime(0,AC.currentTime,.05);liveStop()}
 function radioUpdate(dt){const AC=C.getAC();const inCar=!!player.car&&!inside;
-  if(!AC||!radioInit())return;const st=ST[RAD.i];const want=inCar&&!C.isMuted()&&RAD.i>0?.42:0;RAD.out.gain.setTargetAtTime(want,AC.currentTime,.25);
-  if(player.car!==RAD.lastCar){RAD.lastCar=player.car;if(player.car){if(player.car.type==='chiva')RAD.i=1;showStation()}}
-  if(!want){RAD.next=AC.currentTime+.05;return}
+  if(!AC||!radioInit())return;const st=ST[RAD.i];const want=inCar&&!C.isMuted()&&RAD.i>0?(st.live?.34:.42):0;RAD.out.gain.setTargetAtTime(want,AC.currentTime,.25);
+  if(player.car!==RAD.lastCar){RAD.lastCar=player.car;if(player.car){if(player.car.type==='chiva')RAD.i=ST.findIndex(s=>s.style==='champeta');showStation()}}
+  const down=st.live&&st.down&&performance.now()-st.down<180000;if(want&&down&&performance.now()-st.down>1600){stepStation();showStation()}
+  if(want&&st.live&&!down){if(LIVE.url!==st.live)liveStart(st.live);else if(!LIVE.ok&&!LIVE.blocked&&performance.now()-LIVE.t0>12000)liveFail()}else liveStop();
+  if(!want||st.live){RAD.next=AC.currentTime+.05;return}
   const sx=60/st.bpm/4;if(RAD.next<AC.currentTime)RAD.next=AC.currentTime+.05;
   while(RAD.next<AC.currentTime+.25){scheduleStep(st,RAD.next,RAD.step,RAD.bar);RAD.next+=sx*(RAD.step%2?.92:1.08);RAD.step=(RAD.step+1)%16;if(RAD.step===0)RAD.bar++}}
-function radioNext(){if(!player.car)return;RAD.i=(RAD.i+1)%ST.length;RAD.step=0;showStation()}
+// la siguiente emisora (saltándose las que se quedaron sin señal hace menos de 3 minutos)
+function stepStation(){let i=RAD.i;for(let k=0;k<ST.length;k++){i=(i+1)%ST.length;if(!ST[i].down||performance.now()-ST[i].down>180000)break}RAD.i=i;RAD.step=0}
+function radioNext(){if(!player.car)return;stepStation();showStation()}
 const radioEl=document.createElement('div');radioEl.id='radio';document.body.appendChild(radioEl);let radT=0;
-function showStation(){radioEl.textContent='📻 '+ST[RAD.i].name;radioEl.classList.add('on');clearTimeout(radT);radT=setTimeout(()=>radioEl.classList.remove('on'),2600)}
+function showStation(){const st=ST[RAD.i];radioEl.textContent='📻 '+st.name+(st.live?(LIVE.ok&&LIVE.url===st.live?' · en vivo':' · sintonizando…'):'');radioEl.classList.add('on');clearTimeout(radT);radT=setTimeout(()=>radioEl.classList.remove('on'),2600)}
 
 /* =========================================================================================
    10. HUD: barra de energía, botones táctiles, mapa
@@ -1097,7 +1127,7 @@ const API={
   get inside(){return inside},get shopDef(){return CUR.def},get shop(){return CUR.shop},IS,SHOPS,seatZ,buildFacades,typeFor,openMenuAt(m){openMenu(m)},
   setSpec(spec){P.spec=Object.assign({},spec);rebuildPlayer();if(inside)IS.add(player.mesh)},
   init(){makeGroups()},
-  act,jump,punch,radioNext,canSprint,footPost,enterCar,exitCar,tween,get entering(){return !!ENT},get busy(){return FADE.busy},fade,tlAt,tlColor,pedPhase,pedGo,zebraAt,zebraMark,zebraBusy,get tlNodes(){return TL.nodes},get tlDbg(){return TL},
+  act,jump,punch,radioNext,radioPause,canSprint,footPost,enterCar,exitCar,tween,get entering(){return !!ENT},get busy(){return FADE.busy},fade,tlAt,tlColor,pedPhase,pedGo,zebraAt,zebraMark,zebraBusy,get tlNodes(){return TL.nodes},get tlDbg(){return TL},
   updateInside,outPrompt,carPrompt,mini,TYPES,HOURS,isOpen,fmtH,brandOf,charge,funds,HOOK,SPOTS,
   setMenu(k,fn){MENUS[k]=fn},addUI(f){UIS.push(f)},closeMenu,refreshMenu(){if(menuOpen)openMenu(menuOpen,menuOpen.sub&&menuOpen.sub.again?menuOpen.sub.again():menuOpen.sub)},
   update(dt,now){const nv=C.NIGHT.value;C.nightMats[0].emissive.setRGB(nv*.75,nv*.75,nv*.75);C.nightMats[1].emissive.setRGB(nv*.55,nv*.38,nv*.2);updateMarkers(dt,now);updatePlates(dt);updateGroups(dt);updateTL(dt);updateDoors(dt);updateVictims(dt);radioUpdate(dt);hud()},
