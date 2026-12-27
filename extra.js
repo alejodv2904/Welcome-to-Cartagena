@@ -805,38 +805,93 @@ function hitAt(x,z){let hit=false;for(const p of C.ALLP){if(!p.vis||p.down>0)con
   for(const g of GROUPS)for(const p of g.people)if(!p.down&&dist2(p.x,p.z,x,z)<.95){p.down=5;hit=true}
   if(hit){C.crash(.16);if(C.policeNear(player.x,player.z,60))C.crime(1,'¡La policía te vio pegándole a alguien!');else C.toast('¡Pum!',600)}}
 
-/* entrar / salir del carro: caminar a la puerta, abrirla, (sacar al conductor), sentarse y cerrar */
-const DOORS=[],doorMats={};const GLASSM=new THREE.MeshPhongMaterial({color:0x0d151a,shininess:120,specular:0xbbbbbb,transparent:true,opacity:.6,depthWrite:false});
-const hasDoors=v=>!v.rig.moto&&!v.rig.open&&!v.bus&&v.type!=='coche';
-function doorFor(v,side,rear){const key=(side>0?'L':'R')+(rear?'r':'f');v.rig.doors=v.rig.doors||{};if(v.rig.doors[key])return v.rig.doors[key];
-  const s=v.rig.seat,w=v.rig.wid/2;const g=new THREE.Group();g.position.set(side*(w+.012),0,seatZ(v,rear)+.55);
-  const pm=doorMats[v.col]||(doorMats[v.col]=new THREE.MeshPhongMaterial({color:v.col||'#cccccc',shininess:60,specular:0x444444}));
-  const panel=new THREE.Mesh(new THREE.BoxGeometry(.05,.6,1.02),pm);panel.position.set(0,.66,-.51);panel.castShadow=true;g.add(panel);
-  const trim=new THREE.Mesh(new THREE.BoxGeometry(.04,.05,1.0),lm('#1d1d1d'));trim.position.set(0,.97,-.5);g.add(trim);
-  const glass=new THREE.Mesh(new THREE.BoxGeometry(.03,.36,.86),GLASSM);glass.position.set(0,1.17,-.47);g.add(glass);
-  const handle=new THREE.Mesh(new THREE.BoxGeometry(.04,.04,.18),lm('#c9ccd1'));handle.position.set(side*.03,.86,-.82);g.add(handle);
-  g.visible=false;v.rig.body.add(g);const d={g,side,cur:0,tgt:0,v};v.rig.doors[key]=d;DOORS.push(d);return d}
-function updateDoors(dt){for(const d of DOORS){if(d.tgt===0&&d.cur===0){if(d.g.visible)d.g.visible=false;continue}d.g.visible=true;const was=d.cur;d.cur=clamp(d.cur+clamp(d.tgt-d.cur,-dt*3.4,dt*3.4),0,1);
-    d.g.rotation.y=-d.side*Math.sin(d.cur*Math.PI/2)*1.1;if(was>0&&d.cur===0&&C.tone)C.tone(95,.09,'triangle',.06)}}
-function closeDoorLater(d,ms){setTimeout(()=>{d.tgt=0},ms)}
+/* entrar / salir de un vehículo: la persona rodea el carro hasta la puerta, coge la manija, la abre, mete primero una pierna agachando
+   la cabeza, se sienta, mete la otra y cierra la puerta; en moto o cicla pasa la pierna por encima del asiento. Los pies y las manos
+   siguen puntos del vehículo (PPL.reach), así no patinan ni atraviesan la lata. Las puertas son las de la carrocería (vehiculos.js) */
+const DOORS=[];
+const hasDoors=v=>!!v.rig.doorDefs;
+function doorKey(v,side,rear){if(!hasDoors(v))return null;const k=side>0?'L':'R',D=v.rig.doorDefs;const d=D.find(d=>d.key===k+(rear?'r':'f'))||D.find(d=>d.key===k+'f');return d?d.key:null}
+function doorFor(v,side,rear){const key=doorKey(v,side,rear);if(!key)return null;v.rig.doors=v.rig.doors||{};if(v.rig.doors[key])return v.rig.doors[key];
+  const d={key,side,cur:0,tgt:0,v,o:null,def:v.rig.doorDefs.find(q=>q.key===key)};v.rig.doors[key]=d;return d}
+function openDoorTo(d,t){if(!d)return;d.tgt=t;if(t>0&&!d.o){d.o=C.VK.openDoor(d.v.rig,d.key);if(!DOORS.includes(d))DOORS.push(d)}}
+function updateDoors(dt){for(let i=DOORS.length-1;i>=0;i--){const d=DOORS[i];d.cur=clamp(d.cur+clamp(d.tgt-d.cur,-dt*3,dt*2.4),0,1);const k=d.cur*d.cur*(3-2*d.cur);d.o.g.rotation.y=-d.side*k*1.12;
+    if(d.tgt===0&&d.cur===0){C.VK.closeDoor(d.v.rig,d.key);d.o=null;DOORS.splice(i,1);if(C.tone&&dist2(d.v.x,d.v.z,player.x,player.z)<25)C.tone(95,.09,'triangle',.06)}}}
 // local (car space) → world
 function wpt(v,lx,lz){const c=Math.cos(v.yaw),s=Math.sin(v.yaw);return{x:v.x+lx*c+lz*s,z:v.z-lx*s+lz*c}}
 // z of the front or rear seat: cars give their own rear seat (rz) that fits under the roof
 function seatZ(v,rear){const s=v.rig.seat;return rear?(s.rz!==undefined?s.rz:s.z-(v.rig.moto?.42:.95)):s.z}
-function seatLocal(v,ch,rear){const s=v.rig.seat;const hipY=ch.model==='f'?.93:1.0;return V3(rear?-s.x:s.x,s.y-hipY+(v.rig.moto?.06:.12)+(rear&&v.rig.moto?.04:0),seatZ(v,rear))}
-function seatWorld(v,ch,rear){v.rig.root.updateMatrixWorld(true);return v.rig.body.localToWorld(seatLocal(v,ch,rear))}
+const hipOf=ch=>ch.model==='f'?.93:1.0;
+function seatLocal(v,ch,rear){const s=v.rig.seat,m=v.rig.moto;return V3(rear?-(s.rx!==undefined?s.rx:s.x):s.x,s.y-hipOf(ch)+(m?.06:.12)+(rear?(m?.04:s.ry||0):0),seatZ(v,rear))}
+// datos del puesto para la pose de sentado (gente.js)
+function seatInfo(v,ch,rear){const p=seatLocal(v,ch,rear);return{rig:v.rig,rear:!!rear,x:p.x,z:p.z,hip:p.y+hipOf(ch),aisle:!!v.rig.seat.aisle}}
 const SITB=[['LeftUpLeg',.12,-.12,1],['RightUpLeg',-.12,-.12,1],['LeftLeg',.02,-1,.25],['RightLeg',-.02,-1,.25],['LeftArm',.22,-.55,.8],['RightArm',-.22,-.55,.8],['LeftForeArm',-.25,.15,1],['RightForeArm',.25,.15,1]];
 function sitBlend(ch,k){if(k<=.01)return;for(const b of SITB)aim(ch,b[0],b[1],b[2],b[3],Math.min(1,k))}
-function doorSpot(v,side,rear){const s=v.rig.seat,w=v.rig.wid/2;return{lx:side*(w+(v.rig.moto?.5:v.bus?.9:.62)),lz:seatZ(v,rear)+(v.rig.moto?.1:-.05)}}
+// donde se para la persona para abrir: un poco detrás de la manija, para que la puerta no la golpee al girar
+function doorSpot(v,side,rear){const w=v.rig.wid/2,k=doorKey(v,side,rear);if(k){const d=v.rig.doorDefs.find(d=>d.key===k);return{lx:side*(w+.42),lz:d.z0-.12}}
+  return{lx:side*(w+(v.rig.moto?.22:.45)),lz:seatZ(v,rear)-(v.rig.moto?.02:.1)}}
+function toLocal(v,x,z){const dx=x-v.x,dz=z-v.z,c=Math.cos(v.yaw),s=Math.sin(v.yaw);return{x:dx*c-dz*s,z:dx*s+dz*c}}
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 let ENT=null;
-function enterCar(v,done,opts){opts=opts||{};const side=opts.rear?-1:1;const sp=doorSpot(v,side,opts.rear);ENT={kind:'in',v,done,opts,side,lx:sp.lx,lz:sp.lz,phase:'walk',t:0,victim:opts.victim||null}}
-function exitCar(v,opts,done){opts=opts||{};let side=opts.rear?-1:1;let sp=doorSpot(v,side,opts.rear),tp=wpt(v,sp.lx,sp.lz);
-  if(!C.onLand(tp.x,tp.z)||C.solidAt(tp.x,tp.z)){const s2=doorSpot(v,-side,opts.rear),t2=wpt(v,s2.lx,s2.lz);if(C.onLand(t2.x,t2.z)&&!C.solidAt(t2.x,t2.z)){side=-side;sp=s2;tp=t2}}
-  const sw=seatWorld(v,player.ch,opts.rear);const quick=!!opts.quick||!hasDoors(v);if(hasDoors(v)&&!opts.quick)doorFor(v,side,opts.rear).tgt=1;
-  ENT={kind:'out',v,done,opts,side,phase:'out',t:0,from:{x:sw.x,y:sw.y,z:sw.z},to:tp,quick,yaw:v.yaw};player.x=sw.x;player.z=sw.z}
+// camino a pie hasta la puerta rodeando el vehículo (en coordenadas del carro), por la trompa o por la cola según quede más cerca
+function walkPath(v,a,b){const w=v.rig.wid/2+.42,l=v.rig.len/2+.45,hit=(p,q)=>{for(let i=1;i<12;i++){const t=i/12,x=lerp(p.x,q.x,t),z=lerp(p.z,q.z,t);if(Math.abs(x)<w-.12&&Math.abs(z)<l-.12)return true}return false};
+  if(v.rig.moto||!hit(a,b))return[b];const sb=Math.sign(b.x)||1,sa=Math.sign(a.x)||1;let best=null,bd=1e9;
+  for(const e of [1,-1])for(const P of [[{x:sb*w,z:e*l},b],[{x:sa*w,z:e*l},{x:sb*w,z:e*l},b]]){let p=a,d=0,ok=true;for(const q of P){if(hit(p,q))ok=false;d+=Math.hypot(q.x-p.x,q.z-p.z);p=q}if(ok&&d<bd){bd=d;best=P}}
+  return best||[b]}
+function enterCar(v,done,opts){opts=opts||{};const side=opts.rear?-1:1;const sp=doorSpot(v,side,opts.rear);ENT={kind:'in',v,done,opts,side,lx:sp.lx,lz:sp.lz,phase:'walk',t:0,victim:opts.victim||null,path:walkPath(v,toLocal(v,player.x,player.z),{x:sp.lx,z:sp.lz})}}
+function exitCar(v,opts,done){opts=opts||{};const free=(s)=>{const sp=doorSpot(v,s,opts.rear),tp=wpt(v,sp.lx,sp.lz);return C.onLand(tp.x,tp.z)&&!C.solidAt(tp.x,tp.z)};
+  let side=opts.rear?-1:1;const canSwap=!v.rig.seat.aisle||!opts.rear;if(!free(side)&&free(-side)&&canSwap)side=-side;const sp=doorSpot(v,side,opts.rear),quick=!!opts.quick;
+  const d=doorFor(v,side,opts.rear);ENT={kind:'out',v,done,opts,side,phase:'open',t:0,lx:sp.lx,lz:sp.lz,quick,door:d};openDoorTo(d,1);mountOn(ENT,player.ch);boardPose(ENT,player.ch,0,0,1)}
+/* ---- la persona cuelga de la carrocería mientras sube o baja: se mueve, se inclina y frena con ella */
+function mountOn(e,ch){const v=e.v,B=v.rig.body;ch.sitV=null;if(ch.mesh.parent)ch.mesh.parent.remove(ch.mesh);B.add(ch.mesh);ch.mesh.visible=true;v.rig.root.updateMatrixWorld(true);
+  const g=wpt(v,e.lx,e.lz),q=B.worldToLocal(V3(g.x,C.standY(g.x,g.z),g.z));e.gy=q.y;e.seat=seatLocal(v,ch,e.opts.rear);e.info=seatInfo(v,ch,e.opts.rear);
+  e.dur=(v.rig.moto?.95:e.info.aisle&&e.opts.rear?2.1:e.v.rig.ctl&&e.v.rig.ctl.fl>.7?1.35:1.1)*(e.quick?.55:1);if(e.kind==='out')e.yaw0=e.side*(v.rig.moto?.25:.5);}
+const hump=(k,a,b)=>k<=a||k>=b?0:Math.pow(Math.sin((k-a)/(b-a)*Math.PI),.8),ss=(a,b,k)=>{k=clamp((k-a)/(b-a),0,1);return k*k*(3-2*k)};
+// curva suave (Catmull-Rom) por puntos [k,x,y,z]
+function along(K,k){let i=0;while(i<K.length-2&&k>K[i+1][0])i++;const a=K[i],b=K[i+1],p=K[i-1]||a,n=K[i+2]||b,h=b[0]-a[0],t=clamp((k-a[0])/h,0,1),t2=t*t,t3=t2*t;
+  return[1,2,3].map(j=>{const m0=p===a?0:(b[j]-p[j])/(b[0]-p[0])*h,m1=n===b?0:(n[j]-a[j])/(n[0]-a[0])*h;return(2*t3-3*t2+1)*a[j]+(t3-2*t2+t)*m0+(-2*t3+3*t2)*b[j]+(t3-t2)*m1})}
+const _w=V3(0,0,0);
+/* pose de subir en el punto k (0: parado junto a la puerta · 1: sentado). Bajar es la misma al revés */
+function boardPose(e,ch,k,dt,hand){const v=e.v,R=v.rig,B=R.body,c=R.ctl||{},s=e.side,w=R.wid/2,H=hipOf(ch),S=e.seat,P=C.PPL,hy=S.y+H,g=e.gy,m=ch.mesh,yaw0=e.yaw0;
+  const inL=s>0?'RL':'LL',outL=s>0?'LL':'RL',inA=s>0?'RA':'LA',outA=s>0?'LA':'RA',inF=s>0?'RightFoot':'LeftFoot',outF=s>0?'LeftFoot':'RightFoot';
+  const W=(x,y,z)=>B.localToWorld(_w.set(x,y,z));P.animate(ch,0,dt,'');
+  const cs=Math.cos(yaw0),sn=Math.sin(yaw0),foot=(q)=>[e.lx+q*.1*cs,g+.1,e.lz-q*.1*sn];// pies al arrancar, debajo de la cadera
+  const fin=q=>{const r=e.opts.rear;if(r){if(c.rfeet)return c.rfeet[q>0?0:1];return[S.x+q*.12,(c.fl||0)+.1,S.z+(e.info.aisle?.42:.5)]}return c.feet?c.feet[q>0?0:1]:[S.x+q*.15,S.y+.3,S.z+.4]};
+  const inQ=-s,outQ=s,f0i=foot(inQ),f0o=foot(outQ),f1i=fin(inQ),f1o=fin(outQ);const aimC=(b,x,y,z,q)=>{const a=m.rotation.y,co=Math.cos(a),si=Math.sin(a);P.aim(ch,b,x*co-z*si,y,x*si+z*co,q)};
+  const put=(p,yaw)=>{m.position.set(p[0],p[1]-H,p[2]);m.rotation.set(0,yaw,0);m.updateMatrixWorld(true)};
+  if(R.moto){// por encima del asiento: la pierna del lado de la moto pasa por atrás
+    const top=c.top||1,zb=S.z-(e.opts.rear?.3:.42);
+    put(along([[0,e.lx,g+H,e.lz],[.3,s*.3,Math.max(hy+.03,g+H-.02),S.z-.02],[.68,s*.05,hy+.1,S.z],[1,S.x,hy,S.z]],k),yaw0*(1-ss(0,.35,k)));
+    P.straighten(ch,ss(0,.2,k));const L=hump(k,.05,.95);aimC('Spine',s*.22*L,1,lerp(.02,c.lean||.1,ss(.1,.8,k))+.3*L,1);
+    let p=along([[0,...f0i],[.18,s*.2,g+.3,S.z-.3],[.4,s*.1,top+.12,zb],[.55,-s*.12,top+.1,zb+.05],[.78,-s*.3,.62,S.z-.12],[1,...f1i]],k);P.reach(ch,inL,W(p[0],p[1],p[2]),-s*.7,.5,.8);aimC(inF,-s*.2,-.3,1,1);
+    const st=[s*.3,g+.1,S.z+.06],fd=!e.opts.rear&&s>0?1:0,q=ss(0,.16,k),r=fd?0:ss(.74,1,k);p=[lerp(lerp(f0o[0],st[0],q),f1o[0],r),lerp(lerp(f0o[1],st[1],q)+.05*Math.sin(q*Math.PI),f1o[1],r),lerp(lerp(f0o[2],st[2],q),f1o[2],r)];P.reach(ch,outL,W(p[0],p[1],p[2]),s*.4,.3,1);aimC(outF,s*.15,-.1,1,1);
+    if(c.bar&&!e.opts.rear)for(const [a,q,t0] of [[outA,s,.02],[inA,-s,.1]]){const u=ss(t0,t0+.2,k);P.reach(ch,a,W(q*c.bar[0],c.bar[1]+.02,c.bar[2]-.075),q*.9,-.8,-.3,u)}
+    else if(e.opts.rear)for(const [a,q] of [[outA,s],[inA,-s]])P.reach(ch,a,W(q*.2,hy+.42,S.z+.36),q*.9,-.8,-.2,hump(k,.02,1.2)*.95);
+    if(k>.8)P.seated(ch,e.info,ss(.8,1,k));return}
+  if(e.info.aisle&&e.opts.rear){// buseta: sube el escalón, camina por el pasillo y se sienta
+    const fl=c.fl,D=e.door?e.door.def:null,dz=D?D.z0+.3:e.lz,wy=g+H;const pts=[[0,e.lx,wy,e.lz],[.14,s*(w+.25),wy,dz],[.3,s*(w-.28),fl+H-.12,dz],[.42,0,fl+H,dz-.15],[.7,0,fl+H,S.z+.36],[.82,S.x*.5,fl+H-.03,S.z+.3],[1,S.x,hy,S.z]];
+    const p=along(pts,k),q=along(pts,Math.min(1,k+.02)),yw=Math.atan2(q[0]-p[0],q[2]-p[2]);const back=e.kind==='out'?Math.PI:0;let yaw=k<.02?yaw0:k<.72?yw+back:0;if(e.byaw===undefined)e.byaw=yaw0;e.byaw=angLerp(e.byaw,yaw,Math.min(1,dt*9));
+    put(p,e.byaw);if(k<.76){P.animate(ch,1.5,dt,'')}const u=ss(.76,1,k);if(u>0){P.straighten(ch,u);P.seated(ch,e.info,u)}return}
+  // carro: cadera hacia el hueco, se sienta de lado y gira hacia adelante
+  const D=e.door?e.door.def:null,sill=c.sill||.45,hi=(c.fl||0)>.7,cx=D?s*(w-.02):s*w*.8,zo=D?clamp(S.z+.12,D.z0+.2,D.z1-.3):S.z;
+  put(along([[0,e.lx,g+H,e.lz],[.3,s*(w+(hi?.24:.2)),hi?g+H+.12:g+H-.09,zo-.06],[.62,lerp(s*w,S.x,.62),hy+(hi?.16:.1),S.z+.05],[1,S.x,hy,S.z]],k),yaw0*(1-ss(.02,.42,k))+s*.22*hump(k,.2,.9));
+  P.straighten(ch,ss(0,.2,k));const duck=hump(k,.1,.92);aimC('Spine',-s*.4*duck,1,lerp(.02,c.lean||0,ss(.6,1,k))+(hi?.38:.55)*duck,1);aimC('Neck',-s*.3*duck,1,.75*duck,1);
+  const sy=sill+.2;let p=along(hi?[[0,...f0i],[.2,s*(w+.02),g+.62,zo+.16],[.34,s*(w-.02),g+.62,zo+.16],[.55,s*(w-.2),sy,S.z+.45],[.78,...f1i],[1,...f1i]]:[[0,...f0i],[.12,lerp(f0i[0],s*(w+.2),.5),g+.16,zo+.02],[.32,s*(w-.02),sy,zo+.24],[.55,lerp(s*w,f1i[0],.65),sy-.03,S.z+.5],[.78,...f1i],[1,...f1i]],k);
+  P.reach(ch,inL,W(p[0],p[1],p[2]),-s*.1,.6,1);aimC(inF,0,-.12,1,ss(0,.1,k));
+  const st=[s*(w+.26),g+.1,zo+.1],u=ss(.02,.2,k),t1=hi?.42:.5;p=k<t1?[lerp(f0o[0],st[0],u),lerp(f0o[1],st[1],u)+.07*Math.sin(u*Math.PI),lerp(f0o[2],st[2],u)]:along([[t1,...st],[lerp(t1,1,.45),s*(w+.02),sy+.02,Math.min(S.z+.42,D?D.z1-.16:9)],[lerp(t1,1,.75),lerp(s*w,f1o[0],.7),sy-.04,S.z+.55],[1,...f1o]],k);
+  P.reach(ch,outL,W(p[0],p[1],p[2]),s*.25,.6,1);aimC(outF,s*.1,-.12,1,ss(0,.1,k));
+  // la mano de adentro busca el timón; la de afuera se apoya en la puerta
+  const wh=c.wheel;if(wh&&!e.opts.rear)P.reach(ch,inA,W(wh.x-s*wh.r*.9,wh.y+.03,wh.z-.05),-s*.5,-.8,-.3,ss(.22,.5,k));else P.reach(ch,inA,W(S.x-s*.16,hy+.08,S.z+.28),-s*.7,-.6,-.4,ss(.3,.7,k));
+  if(hand&&e.door&&e.door.o){const o=e.door.o;o.g.updateMatrixWorld(true);P.reach(ch,outA,o.g.localToWorld(_w.set(-s*.03,o.D.out[1]+.17,(o.D.z0-o.D.z1)*.72)),s*.8,-.6,-.2,hump(k,.04,1.02)*.95*hand)}
+  if(k>.74)P.seated(ch,e.info,ss(.74,1,k)*.999)}
+// la mano de afuera sobre la puerta (por dentro o por fuera)
+function handOnDoor(e,ch,out,blend,arm){const d=e.door;if(!d||!d.o||blend<=0)return;d.o.g.updateMatrixWorld(true);const h=out?d.o.hout:d.o.hin;const s=e.side;const p=d.o.g.localToWorld(_w.copy(h));C.PPL.reach(ch,arm||(s>0?'LA':'RA'),p,s*.7,-.8,-.2,blend)}
+function syncEnt(e,ch){const p=ch.mesh.getWorldPosition(V3(0,0,0));player.x=p.x;player.z=p.z;player.yaw=e.v.yaw+ch.mesh.rotation.y}
+function dropEnt(e,ch){syncEnt(e,ch);if(ch.mesh.parent)ch.mesh.parent.remove(ch.mesh);C.scene.add(ch.mesh);ch.mesh.position.set(player.x,C.standY(player.x,player.z),player.z);ch.mesh.rotation.set(0,player.yaw,0)}
+// se corta a medias (arresto, desmayo, cargar partida): la persona vuelve a la calle y la puerta se cierra
+function cancelEnt(){const e=ENT;if(!e||!e.v)return;ENT=null;if(e.door)e.door.tgt=0;if(player.ch.mesh.parent===e.v.rig.body)dropEnt(e,player.ch)}
 // a pulled-out driver: stumbles out, falls, gets up and runs away shouting
 const VICT=[];
-function startVictim(e){const ch=e.victim,v=e.v;const p=ch.mesh.getWorldPosition(V3(0,0,0));if(ch.mesh.parent)ch.mesh.parent.remove(ch.mesh);C.scene.add(ch.mesh);ch.mesh.visible=true;ch.mesh.position.copy(p);ch.mesh.rotation.set(0,v.yaw,0);
+function startVictim(e){const ch=e.victim,v=e.v;ch.sitV=null;const p=ch.mesh.getWorldPosition(V3(0,0,0));if(ch.mesh.parent)ch.mesh.parent.remove(ch.mesh);C.scene.add(ch.mesh);ch.mesh.visible=true;ch.mesh.position.copy(p);ch.mesh.rotation.set(0,v.yaw,0);
   const out=wpt(v,e.lx+e.side*1.1,e.lz-.4);VICT.push({ch,t:0,from:p.clone(),to:out,yaw:Math.atan2(out.x-p.x,out.z-p.z),done:e.opts.onVictimDone,x:out.x,z:out.z});
   C.toast(pick(['—¡Oye! ¡Mi carro!','—¡Ladrón! ¡Auxilio!','—¡Ey, ey! ¿Qué te pasa?']),1500);C.crash&&C.crash(.1)}
 function updateVictims(dt){for(let i=VICT.length-1;i>=0;i--){const q=VICT[i],ch=q.ch;q.t+=dt;const t=q.t;
@@ -857,27 +912,32 @@ function tween(dt){if(!ENT)return false;const e=ENT,v=e.v,ch=player.ch;e.t+=dt;
     if(e.ph==='in'){player.yaw=inYaw;player.x-=s.nx*1.1*dt;player.z-=s.nz*1.1*dt;C.animate(ch,1.1,dt,'')}
     player.mesh.position.set(player.x,C.standY(player.x,player.z),player.z);player.mesh.rotation.y=player.yaw;return true}
   if(e.kind==='step'){const sp=e.t<.55?1.8:0;player.x+=Math.sin(player.yaw)*sp*dt;player.z+=Math.cos(player.yaw)*sp*dt;C.animate(ch,sp,dt,'');player.mesh.position.set(player.x,C.standY(player.x,player.z),player.z);player.mesh.rotation.y=player.yaw;if(e.t>.6)ENT=null;return true}
-  if(e.kind==='out'){const delay=e.quick?0:.28,dur=e.quick?.3:.55;let k=clamp((e.t-delay)/dur,0,1);const s=k*k*(3-2*k);
-    const sw=seatWorld(v,ch,e.opts.rear);const fx=e.t<delay?sw.x:lerp(e.from.x,e.to.x,s),fz=e.t<delay?sw.z:lerp(e.from.z,e.to.z,s),fy=lerp(e.t<delay?sw.y:e.from.y,C.ground(e.to.x,e.to.z),s);
-    if(e.t<delay){e.from={x:sw.x,y:sw.y,z:sw.z}}
-    player.x=fx;player.z=fz;player.yaw=e.yaw+(k>.5?-e.side*Math.PI/2*(k-.5)*2*.6:0);C.animate(ch,k>.2&&k<1?1.4:0,dt,'');sitBlend(ch,1-s);
-    player.mesh.position.set(fx,fy,fz);player.mesh.rotation.set(0,player.yaw,0);
-    if(k>=1){ENT=null;if(hasDoors(v)&&!e.quick)closeDoorLater(doorFor(v,e.side,e.opts.rear),180);e.done&&e.done()}return true}
-  // getting in
-  if(e.phase==='walk'){const tp=wpt(v,e.lx,e.lz);const dx=tp.x-player.x,dz=tp.z-player.z,d=Math.hypot(dx,dz);
-    if(d>.18&&e.t<2.2){const sp=Math.min(4.2,d/Math.max(dt,1e-3));player.x+=dx/d*sp*dt;player.z+=dz/d*sp*dt;player.yaw=angLerp(player.yaw,Math.atan2(dx,dz),Math.min(1,dt*14));C.animate(ch,Math.min(4.2,d*3+1),dt,'')}
-    else{e.phase='open';e.t=0;if(hasDoors(v))doorFor(v,e.side,e.opts.rear).tgt=1;C.tone&&C.tone(260,.04,'square',.025)}}
-  if(e.phase==='open'||e.phase==='pull'){player.yaw=angLerp(player.yaw,v.yaw-e.side*Math.PI/2,Math.min(1,dt*12));C.animate(ch,0,dt,'');const tp=wpt(v,e.lx,e.lz);player.x=lerp(player.x,tp.x,Math.min(1,dt*8));player.z=lerp(player.z,tp.z,Math.min(1,dt*8));
-    if(e.phase==='open'){const k=Math.min(1,e.t/.3);aim(ch,'RightArm',-.45,-.05,.9,k);aim(ch,'RightForeArm',-.2,.15,1,k);
-      if(e.t>(hasDoors(v)?.34:.12)){if(e.victim){e.phase='pull';e.t=0;startVictim(e)}else{e.phase='in';e.t=0;e.from={x:player.x,y:C.standY(player.x,player.z),z:player.z}}}}
-    else{const k=Math.sin(Math.min(1,e.t/.6)*Math.PI);aim(ch,'LeftArm',.15,-.1,1,.9);aim(ch,'RightArm',-.15,-.1,1,.9);aim(ch,'LeftForeArm',-.1,-.3,1,k);aim(ch,'RightForeArm',.1,-.3,1,k);aim(ch,'Spine',0,1,-.35*k,.6);
-      if(e.t>.7){e.phase='in';e.t=0;e.from={x:player.x,y:C.standY(player.x,player.z),z:player.z}}}}
-  if(e.phase==='in'){const dur=v.rig.moto?.75:v.bus?.95:.55;const k=Math.min(1,e.t/dur),s=k*k*(3-2*k);const sw=seatWorld(v,ch,e.opts.rear);
-    player.x=lerp(e.from.x,sw.x,s);player.z=lerp(e.from.z,sw.z,s);const y=lerp(e.from.y,sw.y,s)+(v.rig.moto?Math.sin(k*Math.PI)*.38:v.bus?Math.min(1,k*2.5)*.42*(1-s):0);
-    if(v.rig.moto){aim(ch,'Spine',0,1,-.25*Math.sin(k*Math.PI),.7);aim(ch,'RightArm',-.3,-.2,.9,Math.sin(k*Math.PI)*.8)}
-    player.yaw=angLerp(player.yaw,v.yaw,Math.min(1,dt*(k>.35?14:4)));C.animate(ch,0,dt,'');sitBlend(ch,s);player.mesh.position.set(player.x,y,player.z);player.mesh.rotation.set(0,player.yaw,0);
-    if(k>=1){ENT=null;if(hasDoors(v))closeDoorLater(doorFor(v,e.side,e.opts.rear),120);e.done()}return true}
-  player.mesh.position.set(player.x,C.standY(player.x,player.z),player.z);player.mesh.rotation.y=player.yaw;return true}
+  if(e.kind==='out'){
+    if(e.phase==='open'){const T=e.quick||!e.door?0:.42;boardPose(e,ch,1,dt,0);handOnDoor(e,ch,false,ss(0,.12,e.t)*(1-ss(.36,.5,e.t)));if(e.t>=T){e.phase='move';e.t=0}}
+    else if(e.phase==='move'){const u=Math.min(1,e.t/e.dur),k=1-(.35*u+.65*u*u*(3-2*u));boardPose(e,ch,k,dt,1);if(u>=1){if(e.quick||!e.door){if(e.door)e.door.tgt=0;ENT=null;dropEnt(e,ch);e.done&&e.done();return true}dropEnt(e,ch);e.phase='shut';e.t=0}}
+    else{// de pie: empuja la puerta y la cierra
+      const d=e.door;if(e.t>.1)d.tgt=0;player.yaw=angLerp(player.yaw,v.yaw-e.side*.35,Math.min(1,dt*7));C.animate(ch,0,dt,'');player.mesh.position.set(player.x,C.standY(player.x,player.z),player.z);player.mesh.rotation.set(0,player.yaw,0);
+      if(d.o)handOnDoor(e,ch,true,ss(0,.12,e.t)*(1-ss(.3,.5,e.t)),e.side>0?'RA':'LA');if(e.t>.5){ENT=null;e.done&&e.done()}return true}
+    syncEnt(e,ch);return true}
+  // subir: caminar hasta la puerta
+  if(e.phase==='walk'){const L=toLocal(v,player.x,player.z),q=e.path[0],tp=wpt(v,q.x,q.z),dx=tp.x-player.x,dz=tp.z-player.z,d=Math.hypot(dx,dz),last=e.path.length===1;
+    if(d<(last?.07:.3)&&!last){e.path.shift();return tween(0)}
+    if(d>.07&&e.t<6){const want=last?Math.min(4.6,d*4.2+.5):4.6;e.sp=lerp(e.sp===undefined?Math.min(player.spd||0,4.6):e.sp,want,Math.min(1,dt*9));const mv=Math.min(d,e.sp*dt);player.x+=dx/d*mv;player.z+=dz/d*mv;
+      const near=last?1-ss(.15,.8,d):0,ty=v.yaw-e.side*(v.rig.moto?.25:Math.PI/2);player.yaw=angLerp(player.yaw,angLerp(Math.atan2(dx,dz),ty,near),Math.min(1,dt*10));C.animate(ch,e.sp,dt,'')}
+    else{e.phase='open';e.t=0;e.pulled=false;e.door=doorFor(v,e.side,e.opts.rear);if(!e.door&&!e.victim)e.t=9}}
+  if(e.phase==='open'||e.phase==='pull'){const tp=wpt(v,e.lx,e.lz);player.x=lerp(player.x,tp.x,Math.min(1,dt*10));player.z=lerp(player.z,tp.z,Math.min(1,dt*10));
+    player.yaw=angLerp(player.yaw,v.yaw-e.side*(v.rig.moto?.25:e.phase==='open'?.95:1.35),Math.min(1,dt*9));C.animate(ch,0,dt,'');player.mesh.position.set(player.x,C.standY(player.x,player.z),player.z);player.mesh.rotation.set(0,player.yaw,0);player.mesh.updateMatrixWorld(true);
+    if(e.phase==='open'){// coge la manija y hala
+      const arm=e.side>0?'RA':'LA';if(e.door){if(e.t>.2&&!e.pulled){e.pulled=true;openDoorTo(e.door,1);C.tone&&C.tone(260,.04,'square',.025)}
+        const D=e.door.def,k=ss(0,.18,e.t)*(1-ss(.42,.62,e.t));if(e.door.o)handOnDoor(e,ch,true,k,arm);else C.PPL.reach(ch,arm,v.rig.body.localToWorld(_w.set(e.side*(D.hx+.02),D.out[1],D.z0+.12)),e.side*.7,-.8,-.2,k);aim(ch,'Spine',0,1,.12*k,1)}
+      if(e.t>(e.door?.5:.05)){if(e.victim){e.phase='pull';e.t=0;startVictim(e)}else e.phase='go'}}
+    else{const k=Math.sin(Math.min(1,e.t/.6)*Math.PI);aim(ch,'LeftArm',.15,-.1,1,.9);aim(ch,'RightArm',-.15,-.1,1,.9);aim(ch,'LeftForeArm',-.1,-.3,1,k);aim(ch,'RightForeArm',.1,-.3,1,k);aim(ch,'Spine',0,1,-.35*k,.6);if(e.t>.7)e.phase='go'}
+    if(e.phase==='go'){e.phase='in';e.t=0;const y=wrap(player.yaw-v.yaw),L=toLocal(v,player.x,player.z);e.lx=L.x;e.lz=L.z;mountOn(e,ch);e.yaw0=y;boardPose(e,ch,0,0,1);syncEnt(e,ch)}return true}
+  if(e.phase==='in'){const u=Math.min(1,e.t/e.dur),k=.35*u+.65*u*u*(3-2*u);boardPose(e,ch,k,dt,1);syncEnt(e,ch);if(u>=1){e.phase='shut';e.t=0}return true}
+  if(e.phase==='shut'){// ya sentado: hala la puerta y pone las manos en el timón
+    boardPose(e,ch,1,dt,0);const d=e.door,walkIn=e.info.aisle&&e.opts.rear;if(d&&!walkIn)handOnDoor(e,ch,false,ss(0,.16,e.t)*(1-ss(.34,.52,e.t)));if(d&&e.t>(walkIn?0:.14))d.tgt=0;syncEnt(e,ch);
+    if(!d||walkIn||e.t>.55){if(d)d.tgt=0;ENT=null;e.done()}return true}
+  player.mesh.position.set(player.x,C.standY(player.x,player.z),player.z);player.mesh.rotation.set(0,player.yaw,0);return true}
 /* fundido a negro (entrar a locales, saltar un viaje) */
 const fadeEl=document.createElement('div');fadeEl.id='fade';fadeEl.innerHTML='<span></span>';document.body.appendChild(fadeEl);
 {const s2=document.createElement('style');s2.textContent='#fade{position:fixed;inset:0;background:#0d0a07;opacity:0;pointer-events:none;transition:opacity .28s ease;z-index:25;display:flex;align-items:center;justify-content:center}#fade span{font:400 clamp(22px,4.5vw,36px) var(--display,Georgia);color:#f0b429;text-align:center;padding:0 16px}';document.head.appendChild(s2)}
@@ -1089,10 +1149,11 @@ function showStation(){const st=ST[RAD.i];radioEl.textContent='📻 '+st.name+(s
 function setPrompt(msg){const e=$('prompt');if(e.textContent!==msg){e.textContent=msg;e.classList.toggle('on',!!msg)}}
 {const r=$('topR');const l=document.createElement('div');l.id='energyL';l.textContent='ENERGÍA';const b=document.createElement('div');b.id='energy';b.innerHTML='<i></i>';r.insertBefore(b,$('stars'));r.insertBefore(l,b)}
 const btns=$('btns');const mkBtn=(id,t,fn)=>{const b=document.createElement('button');b.id=id;b.textContent=t;b.addEventListener('pointerdown',e=>{e.preventDefault();fn()});btns.insertBefore(b,btns.firstChild);return b};
-const bJump=mkBtn('bJump','Saltar',jump),bPunch=mkBtn('bPunch','Golpe',punch),bRadio=mkBtn('bRadio','Radio',radioNext),bEat=mkBtn('bEat','Tomar',()=>consume());bEat.style.display='none';
+const bJump=mkBtn('bJump','Saltar',jump),bPunch=mkBtn('bPunch','Golpe',punch),bRadio=mkBtn('bRadio','Radio',radioNext),bCam=mkBtn('bCam','Cámara',()=>C.camNext()),bEat=mkBtn('bEat','Tomar',()=>consume());bEat.style.display='none';bCam.style.display='none';
 const cartEl=document.createElement('div');cartEl.id='cartHud';cartEl.style.cssText='display:none;font:700 15px var(--body,system-ui);color:#f5ead7;background:rgba(23,19,15,.76);border:1px solid rgba(243,230,196,.24);border-radius:6px;padding:5px 10px;text-align:right';$('topR').appendChild(cartEl);
 let hudMode='';
 function hud(){const en=$('energy').firstChild;const w=Math.round(P.en/P.max*100)+'%';if(en.style.width!==w)en.style.width=w;$('energy').style.width=Math.round(150*P.max/100)+'px';
+  {const on=player.car||player.ride&&!player.ride.tc?'':'none';if(bCam.style.display!==on)bCam.style.display=on}
   const mode=inside?'in':player.car?'car':'foot';if(mode!==hudMode){hudMode=mode;bJump.style.display=bPunch.style.display=mode==='foot'?'':'none';bRadio.style.display=mode==='car'?'':'none';$('bHorn').style.display=mode==='car'?'':'none';$('bRun').style.display=mode==='in'?'none':''}
   if(inside){const pk=nearPick(),m=nearMenu(),cj=nearCaja()&&P.cart.length;$('bAct').textContent=pk?'Tomar':cj?'Pagar':m?(CUR.def.home?'Usar':'Comprar'):'Entrar';$('bAct').style.visibility=pk||cj||m?'visible':'hidden'}else $('bAct').style.visibility='visible';
   const txt=(inside&&P.cart.length?'🛒 '+P.cart.length+' · '+C.fmt(cartTotal()):'')+(P.inv.length?(inside&&P.cart.length?'   ':'')+'🎒 '+P.inv.length+(C.isTouch()?'':' · B para tomar'):'');
@@ -1127,7 +1188,7 @@ const API={
   get inside(){return inside},get shopDef(){return CUR.def},get shop(){return CUR.shop},IS,SHOPS,seatZ,buildFacades,typeFor,openMenuAt(m){openMenu(m)},
   setSpec(spec){P.spec=Object.assign({},spec);rebuildPlayer();if(inside)IS.add(player.mesh)},
   init(){makeGroups()},
-  act,jump,punch,radioNext,radioPause,canSprint,footPost,enterCar,exitCar,tween,get entering(){return !!ENT},get busy(){return FADE.busy},fade,tlAt,tlColor,pedPhase,pedGo,zebraAt,zebraMark,zebraBusy,get tlNodes(){return TL.nodes},get tlDbg(){return TL},
+  act,jump,punch,radioNext,radioPause,canSprint,footPost,enterCar,exitCar,cancelEnt,seatLocal,seatInfo,tween,get entering(){return !!ENT},get boarding(){return !!(ENT&&ENT.v)},get busy(){return FADE.busy},fade,tlAt,tlColor,pedPhase,pedGo,zebraAt,zebraMark,zebraBusy,get tlNodes(){return TL.nodes},get tlDbg(){return TL},
   updateInside,outPrompt,carPrompt,mini,TYPES,HOURS,isOpen,fmtH,brandOf,charge,funds,HOOK,SPOTS,
   setMenu(k,fn){MENUS[k]=fn},addUI(f){UIS.push(f)},closeMenu,refreshMenu(){if(menuOpen)openMenu(menuOpen,menuOpen.sub&&menuOpen.sub.again?menuOpen.sub.again():menuOpen.sub)},
   update(dt,now){const nv=C.NIGHT.value;C.nightMats[0].emissive.setRGB(nv*.75,nv*.75,nv*.75);C.nightMats[1].emissive.setRGB(nv*.55,nv*.38,nv*.2);updateMarkers(dt,now);updatePlates(dt);updateGroups(dt);updateTL(dt);updateDoors(dt);updateVictims(dt);radioUpdate(dt);hud()},
