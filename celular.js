@@ -268,8 +268,9 @@ H.tel=()=>{scrEl.style.setProperty('--acc','#43a047');return head('Teléfono','#
 function call(){const n=dial;dial='';if(n==='75282'){cheatMoney();closePhone();return}if(n==='123'){C.toast('Línea 123: la policía va en camino… mejor pórtate bien',2000)}else if(n)C.toast('El número '+n+' no contesta',1500);render()}
 
 /* Mensajes: un solo contacto, «Trucos». Se le escribe el truco y él contesta y lo activa (en el celular no hay teclado para escribir
-   DINERO en el juego). Para agregar un truco nuevo basta con ponerlo en TRUCOS. */
-const TRUCOS=[{k:'DINERO',d:'+$ 1.000.000 en efectivo',run:()=>cheatMoney(true)}];
+   DINERO en el juego). TOMBO quita las estrellas de policía. Para agregar un truco nuevo basta con ponerlo en TRUCOS. */
+const TRUCOS=[{k:'DINERO',d:'+$ 1.000.000 en efectivo',run:()=>cheatMoney(true)},
+  {k:'TOMBO',d:'quita las estrellas de policía',run:()=>C.cheatCops(true)}];
 const SMS={msgs:[],unread:0,draft:'',typing:false};
 const trucosList=()=>TRUCOS.map(t=>'• '+t.k+': '+t.d).join('\n');
 function smsHello(){if(!SMS.msgs.length)SMS.msgs.push({me:false,t:'¡Hola! Soy Trucos 😎 Escríbeme el nombre de un truco y te lo activo de una.\n\nTrucos que hay por ahora:\n'+trucosList(),h:hhmm()})}
@@ -277,7 +278,7 @@ const norm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperC
 function smsReply(txt){const k=norm(txt),T=TRUCOS.find(t=>t.k===k);let r;
   if(T){T.run();r='✅ Truco '+T.k+' activado: '+T.d+'. ¡Disfrútalo!'}
   else if(['TRUCOS','AYUDA','HOLA','LISTA','MENU'].includes(k))r='Estos son los trucos que hay por ahora:\n'+trucosList()+'\n\nEscríbeme el nombre y listo.';
-  else r='🤔 No conozco el truco «'+txt.trim().slice(0,30)+'». Por ahora solo existe:\n'+trucosList();
+  else r='🤔 No conozco el truco «'+txt.trim().slice(0,30)+'». Por ahora existen:\n'+trucosList();
   SMS.msgs.push({me:false,t:r,h:hhmm()});if(!(open&&screen==='chat')){SMS.unread++;C.toast('✉ Nuevo mensaje de Trucos',1600)}C.tone&&C.tone(1320,.06,'sine',.03)}
 function smsSend(){const inp=appEl.querySelector('.smsin');const txt=(inp?inp.value:SMS.draft).trim();if(!txt||SMS.typing)return;SMS.draft='';SMS.msgs.push({me:true,t:txt,h:hhmm()});SMS.typing=true;
   if(SMS.msgs.length>80)SMS.msgs.splice(0,SMS.msgs.length-80);render();setTimeout(()=>{SMS.typing=false;smsReply(txt);if(open&&screen==='chat')render()},1100)}

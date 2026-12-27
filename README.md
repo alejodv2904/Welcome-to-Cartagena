@@ -10,7 +10,7 @@ En el celular se juega en horizontal (si lo tienes en vertical, el juego pide gi
 
 Al subirte a un taxi, mototaxi o buseta puedes ir a cualquier barrio de la ciudad, a los sitios y centros comerciales o a tu casa: escribe el nombre en el buscador del menú y presiona Enter (o el número del destino).
 
-Truco: escribe **DINERO** con el teclado (sin estar escribiendo en un buscador) y el dinero va subiendo hasta sumar $ 1.000.000; cada vez que lo vuelvas a escribir te suman otro millón.
+Truco: escribe **DINERO** con el teclado (sin estar escribiendo en un buscador) y el dinero va subiendo hasta sumar $ 1.000.000; cada vez que lo vuelvas a escribir te suman otro millón. Escribe **TOMBO** y se te quitan todas las estrellas de policía.
 
 En las tiendas: acércate a un producto (neveras, mostrador, estantes) y presiona F para echarlo a la canasta; paga con F en la caja. Lo que compras de comer o tomar queda en la mochila: presiona B para tomártelo. X devuelve la canasta. Si sales sin pagar, es robo y te busca la policía.
 
@@ -103,7 +103,7 @@ En las tiendas: acércate a un producto (neveras, mostrador, estantes) y presion
 - **Pitos de verdad:** cada vehículo pita con su timbre: los carros con la pareja de tonos del pito eléctrico de disco (con la membrana que arranca un poquito bajo, vibra y se cae al soltar), las motos con su pitico nasal, los buses y camiones con corneta de aire y las busetas y la chiva con su pito musical; el pito rebota entre las fachadas (más eco cuanto más lejos suena). Ya no hay un ruido de fondo sonando todo el tiempo: el tráfico se oye por los motores que pasan y los pitos, y el motor de tu carro suena más suave.
 - **Señalización de las vías:** las líneas se pintan sobre la superficie misma del asfalto (en las lomas ya no se hunden ni se ven a pedazos), se cortan donde empieza otra calzada (no atraviesan los cruces ni quedan encima de la otra calzada de una avenida o de una rampa) y siguen de un tramo al siguiente de la misma vía; las curvas suaves se redondean para que el asfalto y sus líneas no se vean quebrados, y las uniones entre tramos ya no dejan huecos.
 - **Grupos en el andén:** las mesas de dominó, las terrazas y las conversaciones se ponen sobre el andén, nunca en la calzada.
-- **Trucos:** en el celular, la app **Mensajes** tiene un solo contacto, **Trucos**: escríbele el nombre del truco (por ahora `DINERO`) y te contesta y lo activa. `DINERO` suma $ 1.000.000 contando de a pesos. También sirve escribir `DINERO` con el teclado mientras juegas o marcar `75282` (P-L-A-T-A) en el Teléfono.
+- **Trucos:** en el celular, la app **Mensajes** tiene un solo contacto, **Trucos**: escríbele el nombre del truco (`DINERO` o `TOMBO`) y te contesta y lo activa. `DINERO` suma $ 1.000.000 contando de a pesos y `TOMBO` quita todas las estrellas de policía. También sirve escribirlos con el teclado mientras juegas o, para la plata, marcar `75282` (P-L-A-T-A) en el Teléfono.
 
 Los scripts se cargan con `?v=fecha` en `index.html`: al publicar cambios hay que subir ese número para que el navegador no mezcle archivos viejos con nuevos.
 

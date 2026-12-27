@@ -183,7 +183,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
 <script src="intro.js?v=20261227b"></script>
-<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261115b", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261119b", "gente.js?v=20261119b", "lugares.js?v=20261114a", "vehiculos.js?v=20261115a", "extra.js?v=20261227b", "celular.js?v=20261226a", "animales.js?v=20261114a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c"])</script>
+<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261115b", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261119b", "gente.js?v=20261119b", "lugares.js?v=20261114a", "vehiculos.js?v=20261115a", "extra.js?v=20261227b", "celular.js?v=20261227a", "animales.js?v=20261114a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -4153,10 +4153,13 @@ const keys={};let stick={x:0,y:0},runHeld=false,lastDrag=0,started=false;
 const gameKeys=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','KeyF','KeyH','KeyQ','KeyE','Space','KeyT'];
 window.addEventListener('keydown',e=>{if(gameKeys.includes(e.code))e.preventDefault();if(e.repeat)return;keys[e.code]=true;if(!started)return;if(e.code==='KeyF'||(e.code==='Enter'))act();if(e.code==='KeyH')horn();if(e.code==='KeyT'&&!e.repeat)openSvMenu();if(e.code==='Space'&&!player.car&&!player.ride)EX.jump();if(e.code==='KeyG')EX.punch();if(e.code==='KeyR')EX.radioNext()});
 window.addEventListener('keyup',e=>{keys[e.code]=false});
-// truco: escribir DINERO con el teclado suma $ 1.000.000 cada vez; el celular lo va contando hasta el último peso
-let cheatBuf='';window.addEventListener('keydown',e=>{const tg=e.target;if(!started||tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'))return;
+// trucos con el teclado: DINERO suma $ 1.000.000 cada vez (el celular lo va contando hasta el último peso) y TOMBO quita las estrellas de policía.
+// Va en captura para que la M y la B de TOMBO no abran el mapa ni gasten algo de la mochila; el menú de transporte que abre la T se cierra al final
+let cheatBuf='';window.addEventListener('keydown',e=>{const tg=e.target;if(!started||e.repeat||tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'))return;
   if(!e.key||e.key.length!==1){return}if(!/[a-zñ]/i.test(e.key)){cheatBuf='';return}cheatBuf=(cheatBuf+e.key.toUpperCase()).slice(-6);
-  if(cheatBuf==='DINERO'){cheatBuf='';CEL.cheatMoney()}});
+  if(cheatBuf==='DINERO'){cheatBuf='';CEL.cheatMoney()}
+  else if(cheatBuf.endsWith('TOM')||cheatBuf.endsWith('TOMB'))e.stopImmediatePropagation();
+  else if(cheatBuf.endsWith('TOMBO')){cheatBuf='';if(svOpen()){closeSvMenu();lockMouse()}cheatCops()}},true);
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 if(window.matchMedia('(pointer:coarse)').matches||'ontouchstart' in window)document.documentElement.classList.add('is-touch');
 const cvs=$('gl');let drag=null;
@@ -4748,8 +4751,9 @@ let amb=null;
 function initAmbient(){if(!AC||amb)return;try{const len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);let b=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;b=(b+.02*w)/1.02;d[i]=b*3.5}
   const src=()=>{const s=AC.createBufferSource();s.buffer=buf;s.loop=true;s.start();return s};
   const sf=AC.createBiquadFilter();sf.type='bandpass';sf.frequency.value=520;sf.Q.value=.4;const sg=AC.createGain();sg.gain.value=0;src().connect(sf);sf.connect(sg);sg.connect(OUT);
-  const so=AC.createOscillator(),sgn=AC.createGain();so.type='sawtooth';so.frequency.value=700;sgn.gain.value=0;so.connect(sgn);sgn.connect(OUT);so.start();
-  amb={sg,so,sgn,t:0}}catch(e){amb=null}}
+  const so=AC.createOscillator(),sgn=AC.createGain(),slp=AC.createBiquadFilter(),spn=AC.createStereoPanner?AC.createStereoPanner():null;so.type='sawtooth';so.frequency.value=700;sgn.gain.value=0;slp.type='lowpass';slp.frequency.value=5000;
+  so.connect(slp);slp.connect(sgn);if(spn){sgn.connect(spn);spn.connect(OUT)}else sgn.connect(OUT);so.start();
+  amb={sg,so,sgn,slp,spn,t:0}}catch(e){amb=null}}
 function crash(vol){if(!AC||muted)return;try{const n=AC.createBufferSource(),len=AC.sampleRate*.25,b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);n.buffer=b;const g=AC.createGain();g.gain.value=Math.min(.35,vol);const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=900;n.connect(f);f.connect(g);g.connect(OUT);n.start()}catch(e){}}
 let ambT=0;
 function updateAmbient(dt){if(!amb)return;amb.t+=dt;ambT-=dt;const m=muted?0:1;
@@ -4757,7 +4761,15 @@ function updateAmbient(dt){if(!amb)return;amb.t+=dt;ambT-=dt;const m=muted?0:1;
     amb.sg.gain.setTargetAtTime(m*near/8*.06*(.6+.4*Math.sin(amb.t*.9)),AC.currentTime,.4);
     if(dayK>.5&&rand()<.12&&!isWater(player.x,player.z)){const f=2400+rand()*1800;tone(f,.08,'sine',.025);tone(f*1.18,.07,'sine',.02,.1)}
     if(dayK<.3&&rand()<.5){for(let k=0;k<3;k++)tone(4600,.03,'square',.006,k*.06)}}
-  const ch=cops.length>0&&W>0;amb.sgn.gain.setTargetAtTime(m*(ch?.022:0),AC.currentTime,.1);if(ch)amb.so.frequency.setTargetAtTime(Math.sin(amb.t*5)>0?720:960,AC.currentTime,.05)}
+}
+// la sirena sale de la patrulla más cercana que te persigue: se oye de su lado, baja con la distancia y a más de SIREN_R metros no suena;
+// dentro de un local o en pausa se calla
+const SIREN_R=60;
+function updateSiren(){if(!amb)return;const now=AC.currentTime;let c=null,bd=SIREN_R;
+  if(!muted&&W>0&&!EX.inside)for(const v of cops){if(v===player.car)continue;const d=dist2(v.x,v.z,player.x,player.z);if(d<bd){bd=d;c=v}}
+  if(!c){amb.sgn.gain.setTargetAtTime(0,now,.1);return}
+  const s=spot(c.x,c.z,20);amb.sgn.gain.setTargetAtTime(.022*s.g*Math.min(1,(SIREN_R-bd)/25),now,.1);amb.slp.frequency.setTargetAtTime(Math.min(5000,s.lp),now,.1);
+  if(amb.spn)amb.spn.pan.setTargetAtTime(s.pan,now,.1);amb.so.frequency.setTargetAtTime(Math.sin(performance.now()/200)>0?720:960,now,.05)}
 
 /* ---------- el tráfico que se oye: pitos de verdad (carros, taxis, busetas con pito musical, motos, camiones, la chiva y el timbre de
    las bicis) que salen de los vehículos que están ahí, con su posición (izquierda/derecha y lejos/cerca); motores que pasan con efecto
@@ -4857,8 +4869,8 @@ function engKind(v){const t=v.type;if(t==='bici'||t==='coche')return null;if(t==
 // qué tan movida está la hora: picos a la mañana, al mediodía y a la salida del trabajo; de noche casi nada
 function rushK(){const h=gameH;const pk=c=>Math.exp(-Math.pow((h-c)/1.1,2));const night=h<5||h>22.5?.25:h<6||h>21?.55:1;return night*(1+1.1*Math.max(pk(7.3),pk(12.4)*.7,pk(18))) }
 window.__trafico=TS;   // para probar: cuántos pitos van (n), el último, la densidad del tráfico y a qué vehículo suena cada motor
-function trafficPause(){if(TS.bus)TS.bus.gain.setTargetAtTime(0,AC.currentTime,.05)}
-function updateTrafficSnd(dt){if(!TS.bus)return;const now=AC.currentTime,inside=!!EX.inside;
+function trafficPause(){if(amb)amb.sgn.gain.setTargetAtTime(0,AC.currentTime,.05);if(TS.bus)TS.bus.gain.setTargetAtTime(0,AC.currentTime,.05)}
+function updateTrafficSnd(dt){updateSiren();if(!TS.bus)return;const now=AC.currentTime,inside=!!EX.inside;
   TS.bus.gain.setTargetAtTime(muted?0:inside?.35:1,now,.15);TS.lpf.frequency.setTargetAtTime(inside?320:carShut()?2200:16000,now,.2);
   const lis=player.car||player.ride,lvx=lis?Math.sin(lis.yaw)*lis.speed:0,lvz=lis?Math.cos(lis.yaw)*lis.speed:0;
   // motores: los más audibles se quedan con su voz (sin saltos), los demás se callan
@@ -4927,6 +4939,8 @@ function arrest(){const loss=Math.max(15000,Math.round(money*.2/1000)*1000);mone
   if(player.ride){const v=player.ride;player.ride=null;unseat(player.ch);scene.add(player.mesh);player.mesh.visible=true;player.x=v.x+Math.cos(v.yaw)*2.6;player.z=v.z-Math.sin(v.yaw)*2.6;closeRideMenu();releaseService()}
   if(player.car){const v=player.car;player.car=null;unseat(player.ch);scene.add(player.mesh);player.mesh.visible=true;player.mesh.rotation.set(0,v.yaw,0);player.x=v.x+Math.cos(v.yaw)*2.8;player.z=v.z-Math.sin(v.yaw)*2.8;if(solidAt(player.x,player.z)){player.x=v.x;player.z=v.z}}
   W=0;renderStars();releaseCops();toast('¡Arrestado! Multa de '+fmt(loss),2600)}
+// truco TOMBO: quita todas las estrellas y la policía deja de perseguirte
+function cheatCops(quiet){const had=W>0;W=0;wantedT=arrestT=0;renderStars();releaseCops();if(had)chime();if(!quiet)toast(had?'Truco activado: la policía ya no te busca':'No tienes estrellas de policía',1800);return had}
 function updatePolice(dt){if(W>0){const want=Math.min(4,W);
     if(cops.length<want+1)for(const v of vehicles){if(v.ai&&v.type==='police'&&!v.hail&&dist2(v.x,v.z,player.x,player.z)<170){v.ai=false;v.chase=true;v.stuck=0;cops.push(v);if(cops.length>=want+1)break}}
     if(cops.length<want&&rand()<dt*.8)spawnCop()}else if(cops.length)releaseCops();
@@ -4955,7 +4969,7 @@ EX.onHome=k=>{if(k==='save'){saveGame();toast('Partida guardada en tu casa',1800
 // shops of the generated barrios and the big malls, then the blocks around the starting point
 {const t0=performance.now();const gs=pickShops();{const home=pickHome();if(home){gs.push(home);EX.HOME=home}else console.warn('sin lote para la casa')}for(const s of gs.concat(MALL_SHOPS))EX.SHOPS.push(s);if(MALL_SHOPS.length)for(const m of EX.buildFacades(MALL_SHOPS.filter(m=>!m.custom)))scene.add(m);
   buildIcons();updateChunks(player.x,player.z,1e9);console.log('ciudad: '+gs.length+' locales, '+CHK.size+' bloques en '+Math.round(performance.now()-t0)+' ms')}
-const CEL=window.CELULAR({THREE,scene,player,EX,LM,MAP,ground,onLand,solidAt,nearestRoad,zoneName,toast,fmt,chime,tone,isTouch,dist2,clamp,
+const CEL=window.CELULAR({THREE,scene,player,EX,LM,MAP,ground,onLand,solidAt,nearestRoad,zoneName,toast,fmt,chime,tone,isTouch,dist2,clamp,cheatCops,
   getMoney:()=>money,setMoney:n=>{money=Math.max(0,Math.round(n));$('money').textContent=fmt(money)},getH:()=>gameH,openBig:()=>openBig(),
   appRide,cancelAppRide,appState,appQuote,drawRideMap,bigEl,get BIGSC(){return BIG.sc},bigToWorld:(sx,sy)=>({x:BIG.cx+(sx-window.innerWidth/2)/BIG.sc,z:BIG.cz+(sy-window.innerHeight/2)/BIG.sc}),redrawBig:()=>drawBig(),get started(){return started},get NIGHT(){return NIGHT}});
 for(const a of CEL.ATMS)MAPICONS.push({k:'cajero',x:a.x,z:a.z,name:'Cajero '+a.brand.name});buildIcons();
