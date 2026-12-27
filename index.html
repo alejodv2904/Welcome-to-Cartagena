@@ -192,7 +192,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
 <script src="intro.js?v=20261227b"></script>
-<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261115b", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261119b", "gente.js?v=20261227c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227c", "extra.js?v=20261227c", "celular.js?v=20261227a", "animales.js?v=20261114a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c"])</script>
+<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261115b", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261119b", "gente.js?v=20261227c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227d", "extra.js?v=20261227c", "celular.js?v=20261227b", "animales.js?v=20261114a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -3683,10 +3683,12 @@ const VSPEC={car:{r:1.6,len:4.5,top:38,acc:16,turn:2.1,cruise:1},taxi:{r:1.6,len
   buseta:{r:2.1,len:7,top:25,acc:9,turn:1.5,cruise:.85},bus:{r:2.6,len:12,top:22,acc:7,turn:1.2,cruise:.8},busart:{r:2.7,len:18,top:20,acc:6,turn:1,cruise:.75},moto:{r:.8,len:2,top:34,acc:18,turn:2.8,cruise:1.05},mototaxi:{r:.8,len:2,top:32,acc:17,turn:2.8,cruise:1.0},coche:{r:1.5,len:5,top:6,acc:3,turn:1.6,cruise:.32},chiva:{r:2.3,len:8.2,top:19,acc:6,turn:1.3,cruise:.7},
   camion:{r:2.3,len:7.2,top:24,acc:6,turn:1.3,cruise:.78},camioneta:{r:1.7,len:5.1,top:37,acc:14,turn:1.9,cruise:.97},motocarro:{r:1.1,len:2.7,top:15,acc:7,turn:2.2,cruise:.62},bici:{r:.7,len:1.8,top:8,acc:4,turn:2.6,cruise:.42}};
 const carColors=['#f2efe6','#2b6cb0','#3a3a3a','#8a1c1c','#1f9aa6','#c0c0c0','#e4572e','#244a2e','#d9d9d9','#111'];
-let VID=0;function newVehicle(x,z,yaw,type,color){type=type||'car';const col=color||(type==='taxi'?'#f2c01e':type==='police'?'#b5e61d':type==='transito'?'#f4f4f2':type==='bus'||type==='busart'?'#ffffff':type==='coche'?pick(['#1b1b1b','#f2efe6','#5a1a1a']):type==='buseta'?pick(['#f2efe6','#f0b429','#e4572e','#1f9aa6']):type==='camion'?pick(['#d32f2f','#1565c0','#f2efe6','#2e7d32','#f0b429']):type==='motocarro'?pick(['#2e7d32','#f0b429','#d32f2f','#1565c0']):type==='bici'?pick(['#d32f2f','#1565c0','#111','#2e7d32','#f28c28','#7b1fa2']):pick(carColors));
-  const design=type==='police'?'motopol':type==='transito'?'mototra':type==='mototaxi'?'moto':type==='car'?pick(['car','car','hatch','hatch','suv']):type==='camion'?pick(['camion','estacas']):type==='camioneta'?pick(['pickup','pickup','suv']):type;const alt=type==='buseta'?[pick(['#e4572e','#1f9aa6','#f0b429','#2e7d32']),pick(['#d32f2f','#1565c0','#7b1fa2','#f57c00'])]:null;
+// carros particulares de Cartagena (los más comunes salen más)
+const MCAR=['duster','duster','picanto','picanto','onix','onix','k3','stepway','stepway','cx30','cross','logan','logan','mazda2'];
+let VID=0;function newVehicle(x,z,yaw,type,color){type=type||'car';const modelo=type==='car'?pick(MCAR):type==='camioneta'?pick(['hilux','hilux','fortuner']):null;const col=color||(modelo?pick(VK.CARROS[modelo].colores):type==='taxi'?'#f2c01e':type==='police'?'#b5e61d':type==='transito'?'#f4f4f2':type==='bus'||type==='busart'?'#ffffff':type==='coche'?pick(['#1b1b1b','#f2efe6','#5a1a1a']):type==='buseta'?pick(['#f2efe6','#f0b429','#e4572e','#1f9aa6']):type==='camion'?pick(['#d32f2f','#1565c0','#f2efe6','#2e7d32','#f0b429']):type==='motocarro'?pick(['#2e7d32','#f0b429','#d32f2f','#1565c0']):type==='bici'?pick(['#d32f2f','#1565c0','#111','#2e7d32','#f28c28','#7b1fa2']):pick(carColors));
+  const design=type==='police'?'motopol':type==='transito'?'mototra':type==='mototaxi'?'moto':modelo?modelo:type==='camion'?pick(['camion','estacas']):type;const alt=type==='buseta'?[pick(['#e4572e','#1f9aa6','#f0b429','#2e7d32']),pick(['#d32f2f','#1565c0','#7b1fa2','#f57c00'])]:null;
   const rig=VK.build(design,col,alt);rig.root.rotation.order='YXZ';if(rig.horse)addHorse(rig);scene.add(rig.root);const S=VSPEC[type];
-  const v={vid:VID++,mesh:rig.root,rig,x,z,yaw,py:yaw,speed:0,ai:false,r:S.r,len:S.len,type,taxi:type==='taxi',bus:type==='bus'||type==='busart'||type==='buseta'||type==='chiva'||type==='camion',hp:100,spec:S,col};vehicles.push(v);syncCar(v);return v}
+  const v={vid:VID++,mesh:rig.root,rig,x,z,yaw,py:yaw,speed:0,ai:false,r:S.r,len:modelo||type==='taxi'?rig.len:S.len,type,modelo:type==='taxi'?'picanto':modelo,taxi:type==='taxi',bus:type==='bus'||type==='busart'||type==='buseta'||type==='chiva'||type==='camion',hp:100,spec:S,col};vehicles.push(v);syncCar(v);return v}
 const vehY=v=>v.tc?ground(v.x,v.z)+RLIFT[0]+.03:v.ai&&v.e>=0&&GRAPH.edges[v.e]&&!v.chase?ground(v.x,v.z)+RLIFT[GRAPH.edges[v.e].ty]:standY(v.x,v.z);
 // on slopes the vehicle tilts with the ground: pitch from the wheels in front and behind, roll from both sides (motorcycles stay upright)
 function syncCar(v){let y=vehY(v),pitch=0,roll=0;
@@ -4109,7 +4111,7 @@ function appRide(app,dest,payFn,optId){if(!started)return'Empieza el juego prime
   if(!best)return'No hay conductores cerca en este momento';
   const v=best.v,fare=o.fare;v.app=app;v.pax=false;
   const L='ABCDEFGHJKLMNPRSTUVWXYZ',plate=[0,1,2].map(()=>L[Math.floor(rand()*L.length)]).join('')+(o.type==='moto'?' '+(10+Math.floor(rand()*89))+L[Math.floor(rand()*L.length)]:' '+(100+Math.floor(rand()*899)));
-  const drv={name:pick(DRVNAMES),stars:(4.7+rand()*.29).toFixed(2),plate,veh:o.type==='moto'?'Moto':o.type==='camioneta'?'Camioneta':'Carro'};
+  const drv={name:pick(DRVNAMES),stars:(4.7+rand()*.29).toFixed(2),plate,veh:o.type==='moto'?'Moto':vName(v)};
   Object.assign(SV,{v,state:'coming',t:0,dest,app,appFare:fare,payFn,opt:o,drv,best:1e9,stall:0,trip:Q});v.hail={stop:{e:pk.ei,t:pk.t}};v.route=best.r.path;v.next=-1;v.tlStop=false;player.waveT=1.2;
   return{fare,eta:Math.max(1,Math.round(best.r.len/7/60)),drv}}
 // the app's map: the city around the trip, the route, the driver coming and where you get off
@@ -4281,6 +4283,8 @@ function paxBoard(v){const H=v.hail,h=H.npc,e=GRAPH.edges[v.e];const w=v.rig.wid
   if(rand()<.5){const o=HAILERS.find(q=>q.gone&&!q.task);if(o){o.gone=false;o.x=dx;o.z=dz;o.pose='';const A=GRAPH.nodes[e.a],ow=RW[e.ty]/2+1.6,t2=v.t+rr(-6,6);o.task={k:'off',x:A.x+e.dx*t2-e.dz*ow,z:A.z+e.dz*t2+e.dx*ow,t:0}}}}
 /* ---------- player / driving ---------- */
 const VNAME={transito:'Moto de Tránsito',car:'Carro',taxi:'Taxi',police:'Moto de la Policía',buseta:'Buseta',bus:'Bus de Transcaribe',moto:'Moto',mototaxi:'Mototaxi',coche:'Coche de caballos',chiva:'Chiva rumbera',camion:'Camión',camioneta:'Camioneta',motocarro:'Motocarro',bici:'Bicicleta'};
+// nombre para mostrar: los carros van con su marca y modelo
+const vName=v=>v.type!=='taxi'&&v.modelo?VK.CARROS[v.modelo].nombre:VNAME[v.type]||'Vehículo',vNameLow=v=>v.type!=='taxi'&&v.modelo?vName(v):vName(v).toLowerCase();
 function nearestVehicle(maxD){let b=null,bd=maxD;for(const v of vehicles){if(v.tc)continue;const d=dist2(v.x,v.z,player.x,player.z)-(v.bus?2.5:0);if(d<bd){bd=d;b=v}}return b}
 function act(){if(!started||rideOpen()||tcOpen()||PAUSE.open||BIG.open)return;if(TC.ride){tcAct();return}if(!player.ride&&!EX.inside&&!EX.entering){const of=offerNear();if(of){acceptOffer(of);return}}if(player.ride){rideAct();return}if(EX.act())return;if(EX.entering||EX.busy)return;
   if(!player.car){
@@ -4296,7 +4300,7 @@ function act(){if(!started||rideOpen()||tcOpen()||PAUSE.open||BIG.open)return;if
       else if(policeNear(v.x,v.z,55))crime(1,'¡Robaste un vehículo frente a la policía!')}
     if(v.chase){v.chase=false;cops.splice(cops.indexOf(v),1);if(!drv)crime(1,'¡Te robaste una patrulla!')}
     for(const d of DRV)if(d.v===v){unseat(d.ch);d.v=null;d.rear=false}v.pax=false;v.speed*=.3;
-    EX.enterCar(v,()=>{player.car=v;seatIn(player.ch,v);toast(VNAME[v.type]||'Vehículo',900)},victim?{victim:victim.ch,onVictimDone:()=>{victim.busy=false;unseat(victim.ch)}}:{})}
+    EX.enterCar(v,()=>{player.car=v;seatIn(player.ch,v);toast(v.type==='taxi'?'Taxi · Kia Picanto':vName(v),900)},victim?{victim:victim.ch,onVictimDone:()=>{victim.busy=false;unseat(victim.ch)}}:{})}
   else{const v=player.car;if(Math.abs(v.speed)>11){toast('Frena para bajar',900);return}
     player.car=null;unseat(player.ch);scene.add(player.mesh);player.mesh.visible=true;player.yaw=v.yaw;EX.exitCar(v,{quick:Math.abs(v.speed)>3},()=>{})}}
 function updateFoot(dt,inp){const f=[Math.sin(player.cy),Math.cos(player.cy)],r=[-f[1],f[0]];
@@ -4412,7 +4416,7 @@ function updateHud(dt){hudT-=dt;if(hudT<=0){hudT=.25;const z=zoneName(player.x,p
   else if(EX.entering){msg=''}
   else if(!player.car){const v=nearestVehicle(4.6);msg=EX.outPrompt();const tb=tcNear();if(!msg&&tb)msg=F+' · subir al Transcaribe ('+fmt(TC_FARE)+')';
     if(!msg&&SV.v&&(SV.state==='waiting'||SV.state==='coming')&&dist2(SV.v.x,SV.v.z,player.x,player.z)<6.5)msg=F+' · subir al '+SNAME(SV.v)+' (pasajero)';
-    else if(v&&!msg)msg=F+' · '+((v.ai||v.chase)&&DRV.some(d=>d.v===v)?'robar: sacar al conductor del '+(VNAME[v.type]||'vehículo').toLowerCase():'subir: '+(VNAME[v.type]||'vehículo').toLowerCase());
+    else if(v&&!msg)msg=F+' · '+((v.ai||v.chase)&&DRV.some(d=>d.v===v)?'robar: sacar al conductor del '+vNameLow(v):'subir: '+vNameLow(v));
     if(!msg&&SV.v&&SV.state==='coming')msg='Tu '+SNAME(SV.v)+' viene en camino · '+Math.round(dist2(SV.v.x,SV.v.z,player.x,player.z))+' m';
     else if(!msg&&SV.v&&SV.state==='waiting')msg='Tu '+SNAME(SV.v)+' te espera (marca amarilla)';
     actBtn.textContent='Entrar';bRun.textContent='Correr';speedo.style.display='none'}

@@ -241,7 +241,7 @@ function rideApp(app){return s=>{SVapp=app;const K=APPC[app];scrEl.style.setProp
         '<span class="op"><b style="color:'+(app==='didi'&&o.old?'#fc4c02':'inherit')+'">'+priceOf(app,o.fare)+'</b>'+(o.old?'<br><small><s>'+priceOf(app,o.old)+'</s></small>':'')+'</span></button>';
       if(on&&app==='didi'&&o.old)html+='<div class="cup">⚡ Cupón aplicado: −'+priceOf(app,o.old-o.fare)+'</div>'}
     html+='<div class="muted">Pagar con</div><div class="row">'+po.map(o=>`<button class="btn ${FIN.pago[app]===o[0]?'sel':''}" data-a="${act(()=>{FIN.pago[app]=o[0];render()})}">${o[1]}</button>`).join('')+'</div>';
-    html+=B(act(()=>{const r=C.appRide(app,d,payFnFor(FIN.pago[app]),sel.id);if(typeof r==='string'){C.toast(r,1900);return}C.chime();C.toast(K.n+': '+r.drv.name+' llega en unos '+r.eta+' min ('+r.drv.veh.toLowerCase()+' '+r.drv.plate+')',2400);hist.length=0;screen=app;arg=null;render()}),
+    html+=B(act(()=>{const r=C.appRide(app,d,payFnFor(FIN.pago[app]),sel.id);if(typeof r==='string'){C.toast(r,1900);return}C.chime();C.toast(K.n+': '+r.drv.name+' llega en unos '+r.eta+' min ('+r.drv.veh+' '+r.drv.plate+')',2400);hist.length=0;screen=app;arg=null;render()}),
       app==='uber'?'Elegir viaje '+sel.name:'Confirmar '+sel.name,undefined,undefined,'pri');
     return html}
   return h+'<div class="muted">¿A dónde vas?</div>'+dests().map(d=>B(act(()=>go(app,{dest:d})),d.name,(d.tag?d.tag+' · ':'')+km(distTo(d.x,d.z)),fmt(estFare(app,d)))).join('')+
