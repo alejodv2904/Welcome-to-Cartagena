@@ -95,6 +95,14 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
 .is-touch #pad button{width:var(--b);height:var(--b);border-radius:50%;font-size:13px}
 .is-touch #bPunch,.is-touch #bRadio{grid-area:1/1}.is-touch #bJump,.is-touch #bHorn{grid-area:1/2}.is-touch #bRun{grid-area:2/1}.is-touch #bAct{grid-area:2/2;border-color:var(--ochre)!important;background:rgba(240,180,41,.22)!important}
 .is-touch #bAct.down,.is-touch #pad button:active,.is-touch #util button:active{background:var(--coral)!important;border-color:var(--coral)!important}
+/* manejando: a la izquierda, dirección ◀ ▶ en vez del joystick; a la derecha, abajo Freno y Acelerar, arriba Bocina y Bajar; la radio pasa a la columna */
+#steer{display:none}.is-touch.driving #steer{display:flex;gap:10px;position:fixed;left:calc(18px + var(--sl));bottom:calc(14px + var(--sb));pointer-events:auto;touch-action:none;--sb1:clamp(70px,22vh,94px)}
+#steer i{width:var(--sb1);height:var(--sb1);box-sizing:border-box;border-radius:20px;border:2px solid var(--line);background:rgba(23,19,15,.6);display:flex;align-items:center;justify-content:center}#steer i.down{background:var(--coral);border-color:var(--coral)}
+#steer svg{width:46%;height:46%;fill:var(--sand);pointer-events:none}#bGas,#bBrake{display:none}.is-touch.driving #bGas,.is-touch.driving #bBrake{display:block}
+.is-touch.driving #stick,.is-touch.driving #bRun,.is-touch.driving #bTaxi{display:none!important}
+.is-touch.driving #pad #bHorn{grid-area:1/1}.is-touch.driving #pad #bAct{grid-area:1/2}
+.is-touch #pad #bBrake{grid-area:2/1;border-color:#e4572e;background:rgba(228,87,46,.35)}.is-touch #pad #bGas{grid-area:2/2;border-color:#8ac926;background:rgba(138,201,38,.32);font-size:11px;letter-spacing:0;padding:0}
+.is-touch #pad #bGas.down,.is-touch #pad #bBrake.down{background:var(--coral);border-color:var(--coral)}
 .is-touch #crashUI{bottom:calc(12px + var(--sb));width:min(460px,calc(100vw - 2*(var(--padw) + var(--utilw)) - 60px))}
 .is-touch #phone{left:50%;right:auto;bottom:calc(8px + var(--sb));transform:translateX(-50%)}
 .is-touch #phone .ph{height:min(600px,calc(100vh - 16px - var(--sb) - var(--st)));width:min(300px,calc(100vw - 24px))}
@@ -171,10 +179,11 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
   <div id="speedo"><b id="kmh">0</b><small>km/h</small><div id="hp"><i id="hpbar"></i></div></div>
   <div id="touch">
     <div id="stick"><i id="knob"></i></div>
-    <div id="btns"><button id="bTaxi">Transporte</button><button id="bAct">Entrar</button><button id="bRun">Correr</button><button id="bHorn">Bocina</button></div>
+    <div id="steer"><i id="bLeft" role="button" aria-label="Girar a la izquierda"><svg viewBox="0 0 10 10"><path d="M8 0v10L1 5z"/></svg></i><i id="bRight" role="button" aria-label="Girar a la derecha"><svg viewBox="0 0 10 10"><path d="M2 0v10l7-5z"/></svg></i></div>
+    <div id="btns"><button id="bTaxi">Transporte</button><button id="bAct">Entrar</button><button id="bRun">Correr</button><button id="bHorn">Bocina</button><button id="bBrake">Freno</button><button id="bGas">Acelerar</button></div>
   </div>
 </div>
-<div id="rotate"><i></i><b>Gira tu celular</b><span>Cartagena Libre se juega en horizontal: joystick con el pulgar izquierdo y botones con el derecho.</span></div>
+<div id="rotate"><i></i><b>Gira tu celular</b><span>Cartagena Libre se juega en horizontal: camina con el joystick y maneja con los botones de dirección, Freno y Acelerar.</span></div>
 <div id="start">
   <div id="studio"><div class="dv">DV</div><div class="line"></div><div class="studios">STUDIOS</div><div class="pres">PRESENTA</div></div>
   <div id="load"><div class="slides"></div>
@@ -4170,16 +4179,34 @@ const stickEl=$('stick'),knob=$('knob');let stickId=null;
 function setStick(e){const r=stickEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(e.clientX-cx)/(r.width/2),dy=(e.clientY-cy)/(r.height/2);const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}stick.x=Math.abs(dx)<.12?0:dx;stick.y=Math.abs(dy)<.12?0:dy;knob.style.transform=`translate(${dx*34}px,${dy*34}px)`}
 stickEl.addEventListener('pointerdown',e=>{stickId=e.pointerId;stickEl.setPointerCapture(e.pointerId);setStick(e)});
 stickEl.addEventListener('pointermove',e=>{if(e.pointerId===stickId)setStick(e)});
-['pointerup','pointercancel'].forEach(n=>stickEl.addEventListener(n,e=>{if(e.pointerId===stickId){stickId=null;stick.x=stick.y=0;knob.style.transform=''}}));
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>stickEl.addEventListener(n,e=>{if(e.pointerId===stickId){stickId=null;stick.x=stick.y=0;knob.style.transform=''}}));
 $('bAct').addEventListener('pointerdown',e=>{e.preventDefault();act()});
 $('bHorn').addEventListener('pointerdown',e=>{e.preventDefault();horn()});
 const bTaxi=$('bTaxi');bTaxi.addEventListener('pointerdown',e=>{e.preventDefault();openSvMenu()});
 const bRun=$('bRun');bRun.addEventListener('pointerdown',e=>{e.preventDefault();runHeld=true;bRun.classList.add('down')});
 ['pointerup','pointercancel','pointerleave'].forEach(n=>bRun.addEventListener(n,()=>{runHeld=false;bRun.classList.remove('down')}));
-function readInput(){let ix=0,iz=0;
+// manejar en pantalla táctil: dirección a la izquierda (se puede deslizar el dedo de un botón al otro) y pedales a la derecha
+const DRIVE={on:false,dir:0,id:null,gas:false,brake:false,st:0,t:0,revAt:0},steerEl=$('steer');
+function steerSet(d){DRIVE.dir=d;$('bLeft').classList.toggle('down',d<0);$('bRight').classList.toggle('down',d>0)}
+function steerAt(e){const r=steerEl.getBoundingClientRect();steerSet(e.clientX<r.left+r.width/2?-1:1)}
+steerEl.addEventListener('pointerdown',e=>{e.preventDefault();DRIVE.id=e.pointerId;try{steerEl.setPointerCapture(e.pointerId)}catch(_){}steerAt(e)});
+steerEl.addEventListener('pointermove',e=>{if(e.pointerId===DRIVE.id)steerAt(e)});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>steerEl.addEventListener(n,e=>{if(e.pointerId===DRIVE.id){DRIVE.id=null;steerSet(0)}}));
+for(const [id,k] of [['bGas','gas'],['bBrake','brake']]){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}DRIVE[k]=true;b.classList.add('down')});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>b.addEventListener(n,()=>{DRIVE[k]=false;b.classList.remove('down')}))}
+function driveRelease(){DRIVE.id=null;steerSet(0);DRIVE.gas=DRIVE.brake=false;DRIVE.st=0;$('bGas').classList.remove('down');$('bBrake').classList.remove('down')}
+window.addEventListener('blur',driveRelease);
+// al subir o bajar de un vehículo cambian los botones y se suelta todo lo que estuviera oprimido
+function driveMode(on){DRIVE.on=on;driveRelease();stickId=null;stick.x=stick.y=0;knob.style.transform='';runHeld=false;bRun.classList.remove('down');document.documentElement.classList.toggle('driving',on);
+  const r=$('bRadio'),to=$(on?'util':'pad');if(r&&to)to.appendChild(r)}
+// la dirección entra de a poco (y vuelve rápido al centro) para que el carro no dé bandazos; el Freno detiene y, si se deja oprimido, da reversa
+function driveInput(o){const now=performance.now(),dt=Math.min(.1,(now-DRIVE.t)/1000);DRIVE.t=now;const tg=DRIVE.dir*.8,rate=(tg===0||tg*DRIVE.st<0?7:2.6)*dt;DRIVE.st+=clamp(tg-DRIVE.st,-rate,rate);
+  o.ix=clamp(o.ix+DRIVE.st,-1,1);
+  if(DRIVE.brake){if(player.car.speed>.5)DRIVE.revAt=now+450;if(now<DRIVE.revAt&&player.car.speed<=.5){o.iz=0;o.run=true}else o.iz=-1}else if(DRIVE.gas)o.iz=1;return o}
+function readInput(){let ix=0,iz=0;const dr=!!player.car;if(dr!==DRIVE.on)driveMode(dr);
   if(keys.KeyD||keys.ArrowRight)ix+=1;if(keys.KeyA||keys.ArrowLeft)ix-=1;if(keys.KeyW||keys.ArrowUp)iz+=1;if(keys.KeyS||keys.ArrowDown)iz-=1;
   ix+=stick.x;iz-=stick.y;const m=Math.hypot(ix,iz);if(m>1){ix/=m;iz/=m}
-  return{ix,iz,run:!!(keys.ShiftLeft||keys.ShiftRight||runHeld)}}
+  const o={ix,iz,run:!!(keys.ShiftLeft||keys.ShiftRight||runHeld)};return dr?driveInput(o):o}
 
 /* ---------- Transcaribe buses: run the busway both ways, dock at every station, and the player can ride them ---------- */
 const TC={buses:[],ride:null,board:null},TC_FARE=2950;
@@ -4527,9 +4554,9 @@ function renderPause(){const box=pauseEl.querySelector('.pbtns');box.innerHTML='
   pauseEl.querySelector('.pinfo').textContent=sv?'Última partida guardada: '+when(sv.t)+' · '+fmt(sv.money):'Todavía no has guardado esta partida.';
   const pk=pauseEl.querySelector('.pkeys');pk.classList.toggle('cred',!!PAUSE.cred);
   if(PAUSE.cred){pk.innerHTML='<p>Cartagena Libre · DV STUDIOS</p><p>Calles, edificios, murallas y costa del Centro, Getsemaní, Manga, Bocagrande y alrededores tomados de OpenStreetMap (© colaboradores de OpenStreetMap, licencia ODbL); el resto de la ciudad se genera a partir de su geografía aproximada (costa, Ciénaga de la Virgen, avenidas y barrios). Texturas y cielo de Poly Haven y ambientCG (CC0). Personas: modelos de Ready Player Me y Mixamo con animaciones de captura de movimiento de Mixamo; caballo del proyecto ro.me (todos incluidos en los ejemplos de three.js). Vehículos (incluida la chiva rumbera) modelados para el juego. Barrios, bancos, cajeros y demás lugares con nombre del área detallada tomados de OpenStreetMap; las tiendas de barrio sin nombre y los locales de los barrios generados son inventados. En el radio del carro suenan en vivo, por su señal de internet, emisoras de Cartagena: Olímpica Stereo, La Reina y Radio Tiempo (Organización Radial Olímpica), Tropicana y Los40 (Caracol Radio); las demás emisoras del radio son inventadas, con música generada por el juego. Nequi, Uber, DiDi y los bancos son marcas de sus dueños, usadas solo como referencia. La altura y el color de la mayoría de los edificios son aproximados. Relieve: datos de elevación SRTM (NASA/USGS) vía Mapzen Terrain Tiles en AWS Open Data.</p>';return}
-  if(isTouch()){pk.innerHTML='<b>Joystick</b><span>caminar o conducir</span><b>Arrastrar</b><span>mover la cámara</span><b>Entrar</b><span>el botón dorado: subir, entrar, comprar, aceptar encargos</span><b>Correr · Saltar · Golpe</b><span>a pie; en el carro: Freno, Bocina y Radio</span><b>Transporte</b><span>pedir buseta, mototaxi o taxi</span><b>Celular</b><span>Nequi, banco, Uber, DiDi, Lugares, Mensajes (trucos) y mapa</span><b>Minimapa</b><span>tócalo para el mapa (pellizca para acercar)</span>';return}
+  if(isTouch()){pk.innerHTML='<b>Joystick</b><span>caminar</span><b>◀ ▶ · Acelerar · Freno</b><span>manejar cualquier vehículo; con el Freno oprimido da reversa</span><b>Arrastrar</b><span>mover la cámara</span><b>Entrar</b><span>el botón dorado: subir, entrar, comprar, aceptar encargos</span><b>Correr · Saltar · Golpe</b><span>a pie; en el carro: Bocina y Radio</span><b>Transporte</b><span>pedir buseta, mototaxi o taxi</span><b>Celular</b><span>Nequi, banco, Uber, DiDi, Lugares, Mensajes (trucos) y mapa</span><b>Minimapa</b><span>tócalo para el mapa (pellizca para acercar)</span>';return}
   pauseEl.querySelector('.pkeys').innerHTML='<b>Mouse</b><span>mover la cámara (clic en el juego para capturarlo)</span><b>W A S D</b><span>caminar o manejar</span><b>F</b><span>entrar, subir, aceptar encargos, comprar</span><b>T</b><span>pedir transporte: buseta, mototaxi o taxi</span><b>M</b><span>mapa de Cartagena</span><b>B · X</b><span>tomar de la mochila · devolver la canasta</span><b>Shift · C</b><span>correr (o freno de mano) · caminar despacio</span><b>Espacio · G</b><span>saltar · golpear</span><b>R · H</b><span>cambiar emisora · bocina</span><b>P</b><span>celular: Nequi, banco, Uber, DiDi, Lugares y Mensajes (escríbele a Trucos)</span><b>ESC</b><span>este menú</span>'}
-function openPause(){if(!started||PAUSE.open)return;PAUSE.open=true;PAUSE.at=performance.now();renderPause();pauseEl.classList.add('on');syncLock();for(const k in keys)keys[k]=false}
+function openPause(){if(!started||PAUSE.open)return;PAUSE.open=true;PAUSE.at=performance.now();driveRelease();renderPause();pauseEl.classList.add('on');syncLock();for(const k in keys)keys[k]=false}
 function closePause(noLock){if(!PAUSE.open)return;PAUSE.open=false;pauseEl.classList.remove('on');if(!noLock)lockMouse()}
 function saveGame(){const P=EX.P;const d={v:1,t:Date.now(),x:player.x,z:player.z,yaw:player.yaw,money,h:gameH,en:P.en,max:P.max,inv:P.inv,spec:P.spec,uni:P.uni,cel:CEL.save()};
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(d));toast('Partida guardada',1500);return true}catch(e){toast('No se pudo guardar: el navegador no permite guardar datos',2600);return false}}
@@ -5097,7 +5124,7 @@ applyQuality(qLevel);
 if(GPU.soft)$('go').addEventListener('click',()=>setTimeout(()=>toast('Tu navegador no está usando la tarjeta gráfica: activa la aceleración por hardware en su configuración y reinícialo',9000),2600));
 // controles táctiles: cruz de 4 botones de acción en la esquina y, a su lado, una columna de botones pequeños (celular, transporte, tomar)
 {const B=$('btns'),pad=document.createElement('div'),util=document.createElement('div');pad.id='pad';util.id='util';
-  ['bPunch','bRadio','bJump','bHorn','bRun','bAct'].forEach(id=>{const e=$(id);if(e)pad.appendChild(e)});
+  ['bPunch','bRadio','bJump','bHorn','bRun','bAct','bBrake','bGas'].forEach(id=>{const e=$(id);if(e)pad.appendChild(e)});
   ['bCel','bTaxi','bEat'].forEach(id=>{const e=$(id);if(e)util.appendChild(e)});
   [...B.querySelectorAll(':scope>button')].forEach(e=>util.appendChild(e));B.append(util,pad);
   $('bMenu').addEventListener('click',()=>{if(!started)return;PAUSE.open?closePause():openPause()});
