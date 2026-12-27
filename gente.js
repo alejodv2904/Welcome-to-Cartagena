@@ -319,7 +319,7 @@ const POSES={
 // blend idle / walk / run by speed (m/s); clips are time-scaled so the feet match the ground speed
 function animate(ch,speed,dt,pose,far){const A=ch.A,t=(ch.clock=(ch.clock||0)+dt);
   shadowByDistance(ch);
-  if(pose==='sit'||pose==='car'){for(const k in A)A[k].setEffectiveWeight(k==='idle2'?1:0);ch.mixer.update(dt);if(ch.sitV&&ch.sitV.rig.ctl)seated(ch,ch.sitV);else POSES[pose](ch);return}
+  if(pose==='sit'||pose==='car'){ch.root.position.y=0;for(const k in A)A[k].setEffectiveWeight(k==='idle2'?1:0);ch.mixer.update(dt);if(ch.sitV&&ch.sitV.rig.ctl)seated(ch,ch.sitV);else POSES[pose](ch);return}
   const walkW=Math.min(1,Math.max(0,(speed-.15)/.9)),runW=Math.min(1,Math.max(0,(speed-2.6)/2));
   const wi=1-walkW,ww=walkW*(1-runW),wr=walkW*runW;
   // standing people sometimes gesture as if chatting
@@ -332,7 +332,24 @@ function animate(ch,speed,dt,pose,far){const A=ch.A,t=(ch.clock=(ch.clock||0)+dt
   // keep run in phase with walk
   if(wr>0&&ww>0){const p=A.walk.time/A.walk.getClip().duration;A.run.time=p*A.run.getClip().duration}
   ch.mixer.update(far?dt:dt);
-  const P=POSES[pose];if(P)P(ch,t)}
+  const P=POSES[pose];if(P)P(ch,t);
+  if(pose==='chair'||pose==='domino')ch.root.position.y=0;else plant(ch)}
+
+/* ---------- pies en el suelo ----------
+   La captura baja las caderas un poco de más y la suela quedaba 3 a 6 cm bajo el piso. Se toman unos puntos de la suela de cada pie
+   (de la malla en reposo) y, si alguno baja del piso, el cuerpo sube justo lo que falta. */
+const SOLES=new Map(),_fm=new THREE.Matrix4(),_fl=new THREE.Matrix4();
+function soles(ch){const g=ch.skin.geometry;let S=SOLES.get(g);if(S)return S;S=[];SOLES.set(g,S);const P=g.attributes.position,J=g.attributes.skinIndex,W=g.attributes.skinWeight,sk=ch.skin.skeleton,v=new THREE.Vector3();
+  for(const n of ['LeftFoot','RightFoot','LeftToeBase','RightToeBase']){const bi=sk.bones.indexOf(ch.bones[n]);if(bi<0)continue;const L=[];let lo=9;
+    for(let i=0;i<P.count;i++){let w=0;for(let k=0;k<4;k++)if(J.array[i*4+k]===bi)w+=W.array[i*4+k];if(w<.5)continue;L.push(i);lo=Math.min(lo,P.getY(i))}
+    // extremos de la suela: talón, punta y los dos bordes
+    const low=L.filter(i=>P.getY(i)<lo+.03),pts=new Set();for(const [x,z] of [[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]]){let b=-1,bd=-1e9;for(const i of low){const d=P.getX(i)*x+P.getZ(i)*z-P.getY(i)*2;if(d>bd){bd=d;b=i}}if(b>=0)pts.add(b)}
+    S.push({n,p:[...pts].map(i=>v.fromBufferAttribute(P,i).clone().applyMatrix4(sk.boneInverses[bi]))})}
+  return S}
+function plant(ch){const R=ch.root,e=_fm.elements;let lo=0;
+  for(const s of soles(ch)){_fm.identity();for(let b=ch.bones[s.n];b&&b!==R;b=b.parent){_fl.compose(b.position,b.quaternion,b.scale);_fm.premultiply(_fl)}
+    for(const p of s.p)lo=Math.min(lo,e[1]*p.x+e[5]*p.y+e[9]*p.z+e[13])}
+  R.position.y=-lo*R.scale.y}
 
 /* ---------- props attached to bones (metres, in the bone's frame scaled back to world size) ---------- */
 // attach at a point given in character space (metres, bind pose); the holder keeps the character's axes
