@@ -192,7 +192,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
 <script src="intro.js?v=20261227b"></script>
-<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261115b", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261119b", "gente.js?v=20261119b", "lugares.js?v=20261114a", "vehiculos.js?v=20261115a", "extra.js?v=20261227b", "celular.js?v=20261227a", "animales.js?v=20261114a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c"])</script>
+<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261115b", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261119b", "gente.js?v=20261227c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227c", "extra.js?v=20261227c", "celular.js?v=20261227a", "animales.js?v=20261114a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -3937,8 +3937,8 @@ function updateRigs(dt){const nd=Q.view>600?100:Q.view>450?75:60;const night=NIG
 const _cz=new Map();function inCentroF(v){const k=(Math.round(v.x/60))+','+(Math.round(v.z/60));let r=_cz.get(k);if(r===undefined){r=inCentro(v.x,v.z);_cz.set(k,r)}return r}
 // drivers: a small pool of seated people moved into the nearest moving vehicles
 const DRV=[];
-function seatIn(ch,v,rear){const s=v.rig.seat;const hipY=ch.model==='f'?.93:1.0;ch.mesh.position.set(rear?-s.x:s.x,s.y-hipY+(v.rig.moto?.06:.12)+(rear&&v.rig.moto?.04:0),EX.seatZ(v,rear));ch.mesh.rotation.set(0,0,0);v.rig.body.add(ch.mesh);ch.mesh.visible=true}
-function unseat(ch){if(ch.mesh.parent)ch.mesh.parent.remove(ch.mesh);ch.mesh.visible=false}
+function seatIn(ch,v,rear){ch.mesh.position.copy(EX.seatLocal(v,ch,rear));ch.mesh.rotation.set(0,0,0);v.rig.body.add(ch.mesh);ch.mesh.visible=true;ch.sitV=EX.seatInfo(v,ch,rear)}
+function unseat(ch){if(ch.mesh.parent)ch.mesh.parent.remove(ch.mesh);ch.mesh.visible=false;ch.sitV=null}
 // every vehicle close to the player has someone at the wheel (police cars get an officer)
 for(let i=0;i<QL.alta.drivers+34;i++){const cop=i<22;const ch=buildCharacter(archetype(cop?'policeMoto':rand()<.15?'vendor':'local'));ch.mesh.visible=false;DRV.push({ch,v:null,cop})}
 // agentes de tránsito que patrullan en su moto
@@ -4160,7 +4160,7 @@ $('btnSnd').addEventListener('click',()=>{muted=!muted;$('btnSnd').textContent=m
 /* ---------- input ---------- */
 const keys={};let stick={x:0,y:0},runHeld=false,lastDrag=0,started=false;
 const gameKeys=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','KeyF','KeyH','KeyQ','KeyE','Space','KeyT'];
-window.addEventListener('keydown',e=>{if(gameKeys.includes(e.code))e.preventDefault();if(e.repeat)return;keys[e.code]=true;if(!started)return;if(e.code==='KeyF'||(e.code==='Enter'))act();if(e.code==='KeyH')horn();if(e.code==='KeyT'&&!e.repeat)openSvMenu();if(e.code==='Space'&&!player.car&&!player.ride)EX.jump();if(e.code==='KeyG')EX.punch();if(e.code==='KeyR')EX.radioNext()});
+window.addEventListener('keydown',e=>{if(gameKeys.includes(e.code))e.preventDefault();if(e.repeat)return;keys[e.code]=true;if(!started)return;if(e.code==='KeyF'||(e.code==='Enter'))act();if(e.code==='KeyH')horn();if(e.code==='KeyT'&&!e.repeat)openSvMenu();if(e.code==='Space'&&!player.car&&!player.ride)EX.jump();if(e.code==='KeyG')EX.punch();if(e.code==='KeyR')EX.radioNext();if(e.code==='KeyV')camNext()});
 window.addEventListener('keyup',e=>{keys[e.code]=false});
 // trucos con el teclado: DINERO suma $ 1.000.000 cada vez (el celular lo va contando hasta el último peso) y TOMBO quita las estrellas de policía.
 // Va en captura para que la M y la B de TOMBO no abran el mapa ni gasten algo de la mochila; el menú de transporte que abre la T se cierra al final
@@ -4333,15 +4333,26 @@ function updateParked(v,dt){if(Math.abs(v.speed)<.05){v.speed=0;return}v.speed*=
 
 /* ---------- camera ---------- */
 let camD=7.5,camTy=null,camFrom=null,camBlend=0;
+// cámara del vehículo (tecla V o botón Cámara): cerca, lejos o desde adentro, a la altura de los ojos
+const CAMN=['cerca','lejos','por dentro'];let camV=0,camIn=false;try{camV=(parseInt(localStorage.getItem('cl_cam'),10)||0)%3}catch(e){}
+function camNext(){if(!player.car&&!player.ride)return;camV=(camV+1)%3;try{localStorage.setItem('cl_cam',camV)}catch(e){}toast('Cámara: '+CAMN[camV],900)}
+const _eye=new THREE.Vector3();
+function cabinCamera(v){const S=player.ch.sitV;if(!S)return false;v.mesh.updateMatrixWorld(true);v.rig.body.localToWorld(_eye.set(S.x,S.hip+.67,S.z+(v.rig.moto?.16:.0)));camera.position.copy(_eye);
+  const p=(player.cp-.38)*.9+(v.rig.moto?.42:.3),c=Math.cos(p);camera.lookAt(_eye.x+Math.sin(player.cy)*c,_eye.y-Math.sin(p)-Math.sin(v.mesh.rotation.x)*Math.cos(player.cy-v.yaw)*c,_eye.z+Math.cos(player.cy)*c);return true}
+function setLens(n,f){if(camera.near!==n||camera.fov!==f){camera.near=n;camera.fov=f;camera.updateProjectionMatrix()}}
 function updateCamera(dt){const car=player.car||player.ride;const tx=player.x,tz=player.z,gy=ground(tx,tz),tyT=gy+(car?(car.bus?2.6:1.3):1.7);
   // smooth height and distance so getting in / out of vehicles glides instead of snapping
   camTy=camTy===null?tyT:lerp(camTy,tyT,1-Math.exp(-dt*5));const ty=camTy;
   if(car&&performance.now()-lastDrag>1800&&Math.abs(car.speed)>2)player.cy=angLerp(player.cy,car.yaw+(car.speed<0?Math.PI:0),Math.min(1,dt*2.4));
   if(!car&&player.spd>1.2&&performance.now()-lastDrag>1500){const ri=readInput();if(ri.iz>.3)player.cy=angLerp(player.cy,player.yaw,Math.min(1,dt*1.3*Math.min(1,player.spd/4)))}
   if(keys.KeyQ)player.cy+=dt*1.8;if(keys.KeyE)player.cy-=dt*1.8;
-  camD=lerp(camD,car?(car.bus?17:11.5):7.5,1-Math.exp(-dt*2.2));const dist=camD,fx=Math.sin(player.cy),fz=Math.cos(player.cy),cpn=Math.cos(player.cp);let d=dist;
+  const inn=!!car&&camV===2&&!TC.ride&&camBlend<=0;if(inn!==camIn){camIn=inn;if(inn)player.cy=car.yaw;const ch=player.ch;// la cara y el pelo no se dibujan delante de los propios ojos
+    ch.root.children.forEach(o=>{if(o.name==='cara')o.visible=!inn});ch.bones.Head.children.forEach(o=>{if(!o.isBone)o.visible=!inn})}
+  if(inn&&cabinCamera(car)){setLens(.07,68);return}setLens(.4,60);
+  camD=lerp(camD,car?(camV===1?(car.bus?17:11.5):car.bus?12.5:7.2):EX.entering&&EX.boarding?5.6:7.5,1-Math.exp(-dt*2.2));const dist=camD,fx=Math.sin(player.cy),fz=Math.cos(player.cy),pit=car&&camV!==1&&!car.bus?Math.max(.07,player.cp-.2):player.cp,cpn=Math.cos(pit);let d=dist;// de cerca la cámara va más baja: por el vidrio de atrás se ve a la persona manejando
+ 
   for(let k=1;k<=10;k++){const t=k/10*dist;if(solidAt(tx-fx*cpn*t,tz-fz*cpn*t)){d=Math.max(1.8,(k-1)/10*dist-.6);break}}
-  const cx=tx-fx*cpn*d,cz=tz-fz*cpn*d,cy=Math.max(ty+Math.sin(player.cp)*d+.5,ground(cx,cz)+1.2);
+  const cx=tx-fx*cpn*d,cz=tz-fz*cpn*d,cy=Math.max(ty+Math.sin(pit)*d+.5,ground(cx,cz)+1.2);
   // opening swoop from the title-screen orbit down to the player
   if(camBlend>0&&camFrom){camBlend=Math.max(0,camBlend-dt/2);const k=camBlend*camBlend*(3-2*camBlend);camera.position.set(lerp(cx,camFrom.x,k),lerp(cy,camFrom.y,k),lerp(cz,camFrom.z,k))}else camera.position.set(cx,cy,cz);
   camera.lookAt(tx,ty+(car?.2:0),tz)}
@@ -4554,15 +4565,15 @@ function renderPause(){const box=pauseEl.querySelector('.pbtns');box.innerHTML='
   pauseEl.querySelector('.pinfo').textContent=sv?'Última partida guardada: '+when(sv.t)+' · '+fmt(sv.money):'Todavía no has guardado esta partida.';
   const pk=pauseEl.querySelector('.pkeys');pk.classList.toggle('cred',!!PAUSE.cred);
   if(PAUSE.cred){pk.innerHTML='<p>Cartagena Libre · DV STUDIOS</p><p>Calles, edificios, murallas y costa del Centro, Getsemaní, Manga, Bocagrande y alrededores tomados de OpenStreetMap (© colaboradores de OpenStreetMap, licencia ODbL); el resto de la ciudad se genera a partir de su geografía aproximada (costa, Ciénaga de la Virgen, avenidas y barrios). Texturas y cielo de Poly Haven y ambientCG (CC0). Personas: modelos de Ready Player Me y Mixamo con animaciones de captura de movimiento de Mixamo; caballo del proyecto ro.me (todos incluidos en los ejemplos de three.js). Vehículos (incluida la chiva rumbera) modelados para el juego. Barrios, bancos, cajeros y demás lugares con nombre del área detallada tomados de OpenStreetMap; las tiendas de barrio sin nombre y los locales de los barrios generados son inventados. En el radio del carro suenan en vivo, por su señal de internet, emisoras de Cartagena: Olímpica Stereo, La Reina y Radio Tiempo (Organización Radial Olímpica), Tropicana y Los40 (Caracol Radio); las demás emisoras del radio son inventadas, con música generada por el juego. Nequi, Uber, DiDi y los bancos son marcas de sus dueños, usadas solo como referencia. La altura y el color de la mayoría de los edificios son aproximados. Relieve: datos de elevación SRTM (NASA/USGS) vía Mapzen Terrain Tiles en AWS Open Data.</p>';return}
-  if(isTouch()){pk.innerHTML='<b>Joystick</b><span>caminar</span><b>◀ ▶ · Acelerar · Freno</b><span>manejar cualquier vehículo; con el Freno oprimido da reversa</span><b>Arrastrar</b><span>mover la cámara</span><b>Entrar</b><span>el botón dorado: subir, entrar, comprar, aceptar encargos</span><b>Correr · Saltar · Golpe</b><span>a pie; en el carro: Bocina y Radio</span><b>Transporte</b><span>pedir buseta, mototaxi o taxi</span><b>Celular</b><span>Nequi, banco, Uber, DiDi, Lugares, Mensajes (trucos) y mapa</span><b>Minimapa</b><span>tócalo para el mapa (pellizca para acercar)</span>';return}
-  pauseEl.querySelector('.pkeys').innerHTML='<b>Mouse</b><span>mover la cámara (clic en el juego para capturarlo)</span><b>W A S D</b><span>caminar o manejar</span><b>F</b><span>entrar, subir, aceptar encargos, comprar</span><b>T</b><span>pedir transporte: buseta, mototaxi o taxi</span><b>M</b><span>mapa de Cartagena</span><b>B · X</b><span>tomar de la mochila · devolver la canasta</span><b>Shift · C</b><span>correr (o freno de mano) · caminar despacio</span><b>Espacio · G</b><span>saltar · golpear</span><b>R · H</b><span>cambiar emisora · bocina</span><b>P</b><span>celular: Nequi, banco, Uber, DiDi, Lugares y Mensajes (escríbele a Trucos)</span><b>ESC</b><span>este menú</span>'}
+  if(isTouch()){pk.innerHTML='<b>Joystick</b><span>caminar</span><b>◀ ▶ · Acelerar · Freno</b><span>manejar cualquier vehículo; con el Freno oprimido da reversa</span><b>Arrastrar</b><span>mover la cámara</span><b>Entrar</b><span>el botón dorado: subir, entrar, comprar, aceptar encargos</span><b>Correr · Saltar · Golpe</b><span>a pie; en el carro: Bocina, Radio y Cámara (cerca, lejos o por dentro)</span><b>Transporte</b><span>pedir buseta, mototaxi o taxi</span><b>Celular</b><span>Nequi, banco, Uber, DiDi, Lugares, Mensajes (trucos) y mapa</span><b>Minimapa</b><span>tócalo para el mapa (pellizca para acercar)</span>';return}
+  pauseEl.querySelector('.pkeys').innerHTML='<b>Mouse</b><span>mover la cámara (clic en el juego para capturarlo)</span><b>W A S D</b><span>caminar o manejar</span><b>F</b><span>entrar, subir, aceptar encargos, comprar</span><b>T</b><span>pedir transporte: buseta, mototaxi o taxi</span><b>M</b><span>mapa de Cartagena</span><b>B · X</b><span>tomar de la mochila · devolver la canasta</span><b>Shift · C</b><span>correr (o freno de mano) · caminar despacio</span><b>Espacio · G</b><span>saltar · golpear</span><b>R · H</b><span>cambiar emisora · bocina</span><b>V</b><span>en un vehículo: cámara cerca, lejos o por dentro</span><b>P</b><span>celular: Nequi, banco, Uber, DiDi, Lugares y Mensajes (escríbele a Trucos)</span><b>ESC</b><span>este menú</span>'}
 function openPause(){if(!started||PAUSE.open)return;PAUSE.open=true;PAUSE.at=performance.now();driveRelease();renderPause();pauseEl.classList.add('on');syncLock();for(const k in keys)keys[k]=false}
 function closePause(noLock){if(!PAUSE.open)return;PAUSE.open=false;pauseEl.classList.remove('on');if(!noLock)lockMouse()}
 function saveGame(){const P=EX.P;const d={v:1,t:Date.now(),x:player.x,z:player.z,yaw:player.yaw,money,h:gameH,en:P.en,max:P.max,inv:P.inv,spec:P.spec,uni:P.uni,cel:CEL.save()};
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(d));toast('Partida guardada',1500);return true}catch(e){toast('No se pudo guardar: el navegador no permite guardar datos',2600);return false}}
 function loadGame(){const d=savedInfo();if(!d){toast('No hay partida guardada',1400);return false}
   if(player.car||player.ride||TC.ride||EX.inside){toast('Bájate del vehículo o sal del local para cargar la partida',2000);return false}
-  let x=d.x,z=d.z;if(solidAt(x,z)||!onLand(x,z)){const r=nearestRoad(x,z,200,s=>!s.walk);if(r){x=r.x;z=r.z}}
+  EX.cancelEnt();let x=d.x,z=d.z;if(solidAt(x,z)||!onLand(x,z)){const r=nearestRoad(x,z,200,s=>!s.walk);if(r){x=r.x;z=r.z}}
   player.x=x;player.z=z;player.yaw=player.cy=d.yaw||0;money=d.money|0;$('money').textContent=fmt(money);gameH=d.h||10;
   const P=EX.P;P.en=d.en||100;P.max=d.max||100;P.inv=Array.isArray(d.inv)?d.inv:[];if(d.spec)EX.setSpec(d.spec);P.uni=Object.assign({mat:false,cred:0,grado:false,donde:''},d.uni||{});CEL.load(d.cel);
   W=0;renderStars();player.mesh.position.set(x,standY(x,z),z);updateTiles(x,z);camFrom=null;toast('Partida cargada',1500);return true}
@@ -4962,7 +4973,7 @@ function policeNear(x,z,r){for(const v of vehicles)if(v.type==='police'&&dist2(v
 function spawnCop(){for(let t=0;t<40;t++){const n=nodeNear(150,280);if(n<0)continue;const N=GRAPH.nodes[n];const d=dist2(N.x,N.z,player.x,player.z);if(d<150||d>280)continue;const adj=PADJ.get(n);const B=GRAPH.nodes[adj[0].to];
   const v=newVehicle(N.x,N.z,Math.atan2(B.x-N.x,B.z-N.z),'police');v.chase=true;v.stuck=0;cops.push(v);return v}return null}
 function releaseCops(){for(const v of cops){v.chase=false;if(v.mesh.visible&&dist2(v.x,v.z,player.x,player.z)<200){v.ai=true;if(!placeAI(v,false)){scene.remove(v.mesh);vehicles.splice(vehicles.indexOf(v),1)}}else{scene.remove(v.mesh);vehicles.splice(vehicles.indexOf(v),1)}}cops.length=0}
-function arrest(){const loss=Math.max(15000,Math.round(money*.2/1000)*1000);money=Math.max(0,money-loss);$('money').textContent=fmt(money);
+function arrest(){EX.cancelEnt();const loss=Math.max(15000,Math.round(money*.2/1000)*1000);money=Math.max(0,money-loss);$('money').textContent=fmt(money);
   if(player.ride){const v=player.ride;player.ride=null;unseat(player.ch);scene.add(player.mesh);player.mesh.visible=true;player.x=v.x+Math.cos(v.yaw)*2.6;player.z=v.z-Math.sin(v.yaw)*2.6;closeRideMenu();releaseService()}
   if(player.car){const v=player.car;player.car=null;unseat(player.ch);scene.add(player.mesh);player.mesh.visible=true;player.mesh.rotation.set(0,v.yaw,0);player.x=v.x+Math.cos(v.yaw)*2.8;player.z=v.z-Math.sin(v.yaw)*2.8;if(solidAt(player.x,player.z)){player.x=v.x;player.z=v.z}}
   W=0;renderStars();releaseCops();toast('¡Arrestado! Multa de '+fmt(loss),2600)}
@@ -4986,7 +4997,7 @@ function downPose(p,dt){p.down-=dt;const k=p.down>1?Math.min(1,(5-p.down)*5):Mat
 
 /* ---------- calle viva: locales, interiores, radio, postes, semáforos, grupos de gente ---------- */
 const NIGHTMATS=[];
-const EX=window.EXTRA({outer:(x,z)=>!(x>CD.OSMR[0]&&x<CD.OSMR[2]&&z>CD.OSMR[1]&&z<CD.OSMR[3]),THREE,scene,camera,renderer,player,PPL,buildCharacter,archetype,animate,ground,onLand,solidAt,inPoly,signedArea,nearestRoad,onCarriage,roadW,GRAPH,RW,RLIFT,MAP,LM,zoneName,inCentro,isBoca,
+const EX=window.EXTRA({VK,camNext,outer:(x,z)=>!(x>CD.OSMR[0]&&x<CD.OSMR[2]&&z>CD.OSMR[1]&&z<CD.OSMR[3]),THREE,scene,camera,renderer,player,PPL,buildCharacter,archetype,animate,ground,onLand,solidAt,inPoly,signedArea,nearestRoad,onCarriage,roadW,GRAPH,RW,RLIFT,MAP,LM,zoneName,inCentro,isBoca,
   toast,fmt,chime,crash,tone,crime,policeNear,isTouch,rand,pick,rr,hash,dist2,clamp,lerp,angLerp,instChunks,place,tiles,TILE,ALLP,LOWEND,heroSpec:HERO_SPEC,nightMats:NIGHTMATS,
   get NIGHT(){return NIGHT},get Q(){return Q},standY,getMoney:()=>money,setMoney:n=>{money=Math.max(0,Math.round(n));$('money').textContent=fmt(money)},getH:()=>gameH,setH:h=>{gameH=((h%24)+24)%24},getAC:()=>AC,getOut:()=>COMP,isMuted:()=>muted});
 EX.init();money=60000;$('money').textContent=fmt(money);
@@ -5125,7 +5136,7 @@ if(GPU.soft)$('go').addEventListener('click',()=>setTimeout(()=>toast('Tu navega
 // controles táctiles: cruz de 4 botones de acción en la esquina y, a su lado, una columna de botones pequeños (celular, transporte, tomar)
 {const B=$('btns'),pad=document.createElement('div'),util=document.createElement('div');pad.id='pad';util.id='util';
   ['bPunch','bRadio','bJump','bHorn','bRun','bAct','bBrake','bGas'].forEach(id=>{const e=$(id);if(e)pad.appendChild(e)});
-  ['bCel','bTaxi','bEat'].forEach(id=>{const e=$(id);if(e)util.appendChild(e)});
+  ['bCel','bTaxi','bEat','bCam'].forEach(id=>{const e=$(id);if(e)util.appendChild(e)});
   [...B.querySelectorAll(':scope>button')].forEach(e=>util.appendChild(e));B.append(util,pad);
   $('bMenu').addEventListener('click',()=>{if(!started)return;PAUSE.open?closePause():openPause()});
   if(isTouch())$('miniTag').textContent='Toca · mapa'}

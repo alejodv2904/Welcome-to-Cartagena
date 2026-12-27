@@ -254,11 +254,11 @@ function create(sp){const kind=sp.model||'m';const M=models[kind];const O=outfit
   const mixer=new THREE.AnimationMixer(root);const A={};for(const k in M.clips){A[k]=mixer.clipAction(M.clips[k]);A[k].play();A[k].setEffectiveWeight(0)}
   A.idle.setEffectiveWeight(1);
   const g=new THREE.Group();g.add(root);const s=sp.scale||1;root.scale.multiplyScalar(s);
-  const rest={};for(const n in bones)rest[n]=bones[n].quaternion.clone();
+  const rest={},hip0=bones.Hips.position.clone();for(const n in bones)rest[n]=bones[n].quaternion.clone();
   // barba: completa, candado o bigote (si no viene dicha, se escoge al azar)
   const br=Math.random(),bv=sp.beard&&kind==='m'?(typeof sp.beard==='string'?sp.beard:br<.6?'full':br<.88?'goatee':'stache'):null;
   const ch0={props:[]};const hm=makeHair(root,bones,kind,sp.hair,bv,hairC,ch0);
-  return{mesh:g,root,skin:mesh,mixer,A,bones,rest,sp,model:kind,hairMesh:hm,phase:Math.random()*10,talk:0,talkT:0,w:{idle:1,walk:0,run:0},props:[]}}
+  return{mesh:g,root,skin:mesh,mixer,A,bones,rest,hip0,sp,model:kind,hairMesh:hm,phase:Math.random()*10,talk:0,talkT:0,w:{idle:1,walk:0,run:0},props:[]}}
 
 
 /* ---------- sombras solo para la gente cercana: cada persona animada pesa unos 16.000 triángulos y la sombra la dibuja otra vez ---------- */
@@ -273,6 +273,35 @@ function aim(ch,name,x,y,z,blend){const b=ch.bones[name];if(!b)return;const c=b.
   ch.mesh.getWorldQuaternion(_mq);const want=new THREE.Vector3(x,y,z).normalize().applyQuaternion(_mq);
   _sw.setFromUnitVectors(_b,want);if(blend!==undefined&&blend<1)_sw.slerp(new THREE.Quaternion(),1-blend);
   b.parent.getWorldQuaternion(_pw);const inv=_pw.clone().invert();b.quaternion.premultiply(inv.multiply(_sw).multiply(_pw));b.updateMatrixWorld(true)}
+// cadena de dos huesos (brazo o pierna): lleva la mano o el pie a un punto del mundo; pole dice hacia dónde apunta el codo o la rodilla
+const ikT=new THREE.Vector3(),ikD=new THREE.Vector3(),ikE=new THREE.Vector3(),ikP=new THREE.Vector3(),ikQ=new THREE.Quaternion();
+const LIMB={LA:['LeftArm','LeftForeArm','LeftHand'],RA:['RightArm','RightForeArm','RightHand'],LL:['LeftUpLeg','LeftLeg','LeftFoot'],RL:['RightUpLeg','RightLeg','RightFoot']};
+function reach(ch,limb,T,px,py,pz,blend){const L=LIMB[limb],a=ch.bones[L[0]],b=ch.bones[L[1]],c=ch.bones[L[2]];if(blend!==undefined&&blend<=.01)return;
+  a.getWorldPosition(_a);b.getWorldPosition(_b);c.getWorldPosition(ikE);const l1=_a.distanceTo(_b),l2=_b.distanceTo(ikE);
+  ikD.copy(T).sub(_a);let d=ikD.length()||1e-4;ikD.divideScalar(d);d=Math.min(l1+l2-.004,Math.max(Math.abs(l1-l2)+.02,d));ikT.copy(_a).addScaledVector(ikD,d);
+  ch.mesh.getWorldQuaternion(ikQ);ikP.set(px,py,pz).applyQuaternion(ikQ);ikP.addScaledVector(ikD,-ikP.dot(ikD)).normalize();
+  const x=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-x*x));ikE.copy(_a).addScaledVector(ikD,x).addScaledVector(ikP,h);
+  ikQ.invert();const u=ikE.clone().sub(_a).applyQuaternion(ikQ),v=ikT.clone().sub(ikE).applyQuaternion(ikQ);aim(ch,L[0],u.x,u.y,u.z,blend);aim(ch,L[1],v.x,v.y,v.z,blend)}
+/* sentado en un vehículo (rig de vehiculos.js): las manos van al timón o al manubrio, los pies a los pedales o estribos.
+   k<1 mezcla con la pose que ya trae (para subir y bajar). ch.sitV={rig,rear,z,x} lo pone el juego al sentar a la persona */
+const ikH=new THREE.Vector3();
+function straighten(ch,k){const H=ch.bones.Hips;H.quaternion.slerp(ch.rest.Hips,k);H.position.lerp(ch.hip0,k);for(const n of ['Spine','Spine1','Spine2','Neck','Head'])ch.bones[n].quaternion.slerp(ch.rest[n],k*.85)}
+function seated(ch,S,k){if(k===undefined)k=1;const R=S.rig,c=R.ctl,B=R.body,t=ch.clock||0;if(!c)return;const W=(x,y,z)=>B.localToWorld(ikH.set(x,y,z));const moto=!!c.moto;
+  if(S.rear){// pasajero: manos sobre los muslos, pies en el piso (o en los estribos de atrás)
+    straighten(ch,k);aim(ch,'Spine',0,1,c.rlean||(moto?.12:-.12),k);const x=S.x,z=S.z,y=S.hip;
+    for(const s of [1,-1]){const f=c.rfeet?c.rfeet[s>0?0:1]:[x+s*.12,(S.fl!==undefined?S.fl:c.fl||0)+.1,z+(S.aisle?.42:.5)];reach(ch,s>0?'LL':'RL',W(f[0],f[1],f[2]),s*.12,1,.35,k);aim(ch,s>0?'LeftFoot':'RightFoot',s*.12,-.3,1,k);
+      reach(ch,s>0?'LA':'RA',W(x+s*(moto?.17:.13),y+(moto?.12:.1),z+(moto?.3:.27)),s*.8,-.5,-.5,k)}
+    return}
+  straighten(ch,k);aim(ch,'Spine',0,1,(c.lean||0)+Math.sin(t*1.6)*.006,k);if(c.lean)aim(ch,'Neck',0,1,.12,k);
+  aim(ch,'Head',-R.steerA*-.25,1,.06,k*.8);
+  let feet=c.feet;if(c.crank){const a=R.spin/.34*.42;feet=[1,-1].map(s=>[c.crank[0]+s*.09,c.crank[1]+.05+Math.sin(a)*s*c.crank[3],c.crank[2]-.06+Math.cos(a)*s*c.crank[3]])}
+  for(const s of [1,-1]){let f=feet[s>0?0:1],x=f[0],y=f[1],z=f[2];if(moto&&s>0&&R.footDown>.01){const q=R.footDown;x+=(.3-x)*q;y+=(.1-y)*q;z+=(.02-z)*q}
+    reach(ch,s>0?'LL':'RL',W(x,y,z),s*(moto?.45:.18),moto?.4:1,moto?1:.35,k);aim(ch,s>0?'LeftFoot':'RightFoot',s*.12,moto?-.25:.15,1,k);
+    let hx,hy,hz;if(c.wheel){const w=c.wheel,a=-R.steerA*2.1+(s>0?.12:Math.PI-.12),ct=Math.cos(w.t),sn=Math.sin(w.t),lx=Math.cos(a)*w.r,ly=Math.sin(a)*w.r,o=-.065;hx=w.x+lx*1.04;hy=w.y+ly*ct-o*sn;hz=w.z+ly*sn+o*ct}
+    else if(c.bar){hx=s*c.bar[0];hy=c.bar[1]+.02;hz=c.bar[2]-.075}else{const q=c.hands[s>0?0:1];[hx,hy,hz]=q}
+    reach(ch,s>0?'LA':'RA',W(hx,hy,hz),s*(moto?.9:.55),-.8,-.3,k);aimHand(ch,s,c,k)}}
+// la mano sigue la línea del antebrazo hacia el agarre
+function aimHand(ch,s,c,k){const b=ch.bones[s>0?'LeftHand':'RightHand'];b.quaternion.slerp(ch.rest[s>0?'LeftHand':'RightHand'],k)}
 const POSES={
   sit(ch){// seated: thighs forward, shins down, hands forward on a wheel / handlebar
     aim(ch,'LeftUpLeg',.12,-.12,1);aim(ch,'RightUpLeg',-.12,-.12,1);aim(ch,'LeftLeg',.02,-1,.25);aim(ch,'RightLeg',-.02,-1,.25);
@@ -290,7 +319,7 @@ const POSES={
 // blend idle / walk / run by speed (m/s); clips are time-scaled so the feet match the ground speed
 function animate(ch,speed,dt,pose,far){const A=ch.A,t=(ch.clock=(ch.clock||0)+dt);
   shadowByDistance(ch);
-  if(pose==='sit'||pose==='car'){for(const k in A)A[k].setEffectiveWeight(k==='idle2'?1:0);ch.mixer.update(dt);POSES[pose](ch);return}
+  if(pose==='sit'||pose==='car'){for(const k in A)A[k].setEffectiveWeight(k==='idle2'?1:0);ch.mixer.update(dt);if(ch.sitV&&ch.sitV.rig.ctl)seated(ch,ch.sitV);else POSES[pose](ch);return}
   const walkW=Math.min(1,Math.max(0,(speed-.15)/.9)),runW=Math.min(1,Math.max(0,(speed-2.6)/2));
   const wi=1-walkW,ww=walkW*(1-runW),wr=walkW*runW;
   // standing people sometimes gesture as if chatting
@@ -313,4 +342,4 @@ function attachAt(ch,boneName,obj,X,Y,Z){const b=ch.bones[boneName];if(!b)return
 function attach(ch,boneName,obj,x,y,z,rx,ry,rz){const b=ch.bones[boneName];if(!b)return;ch.root.updateMatrixWorld(true);const ws=b.getWorldScale(new THREE.Vector3()).x/ch.root.scale.x;
   const holder=new THREE.Group();holder.scale.setScalar(1/ws);b.add(holder);obj.position.set(x,y,z);obj.rotation.set(rx||0,ry||0,rz||0);holder.add(obj);ch.props.push(obj);return obj}
 
-return{create,animate,attach,attachAt,models,POSES,aim,setShadowCenter}};
+return{reach,seated,straighten,create,animate,attach,attachAt,models,POSES,aim,setShadowCenter}};
