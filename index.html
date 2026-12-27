@@ -192,7 +192,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
 <script src="intro.js?v=20261227b"></script>
-<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261115b", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261119b", "gente.js?v=20261227c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "extra.js?v=20261227c", "celular.js?v=20261227b", "animales.js?v=20261114a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c"])</script>
+<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261115b", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261119b", "piso.js?v=20261227a", "gente.js?v=20261227d", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "extra.js?v=20261227c", "celular.js?v=20261227b", "animales.js?v=20261114a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -539,7 +539,11 @@ function surfLift(x,z){const k=Math.round(x*2)*1e6+Math.round(z*2);let v=SLC.get
     if(s.ty<=4&&!s.walk&&d<=hw+2.45&&d>hw&&RLIFT[s.ty]+.17>walk){const px=s.ax+ex*t,pz=s.az+ez*t;if(s.br||walkFree(px,pz,(x-px)/d,(z-pz)/d,hw,roadKey(s),s.ty))walk=RLIFT[s.ty]+.17}}}
   if(!v&&walk)v=walk;for(const st of TC_ST){const dx=x-st.x,dz=z-st.z;const al=dx*st.tx+dz*st.tz,pp=Math.abs(-dx*st.tz+dz*st.tx);if(pp>=st.hw)continue;if(Math.abs(al)<st.hl)v=Math.max(v,st.top);else if(st.rl){const e=-al-st.hl;if(e>=0&&e<st.rl)v=Math.max(v,st.base+(st.top-st.base)*(1-e/st.rl))}}
   if(SLC.size>80000)SLC.clear();SLC.set(k,v);return v}
-const standY=(x,z)=>ground(x,z)+surfLift(x,z);
+const baseY=(x,z)=>ground(x,z)+surfLift(x,z);
+// cerca del jugador, la altura de lo que de verdad está dibujado (piso.js); lejos, la calculada
+let PISO=null;const standY=(x,z)=>PISO?PISO.standY(x,z):baseY(x,z);
+// en las estaciones de Transcaribe manda la tarima calculada (se pasa por los torniquetes)
+const inStation=(x,z)=>{for(const s of TC_ST){const dx=x-s.x,dz=z-s.z;if(Math.abs(-dx*s.tz+dz*s.tx)<s.hw+.6&&Math.abs(dx*s.tx+dz*s.tz)<s.hl+(s.rl||0)+1)return true}return false};
 const colObj=c=>new THREE.Color(c);
 // expand a polyline into points, subdividing where the terrain bends so ribbons follow it (on a steady slope, or flat ground, nothing is added)
 function densSeg(ax,az,ga,bx,bz,gb,P,dep){const L=Math.hypot(bx-ax,bz-az);if(L<5||dep>9)return;const n=Math.ceil(L/3);let bd=0,bt=0;
@@ -1561,7 +1565,7 @@ const INDIA=(function(){const l=LM.byName('India Catalina');if(!l)return null;le
   const stone=mat('#d9cdb4'),dark=mat('#b9ab90');
   const bronze=new THREE.MeshPhongMaterial({color:'#7a5a2e',specular:0x6b5a3a,shininess:40});
   const add=(g,m,px,py,pz,rx,ry,rz)=>{const o=new THREE.Mesh(g,m);o.position.set(px,py,pz);o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=true;o.receiveShadow=true;grp.add(o);return o};
-  add(new THREE.CylinderGeometry(7,7.4,.4,32),dark,0,.2,0);add(new THREE.CylinderGeometry(4.2,4.6,.6,24),stone,0,.7,0);
+  add(new THREE.CylinderGeometry(7,7.4,.4,32),dark,0,.2,0);add(new THREE.CylinderGeometry(5.3,5.5,.3,32),stone,0,.55,0);add(new THREE.CylinderGeometry(4.2,4.4,.3,32),stone,0,.85,0);
   add(new THREE.BoxGeometry(2.6,3.6,2.6),stone,0,2.8,0);add(new THREE.BoxGeometry(3,.35,3),dark,0,4.75,0);add(new THREE.BoxGeometry(3,.35,3),dark,0,1.15,0);
   // figure (about 4 m tall): legs, skirt, torso, arms forward, head, feather crown
   for(const s of [-1,1])add(new THREE.CylinderGeometry(.16,.12,1.5,10),bronze,s*.22,5.7,0,0,0,s*.05);
@@ -1570,7 +1574,7 @@ const INDIA=(function(){const l=LM.byName('India Catalina');if(!l)return null;le
   add(new THREE.SphereGeometry(.3,12,8),bronze,0,8.75,0);
   for(const s of [-1,1]){add(new THREE.CylinderGeometry(.09,.08,1.1,8),bronze,s*.45,8.05,.38,-1.05,0,s*.25);add(new THREE.SphereGeometry(.1,8,6),bronze,s*.55,7.85,.9)}
   for(let k=0;k<9;k++){const a=(k-4)*.3;add(new THREE.BoxGeometry(.08,.62,.02),bronze,Math.sin(a)*.24,9.1+Math.cos(a)*.08,-Math.cos(a)*.08-.06,-.25,a,0)}
-  addSolidPoly([x-2.5,z-2.5,x+2.5,z-2.5,x+2.5,z+2.5,x-2.5,z+2.5]);l.x=x;l.z=z;if(l.sprite)l.sprite.position.set(x,y+14,z);
+  addSolidPoly([x-1.5,z-1.5,x+1.5,z-1.5,x+1.5,z+1.5,x-1.5,z+1.5]);l.x=x;l.z=z;if(l.sprite)l.sprite.position.set(x,y+14,z);
   // the player starts on the plaza looking at the monument
   let px=x,pz=z+8;for(let a=0;a<TAU;a+=TAU/12){const qx=x+Math.sin(a)*8,qz=z+Math.cos(a)*8;if(onLand(qx,qz)&&!solidAt(qx,qz)){px=qx;pz=qz;break}}
   return{x,z,px,pz,yaw:Math.atan2(x-px,z-pz)}})();
@@ -3448,6 +3452,7 @@ function archetype(kind){const sp={sex:rand()<.5?'F':'M',skin:pick(rand()<.85?SK
 const startL=LM.byName('Plaza de los Coches')||LM[0];
 const HERO_SPEC={sex:'M',skin:'#a86f48',hairC:'#1b1310',hairStyle:'short',beard:true,top:'#161616',sleeve:1,bottom:'#7fa6d1',jeans:true,belt:true,hem:1.0,shoes:'#f2f2f2',crossbag:true,scale:1.02};const hero=buildCharacter(HERO_SPEC);
 const player={x:INDIA?INDIA.px:startL.mx,z:INDIA?INDIA.pz:startL.mz,yaw:INDIA?INDIA.yaw:0,mesh:hero.mesh,ch:hero,car:null,walk:0,cy:INDIA?INDIA.yaw:0,cp:.38,spd:0};
+PISO=window.PISO({THREE,player,ground,groundRaw,baseY,exempt:inStation,MATS,moveOnLand,collide,onLand,chunkMeshes:function*(){for(const c of CHK.values())if(tileDist(c,player.x,player.z)<400)yield*c.meshes}});PISO.snapshot(scene);
 scene.add(player.mesh);
 
 // pedestrians walk along the sidewalks of the street graph (both directions), others stand in plazas
@@ -3693,7 +3698,7 @@ let VID=0;function newVehicle(x,z,yaw,type,color,mod){type=type||'car';const mod
   const design=type==='police'?'motopol':type==='transito'?'mototra':modelo?modelo:type==='camion'?pick(['camion','estacas']):type;
   const rig=VK.build(design,col);rig.root.rotation.order='YXZ';if(rig.horse)addHorse(rig);scene.add(rig.root);const S=VSPEC[type];
   const v={vid:VID++,mesh:rig.root,rig,x,z,yaw,py:yaw,speed:0,ai:false,r:S.r,len:(modelo||type==='taxi')&&!rig.moto?rig.len:S.len,type,modelo:type==='taxi'?'picanto':modelo,taxi:type==='taxi',bus:type==='bus'||type==='busart'||type==='buseta'||type==='chiva'||type==='camion',hp:100,spec:S,col};vehicles.push(v);syncCar(v);return v}
-const vehY=v=>v.tc?ground(v.x,v.z)+RLIFT[0]+.03:v.ai&&v.e>=0&&GRAPH.edges[v.e]&&!v.chase?ground(v.x,v.z)+RLIFT[GRAPH.edges[v.e].ty]:standY(v.x,v.z);
+const vehY=v=>v.tc?ground(v.x,v.z)+RLIFT[0]+.03:v.ai&&v.e>=0&&GRAPH.edges[v.e]&&!v.chase?ground(v.x,v.z)+RLIFT[GRAPH.edges[v.e].ty]:baseY(v.x,v.z);
 // on slopes the vehicle tilts with the ground: pitch from the wheels in front and behind, roll from both sides (motorcycles stay upright)
 function syncCar(v){let y=vehY(v),pitch=0,roll=0;
   if(hilly(v.x,v.z)){const sn=Math.sin(v.yaw),cs=Math.cos(v.yaw),h=v.len*.4,w=Math.max(.3,(v.rig.wid||1.6)*.42);
@@ -4309,10 +4314,10 @@ function act(){if(!started||rideOpen()||tcOpen()||PAUSE.open||BIG.open)return;if
     player.car=null;unseat(player.ch);scene.add(player.mesh);player.mesh.visible=true;player.yaw=v.yaw;EX.exitCar(v,{quick:Math.abs(v.speed)>3},()=>{})}}
 function updateFoot(dt,inp){const f=[Math.sin(player.cy),Math.cos(player.cy)],r=[-f[1],f[0]];
   let mx=f[0]*inp.iz+r[0]*inp.ix,mz=f[1]*inp.iz+r[1]*inp.ix;const m=Math.hypot(mx,mz);let sp=0;
-  if(m>.08){sp=(keys.KeyC?1.5:inp.run&&EX.canSprint()?7.6:4.4)*Math.min(1,m);if(m<.45)sp=Math.min(sp,1.6);mx/=m;mz/=m;const ox=player.x,oz=player.z;moveOnLand(player,player.x+mx*sp*dt,player.z+mz*sp*dt);collide(player,.4);
+  if(m>.08){sp=(keys.KeyC?1.5:inp.run&&EX.canSprint()?7.6:4.4)*Math.min(1,m);if(m<.45)sp=Math.min(sp,1.6);mx/=m;mz/=m;const ox=player.x,oz=player.z;PISO.walk(mx*sp*dt,mz*sp*dt);
     sp=Math.min(sp,dist2(ox,oz,player.x,player.z)/Math.max(dt,1e-3));player.yaw=angLerp(player.yaw,Math.atan2(mx,mz),Math.min(1,dt*12))}
   player.spd=lerp(player.spd,sp,Math.min(1,dt*8));if(player.waveT>0)player.waveT-=dt;animate(player.ch,player.spd,dt,player.waveT>0&&player.spd<1.2?'wave':'');
-  player.mesh.position.set(player.x,standY(player.x,player.z),player.z);player.mesh.rotation.y=player.yaw;EX.footPost(dt,inp)}
+  player.mesh.position.set(player.x,PISO.drawY(dt),player.z);player.mesh.rotation.y=player.yaw;EX.footPost(dt,inp)}
 function updateDriven(v,dt,inp){const thr=inp.iz,hb=inp.run,S=v.spec,top=S.top*(v.hp>0?1:.15);
   if(thr>.05)v.speed+=(v.speed<-.5?30:S.acc*(1-Math.max(0,v.speed)/(top+6)))*thr*dt;
   else if(thr<-.05){if(v.speed>.5)v.speed-=30*-thr*dt;else v.speed+=9*thr*dt*(1+v.speed/-14)}
@@ -4348,7 +4353,7 @@ const _eye=new THREE.Vector3();
 function cabinCamera(v){const S=player.ch.sitV;if(!S)return false;v.mesh.updateMatrixWorld(true);v.rig.body.localToWorld(_eye.set(S.x,S.hip+.67,S.z+(v.rig.moto?.16:.0)));camera.position.copy(_eye);
   const p=(player.cp-.38)*.9+(v.rig.moto?.42:.3),c=Math.cos(p);camera.lookAt(_eye.x+Math.sin(player.cy)*c,_eye.y-Math.sin(p)-Math.sin(v.mesh.rotation.x)*Math.cos(player.cy-v.yaw)*c,_eye.z+Math.cos(player.cy)*c);return true}
 function setLens(n,f){if(camera.near!==n||camera.fov!==f){camera.near=n;camera.fov=f;camera.updateProjectionMatrix()}}
-function updateCamera(dt){const car=player.car||player.ride;const tx=player.x,tz=player.z,gy=ground(tx,tz),tyT=gy+(car?(car.bus?2.6:1.3):1.7);
+function updateCamera(dt){const car=player.car||player.ride;const tx=player.x,tz=player.z,gy=car?ground(tx,tz):Math.max(ground(tx,tz),(player.vyS||0)-.12),tyT=gy+(car?(car.bus?2.6:1.3):1.7);
   // smooth height and distance so getting in / out of vehicles glides instead of snapping
   camTy=camTy===null?tyT:lerp(camTy,tyT,1-Math.exp(-dt*5));const ty=camTy;
   if(car&&performance.now()-lastDrag>1800&&Math.abs(car.speed)>2)player.cy=angLerp(player.cy,car.yaw+(car.speed<0?Math.PI:0),Math.min(1,dt*2.4));
@@ -5114,7 +5119,7 @@ const RAIN=(function(){const mo=new Date().getMonth(),wet=mo>=3&&mo<=10,MAXN=500
   // para probar: window.__lluvia_ya() hace llover ahora
   window.__lluvia_ya=(s)=>{S.left=s||120;S.amt=1};
   return{update,S,get w(){return S.w}}})();
-function step(dt,now){simT+=dt;
+function step(dt,now){simT+=dt;if(!EX.inside)PISO.update(dt);
   updateDay(started?dt:0);updateSuper(dt);placeSun(player.x,player.z);PPL.setShadowCenter(player.x,player.z,Q.shPpl);if(Q.shadow&&frameNo%Q.every===0)renderer.shadowMap.needsUpdate=true;
   window.__water.offset.x+=dt*.004;window.__water.offset.y+=dt*.0025;BOATS.update(dt,player.x,player.z,simT);RAIN.update(dt);
   if(started&&EX.inside){EX.updateInside(dt,EX.menu?{ix:0,iz:0,run:false}:readInput());updateDay(0);EX.update(dt,now/1000);updateTrafficSnd(dt)}
@@ -5155,7 +5160,7 @@ $('go').disabled=false;$('go').textContent='Jugar';$('start').classList.add('rea
 $('go').addEventListener('click',()=>{document.documentElement.classList.add('playing');goLandscape();initAudio();initAmbient();initTrafficSnd();if(AC&&AC.state==='suspended')AC.resume();started=true;camFrom=camera.position.clone();camBlend=1;{const st=$('start');st.classList.add('gone');setTimeout(()=>{st.style.display='none'},750)}$('hud').hidden=false;initOffers();toast('Bienvenido a Cartagena',2200);lockMouse()});
 {const sv=savedInfo();if(sv){const b=document.createElement('button');b.id='goLoad';b.textContent='Continuar partida guardada';b.style.cssText='margin:8px 0 0 10px;font:400 20px var(--display);background:#1f9aa6;color:#fff;border:0;border-radius:6px;padding:12px 22px;cursor:pointer';$('go').after(b);
   b.addEventListener('click',()=>{$('go').click();setTimeout(()=>loadGame(),50)})}}
-window.__TORRE=TORRE;window.__city={CHK,GSEGS,lotsOf,segStyle,roadSegs,MAPICONS,SPECIAL,chunkBuild,LM,MALL_SHOPS,CHURCH_NAMES,solidAt,onLand,isWater,roadClear,inSpecial,onCarriage};window.__tc=TCW;window.__tcb=TC;window.__hl=HAILERS;window.__offers=OFFERS;window.__EX=EX;window.__CEL=CEL;window.__ANI=ANI;window.__M=M;window.__tcDoor=tcDoor;window.__dbg={jam:()=>{const n=nodeNear(30,80);const N=GRAPH.nodes[n];TRA.J={x:N.x,z:N.z};TRA.cd=0;const ok=traSpawn(TRA.J);if(ok){TRA.state='coming';TRA.t=0;TRA.arrived=false}return[ok,N.x,N.z]},tp:(x,z,cy)=>{const r=nearestRoad(x,z,400,s=>!s.walk);player.x=r?r.x+2:x;player.z=r?r.z+2:z;if(cy!==undefined)player.cy=cy;camTy=null;camBlend=0;updateTiles(player.x,player.z);updateChunks(player.x,player.z,1e9);return[player.x,player.z,zoneName(player.x,player.z)]},setH:h=>{gameH=h},setW:n=>{W=n;renderStars()},cops:()=>cops.length,state:()=>({W,arrestT,money,hp:player.car?player.car.hp:null,gameH})};window.__gy=ground;window.__gyRaw=groundRaw;window.__hilly=hilly;window.__isW=isWater;window.__TL=TL;window.__r=renderer;window.__scene=scene;window.__cam=camera;window.__game={findRoute,TRA,CR,player,vehicles,LM,GRAPH,solids,tiles,STAY,peds,RES,DRV,EX,SV,hail,act,cops,get W(){return W}};
+window.__TORRE=TORRE;window.__city={CHK,GSEGS,lotsOf,segStyle,roadSegs,MAPICONS,SPECIAL,chunkBuild,LM,MALL_SHOPS,CHURCH_NAMES,solidAt,onLand,isWater,roadClear,inSpecial,onCarriage};window.__tc=TCW;window.__tcb=TC;window.__hl=HAILERS;window.__offers=OFFERS;window.__EX=EX;window.__CEL=CEL;window.__ANI=ANI;window.__M=M;window.__tcDoor=tcDoor;window.__dbg={jam:()=>{const n=nodeNear(30,80);const N=GRAPH.nodes[n];TRA.J={x:N.x,z:N.z};TRA.cd=0;const ok=traSpawn(TRA.J);if(ok){TRA.state='coming';TRA.t=0;TRA.arrived=false}return[ok,N.x,N.z]},tp:(x,z,cy)=>{const r=nearestRoad(x,z,400,s=>!s.walk);player.x=r?r.x+2:x;player.z=r?r.z+2:z;if(cy!==undefined)player.cy=cy;camTy=null;camBlend=0;updateTiles(player.x,player.z);updateChunks(player.x,player.z,1e9);PISO.update(1,1e9);return[player.x,player.z,zoneName(player.x,player.z)]},setH:h=>{gameH=h},setW:n=>{W=n;renderStars()},cops:()=>cops.length,state:()=>({W,arrestT,money,hp:player.car?player.car.hp:null,gameH})};window.__gy=ground;window.__piso=PISO;window.__baseY=baseY;window.__gyRaw=groundRaw;window.__hilly=hilly;window.__isW=isWater;window.__TL=TL;window.__r=renderer;window.__scene=scene;window.__cam=camera;window.__game={findRoute,TRA,CR,player,vehicles,LM,GRAPH,solids,tiles,STAY,peds,RES,DRV,EX,SV,hail,act,cops,get W(){return W}};
 requestAnimationFrame(frame);
 };
 </script>
