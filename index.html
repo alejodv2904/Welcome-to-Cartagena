@@ -122,16 +122,25 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
 /* ===== cinemática de inicio (intro.js): logo de DV STUDIOS, pantallas de carga con Cartagena y el nombre del juego ===== */
 #start{position:fixed;inset:0;z-index:5;background:#000;overflow:hidden;transition:opacity .7s;user-select:none}
 #start.gone{opacity:0;pointer-events:none}
-#studio{position:absolute;inset:0;z-index:3;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:introOut .7s 4.3s forwards;cursor:pointer}
-#studio .dv{position:relative;font:400 clamp(90px,24vmin,210px)/1 var(--display);letter-spacing:.02em;color:transparent;background:linear-gradient(180deg,#fff6d6 0%,#f0b429 45%,#c0661f 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 6px 18px rgba(240,180,41,.35));animation:dvIn 1.6s .3s cubic-bezier(.2,.9,.25,1.2) both}
-#studio .dv::after{content:'DV';position:absolute;inset:0;color:transparent;background:linear-gradient(180deg,#fff 0%,#fff6c8 60%,#ffd77a 100%);-webkit-background-clip:text;background-clip:text;opacity:0;animation:dvFlash 1.2s 1.9s ease-out both}
-#studio .line{width:min(52vw,420px);height:2px;background:linear-gradient(90deg,transparent,#f0b429,transparent);margin:8px 0 12px;animation:lineIn .9s 1.2s ease-out both}
-#studio .studios{font:700 clamp(18px,4.4vmin,34px) var(--body);color:#f3e6c4;letter-spacing:.7em;padding-left:.7em;animation:studiosIn 1.3s 1.3s ease-out both}
-#studio .pres{font:600 clamp(13px,2.6vmin,18px) var(--body);color:rgba(243,230,196,.6);letter-spacing:.35em;margin-top:22px;animation:fadeUp .8s 2.5s ease-out both}
-@keyframes dvIn{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:none}}
-@keyframes dvFlash{0%{opacity:0}25%{opacity:.9}100%{opacity:0}}
-@keyframes lineIn{from{transform:scaleX(0);opacity:0}to{transform:none;opacity:1}}
-@keyframes studiosIn{from{opacity:0;transform:scaleX(1.6)}to{opacity:1;transform:none}}
+#studio{position:absolute;inset:0;z-index:3;background:#101010;display:flex;align-items:center;justify-content:center;overflow:hidden;animation:introOut .7s 4.3s forwards;cursor:pointer}
+#studio::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,#323232 0%,#262626 35%,#161616 75%,#0e0e0e 100%);animation:stIn 1.2s both}
+#studio .lock{position:relative;width:clamp(170px,50vmin,600px);aspect-ratio:372/348;animation:stZoom 5s linear both}
+#studio .halo{position:absolute;inset:-45% -45% -25%;background:radial-gradient(closest-side,rgba(255,226,170,.3),rgba(255,226,170,.08) 55%,transparent);animation:stHalo 3.6s .7s ease-out both}
+/* el monograma se descubre de izquierda a derecha: la ventana corre hacia un lado y la imagen hacia el otro */
+#studio .dv{position:absolute;left:0;right:0;top:0;height:72.42%;overflow:hidden;animation:stWipe 1.15s .55s cubic-bezier(.65,0,.25,1) both}
+#studio .dv b{position:absolute;inset:0;background:var(--dv) 0 0/100% 100% no-repeat;animation:stWipeIn 1.15s .55s cubic-bezier(.65,0,.25,1) both}
+/* destello de metal: solo se ve dentro de las letras */
+#studio .shine{position:absolute;left:0;right:0;top:0;height:72.42%;overflow:hidden;-webkit-mask:var(--dv) 0 0/100% 100% no-repeat;mask:var(--dv) 0 0/100% 100% no-repeat}
+#studio .shine b{position:absolute;top:-20%;bottom:-20%;left:0;width:42%;background:linear-gradient(90deg,transparent,rgba(255,196,92,.75) 35%,#fff 50%,rgba(255,196,92,.75) 65%,transparent);opacity:0;animation:stShine 1.1s .6s cubic-bezier(.65,0,.25,1) both,stShine 1.2s 2.55s ease-in-out forwards}
+#studio .st{position:absolute;left:0;right:0;bottom:0;height:18.97%}
+#studio .st i{position:absolute;top:0;bottom:0;background-image:var(--st);background-repeat:no-repeat;animation:stLetter .6s calc(1.5s + var(--k)*.075s) cubic-bezier(.2,.8,.3,1) both}
+@keyframes stIn{from{opacity:0}to{opacity:1}}
+@keyframes stZoom{from{transform:scale(.94)}to{transform:scale(1.05)}}
+@keyframes stHalo{0%{opacity:0;transform:scale(.6)}45%{opacity:1;transform:none}100%{opacity:.55;transform:none}}
+@keyframes stWipe{from{transform:translate3d(-101%,0,0)}to{transform:none}}
+@keyframes stWipeIn{from{transform:translate3d(101%,0,0)}to{transform:none}}
+@keyframes stShine{0%{opacity:1;transform:translate3d(-110%,0,0) skewX(-18deg)}99%{opacity:1}100%{opacity:0;transform:translate3d(250%,0,0) skewX(-18deg)}}
+@keyframes stLetter{from{opacity:0;transform:translate3d(0,55%,0)}to{opacity:1;transform:none}}
 @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes introOut{to{opacity:0}}
 #start.skip #studio,#start.past #studio{display:none}
@@ -139,12 +148,12 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
 #start.skip #load{animation-delay:0s}
 @keyframes fadeIn{to{opacity:1}}
 #load .slides{position:absolute;inset:0;background:#000}
-#load .slide{position:absolute;inset:0;opacity:0;animation:slideCycle 30s calc(4.4s + var(--i)*5s) infinite linear}
-#load .slide canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kenBurns 30s calc(4.4s + var(--i)*5s) infinite linear}
-#start.skip #load .slide,#start.skip #load .slide canvas{animation-delay:calc(var(--i)*5s)}
-@keyframes slideCycle{0%{opacity:0}3.5%{opacity:1}16.7%{opacity:1}20.2%{opacity:0}100%{opacity:0}}
-@keyframes kenBurns{0%{transform:scale(1.03)}20%{transform:scale(1.13) translate(var(--kx),var(--ky))}100%{transform:scale(1.13) translate(var(--kx),var(--ky))}}
-#load .slide .cap{position:absolute;left:calc(24px + env(safe-area-inset-left,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px));font:700 clamp(13px,2.4vmin,17px) var(--body);letter-spacing:.14em;text-transform:uppercase;color:#fff;text-shadow:0 2px 4px #000}
+#load .slide{position:absolute;inset:0;opacity:0;overflow:hidden;--aw:max(75vh,60vw);--ah:calc(var(--aw)*4/3)}
+#load .slide canvas{position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover;opacity:.7}
+/* la ilustración va a la izquierda, con los bordes difuminados sobre el fondo; en vertical llena la pantalla */
+#load .slide .art{position:absolute;top:0;left:0;width:var(--aw);height:var(--ah);-webkit-mask:linear-gradient(90deg,#000 80%,transparent);mask:linear-gradient(90deg,#000 80%,transparent)}
+@media (orientation:portrait){#load .slide{--aw:max(75vh,100vw)}#load .slide .art{left:calc(50vw - var(--aw)/2);-webkit-mask:none;mask:none}}
+#load .slide .cap{position:absolute;right:calc(28px + env(safe-area-inset-right,0px));bottom:calc(98px + env(safe-area-inset-bottom,0px));text-align:right;font:700 clamp(13px,2.4vmin,17px) var(--body);letter-spacing:.14em;text-transform:uppercase;color:#fff;text-shadow:0 2px 4px #000}
 #load .logo{position:absolute;right:calc(28px + env(safe-area-inset-right,0px));top:calc(18px + env(safe-area-inset-top,0px));text-align:right;animation:logoIn 1s 4.9s cubic-bezier(.2,.9,.3,1.3) both}
 #start.skip #load .logo{animation-delay:.4s}
 #load .logo small{display:block;font:700 clamp(10px,2vmin,14px) var(--body);letter-spacing:.4em;color:#fff;text-shadow:0 2px 3px #000;margin-bottom:2px}
@@ -185,13 +194,13 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
 </div>
 <div id="rotate"><i></i><b>Gira tu celular</b><span>Cartagena Libre se juega en horizontal: camina con el joystick y maneja con los botones de dirección, Freno y Acelerar.</span></div>
 <div id="start">
-  <div id="studio"><div class="dv">DV</div><div class="line"></div><div class="studios">STUDIOS</div><div class="pres">PRESENTA</div></div>
+  <div id="studio" role="img" aria-label="DV Studios"><div class="lock"><div class="halo"></div><div class="dv"><b></b></div><div class="shine"><b></b></div><div class="st"></div></div></div>
   <div id="load"><div class="slides"></div>
     <div class="logo"><small>DV STUDIOS</small><h1>Cartagena<em>Libre</em></h1></div>
     <div class="foot"><div class="lbl">CARGANDO CARTAGENA…</div><div class="bar"><i></i></div><div class="btns"><button id="go" disabled>Cargando ciudad…</button></div>
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
-<script src="intro.js?v=20261227b"></script>
+<script src="intro.js?v=20261227c"></script>
 <script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261115b", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261119b", "piso.js?v=20261227a", "gente.js?v=20261227d", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "extra.js?v=20261227c", "celular.js?v=20261227b", "animales.js?v=20261114a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
