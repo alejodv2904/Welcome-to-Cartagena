@@ -22,15 +22,14 @@ const M={
 {const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,4,32,32,32);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(.6,'rgba(0,0,0,.32)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);
   M.shadow=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6})}
 M.tex={};
-function plateTex(mo){// Colombian private plate: yellow, black letters ABC·123, city below
-  const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');g.fillStyle='#f6c516';g.fillRect(0,0,128,64);g.strokeStyle='#111';g.lineWidth=4;g.strokeRect(2,2,124,60);
+function plateTex(mo,pub){// Colombian private plate: yellow, black letters ABC·123, city below
+  const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');g.fillStyle=pub?'#f7f7f2':'#f6c516';g.fillRect(0,0,128,64);g.strokeStyle='#111';g.lineWidth=4;g.strokeRect(2,2,124,60);
   const L='ABCDEFGHJKLMNPRSTUVWXYZ';let s='';for(let i=0;i<3;i++)s+=L[Math.floor(Math.random()*L.length)];s+=' '+(mo?String(Math.floor(10+Math.random()*89))+L[Math.floor(Math.random()*L.length)]:String(Math.floor(100+Math.random()*899)));
   g.fillStyle='#111';g.font='bold 30px Arial Narrow,Arial,sans-serif';g.textAlign='center';g.fillText(s,64,38);g.font='bold 11px Arial,sans-serif';g.fillText('CARTAGENA',64,56);return new THREE.CanvasTexture(c)}
-const PLATES=[...Array(10)].map(()=>new THREE.MeshLambertMaterial({map:plateTex()})),PLATESM=[...Array(8)].map(()=>new THREE.MeshLambertMaterial({map:plateTex(true)}));
+const PLATES=[...Array(10)].map(()=>new THREE.MeshLambertMaterial({map:plateTex()})),PLATESM=[...Array(8)].map(()=>new THREE.MeshLambertMaterial({map:plateTex(true)})),PLATESP=[...Array(6)].map(()=>new THREE.MeshLambertMaterial({map:plateTex(false,true)}));// PLATESP: servicio público (blanca)
 function signTex(text,bg,fg,w,h){const c=document.createElement('canvas');c.width=w||256;c.height=h||64;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);g.fillStyle=fg;g.font='bold '+Math.round(c.height*.62)+'px Arial Narrow,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,c.width/2,c.height/2+2,c.width-10);return new THREE.CanvasTexture(c)}
 M.taxiSign=new THREE.MeshBasicMaterial({map:signTex('TAXI','#fff4c2','#111',128,48)});
 M.police=new THREE.MeshLambertMaterial({map:signTex('POLICÍA','#ffffff','#0f6b33',256,48),transparent:true});
-M.busSign=new THREE.MeshBasicMaterial({map:signTex('CENTRO · BOCAGRANDE','#111','#ffb020',256,40)});
 
 /* ---------- geometry helpers ---------- */
 // arrays builder with per-vertex colours
@@ -141,7 +140,7 @@ function cabin(A,p,col){const N=B(),G=B();const W=p.W,xi=W*(p.boxy?.985:.965)-p.
     for(let i=0;i<l.length-1;i++)if(!of(l[i],l[i+1])&&!(p.blind&&l[i]<p.blind)){if(p.solid&&(l[i]+l[i+1])/2<p.solid)for(const [M,k,cl,d] of [[A,.004,p.solidC||col,1],[N,-.012,lin,-1]])face(M,[s*(sx(yb(l[i])-.01)+k),yb(l[i])-.01,l[i]],[s*(sx(yb(l[i+1])-.01)+k),yb(l[i+1])-.01,l[i+1]],[s*(sx(rl(l[i+1]))+k),rl(l[i+1]),l[i+1]],[s*(sx(rl(l[i]))+k),rl(l[i]),l[i]],cl,[s*d,0,0]);else seg(l[i],l[i+1])}for(const d of p.doors)if(d.side===s)mark(d,'glass',G,()=>{for(let i=0;i<l.length-1;i++)if(of(l[i],l[i+1])===d)seg(l[i],l[i+1])})}
   const pane=(M,zb,zt,y0,y1,d,bow,cl,ins)=>{const n=8,x0=sx(y0)-(ins||0),x1=sx(y1)-(ins||0);for(let i=0;i<n;i++){const u=-1+2*i/n,v=-1+2*(i+1)/n,k=q=>d*bow*(1-q*q);
       const s=M.p.length/3;face(M,[u*x0,y0,zb+k(u)],[v*x0,y0,zb+k(v)],[v*x1,y1,zt+k(v)*.6],[u*x1,y1,zt+k(u)*.6],cl,[0,0,d]);}};
-  pane(G,p.zf,p.cz0,yf-.01,top,1,p.bow===undefined?.07:p.bow,'#ffffff');
+  if(!p.vagon)pane(G,p.zf,p.cz0,yf-.01,top,1,p.bow===undefined?.07:p.bow,'#ffffff');
   if(p.rearWall){const y0=p.rearWall[0],y1=p.rearWall[1],xw=p.rearWall[2];for(const [M,k,d] of [[A,-.0,-1],[N,.03,1]]){const cl=d<0?col:mid,z=p.zr+k,xo=sx(yr),xt=sx(top);
       face(M,[-xo,yr-.05,z],[xo,yr-.05,z],[xo,y0,z],[-xo,y0,z],cl,[0,0,d]);face(M,[-xo,y1,z],[xo,y1,z],[xt,top+.02,z],[-xt,top+.02,z],cl,[0,0,d]);for(const s of [-1,1])face(M,[s*xw,y0,z],[s*xo,y0,z],[s*xo,y1,z],[s*xw,y1,z],cl,[0,0,d])}
     face(G,[-xw,y0,p.zr],[xw,y0,p.zr],[xw,y1,p.zr],[-xw,y1,p.zr],'#ffffff',[0,0,-1])}
@@ -164,6 +163,7 @@ function cabin(A,p,col){const N=B(),G=B();const W=p.W,xi=W*(p.boxy?.985:.965)-p.
     if(z<zF)fill(z,zF)}
   // guardabarros por dentro: tapan la llanta que entra al habitáculo
   for(const z of p.wz||[])if(z-p.wr<zF&&z+p.wr>zB)for(const s of [-1,1]){const q=p.wr+.05,x0=W-.25,x1=W-.02,g=new THREE.CylinderGeometry(q,q,x1-x0,14,1,true,0,TAU);g.rotateZ(Math.PI/2);const c2=new THREE.CircleGeometry(q,14),y0=p.y0(z)-p.wr+.02;c2.rotateY(-s*Math.PI/2);for(const G of [g,c2]){const P=G.attributes.position;for(let i=0;i<P.count;i++)P.setY(i,Math.max(y0,P.getY(i)))}addGeo(N,g,'#222427',mx(s*(x0+x1)/2,p.wr,z));addGeo(N,c2,'#222427',mx(s*x0,p.wr,z))}
+  if(p.vagon)return{inner:N,glass:G,doors:p.doors};
   // ---- tablero
   const dz=p.zf,x0=p.x0,db=yf+(p.dashUp||0);const df=Math.min(dz+.03,zF-.01);extr(N,[[df,db-.005],[dz-.2,db+.012],[dz-.33,db-.02],[dz-.37,db-.09],[dz-.33,db-.2],[dz-.22,db-.33],[df,db-.36]],-xi,xi,dk);
   addGeo(N,new THREE.BoxGeometry(xi*2-.02,.018,.012),c[1],mx(0,db-.105,dz-.372,.1,0,0));
@@ -369,137 +369,6 @@ SPEC.taxi=(col)=>{const s=auto(col,Object.assign({},MOD.picanto,{checks:true,tp:
   const N=s.inner,zf=MOD.picanto.zf,y=MOD.picanto.hood+.03,g=s.p.roof-1.53;addGeo(N,rbox(.15,.07,.08,.015),'#17181a',mx(-.12,y+.045,zf-.26));addGeo(N,new THREE.BoxGeometry(.11,.035,.005),'#d8261a',mx(-.12,y+.05,zf-.303));
   for(let k=0;k<7;k++)for(const q of [-1,1])addGeo(N,new THREE.SphereGeometry(.007,5,4),'#7a4a26',mx(q*.018*Math.sin((k+1)/8*Math.PI),1.39+g-k*.02,s.cz0+.07));addGeo(N,new THREE.BoxGeometry(.008,.045,.006),'#c9a54a',mx(0,1.23+g,s.cz0+.07));addGeo(N,new THREE.BoxGeometry(.028,.008,.006),'#c9a54a',mx(0,1.238+g,s.cz0+.07));return s};
 const CARROS={};for(const k in MOD)CARROS[k]={nombre:MOD[k].n,colores:MOD[k].cols.map(q=>COL[q])};
-SPEC.buseta=(col,alt)=>{const L=7,W=1.125,H=2.85,A=B(),wz=[1.45,-2.2],wr=.42,belt=1.55,fl=.85,x0=.6,sz=2.42,hip=1.42;
-  const doors=[{key:'Lf',side:1,z0:2.02,z1:3.0,parts:[]},{key:'Rf',side:-1,z0:2.02,z1:3.0,parts:[]}],rows=[.95,.05,-.85,-1.75],seats=[[x0,hip,sz,.5,{legs:fl}]];
-  for(const z of rows)for(const s of [-1,1])seats.push([s*.6,fl+.52,z,.82,{bench:true,heads:[.2,-.2],legs:fl,nohead:true}]);seats.push([0,fl+.52,-2.78,2.0,{bench:true,nohead:true,legs:fl}]);
-  const p={z0:-L/2,z1:L/2,n:10,boxy:true,W,wz,wr:.32,fw:L/2-.07,th:.085,belt,roof:H,head:.3,wt:W-.075,zf:L/2-.05,cz0:L/2-.16,cz1:-L/2+.08,zr:-L/2+.03,bow:.03,fl,hip,sz,x0,doors,tap:['#2f4a6d','#4f77a8'],pillars:[2.0,1.0,0,-1,-2,3.02],pilC:col,pw:[.1,.1,.14],
-    w:z=>W*interp([[-L/2,.975],[-L/2+.2,1],[L/2-.25,1],[L/2,.96]],z),y0:()=>.45,yt:()=>belt,seats,console:false,sr:.21,tilt:.9,wy:.24,wzz:.46,flC:'#4a4d50',rearWall:[1.65,2.4,.8],dashUp:-.1};
-  shell(A,p,col);const cb=cabin(A,p,col);const N=cb.inner;
-  for(const s of [-1,1]){for(const [a,b,c] of [[.95,1.15,alt[0]],[1.19,1.28,alt[1]]]){sideBox(A,p,.012,b-a,L-.6,c,s,W+.001,(a+b)/2,0)}
-    addGeo(N,new THREE.CylinderGeometry(.014,.014,L-2.4,6).applyMatrix4(mx(0,0,0,Math.PI/2)),'#d5d8dc',mx(s*.32,H-.34,-.6));// pasamanos
-    addGeo(A,new THREE.BoxGeometry(.04,.04,.3),'#1b1b1b',mx(s*(W+.03),H-.5,L/2+.08));addGeo(A,rbox(.1,.32,.14,.04),'#1e1f21',mx(s*(W+.05),H-.72,L/2+.2))}
-  for(const z of [1.7,-.4])addGeo(N,new THREE.CylinderGeometry(.016,.016,H-.34-fl,6),'#d5d8dc',mx(-.32,(H-.34+fl)/2,z));
-  for(const [a,b,c] of [[.95,1.15,alt[0]],[1.19,1.28,alt[1]]])for(const d of [-1,1])addGeo(A,new THREE.BoxGeometry(W*1.84,b-a,.02),c,mx(0,(a+b)/2,d*(L/2+.002)));
-  addGeo(A,new THREE.BoxGeometry(W*1.2,.2,.03),'#1b1c1e',mx(0,.82,L/2+.01));addGeo(A,rbox(W*2,.28,.18,.06),'#1e1f21',mx(0,.55,L/2+.02));addGeo(A,rbox(W*2,.28,.18,.06),'#1e1f21',mx(0,.55,-L/2-.02));
-  addGeo(N,new THREE.BoxGeometry(.3,.02,.5),'#2f3236',mx(-.85,.62,2.5));wells(A,W,wz,wr);
-  const extra=[{geo:new THREE.PlaneGeometry(1.5,.24).applyMatrix4(mx(0,H-.15,L/2-.115)),mat:M.busSign}];
-  const head=[],tail=[];for(const s of [-1,1]){head.push(rbox(.3,.17,.07,.03).applyMatrix4(mx(s*(W-.28),.82,L/2+.0)));tail.push(rbox(.18,.3,.06,.025).applyMatrix4(mx(s*(W-.17),1.42,-L/2-.005)))}
-  const plates=[new THREE.PlaneGeometry(.34,.17).applyMatrix4(mx(0,.55,L/2+.115)),new THREE.PlaneGeometry(.34,.17).applyMatrix4(mx(0,.7,-L/2-.115,0,Math.PI,0))];
-  return Object.assign({A,p,head,tail,plates,extra,wheels:wz.map((z,i)=>[-1,1].map(s=>({x:s*(W-.13),z,r:wr,w:.28,front:i===0,spokes:8,style:'steel'}))).flat(),
-    seat:{x:x0,y:hip-.12,z:sz,rx:.4,rz:rows[0],ry:fl+.52-hip,aisle:true},len:L,wid:W*2,roof:H},cb)};
-/* ---------- buses de Transcaribe ----------
-   padrón (alimentador, 12 m) y articulado (troncal, 18 m): blanco arriba, franja negra de ventanas, faldón y esquinas naranja,
-   la gaviota y el nombre del sistema, número interno, letrero LED adelante y parabrisas de vidrio (se ve el conductor).
-   La pintura de los costados, el frente y la cola son texturas dibujadas aquí mismo. */
-const TCOR='#f2661c',TBLK='#121619',TEX_C=new Map();
-function cv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
-function gull(g,x,y,s,col){// gaviota estilizada (dos alas curvas sobre una ola)
-  g.save();g.translate(x,y);g.scale(s,s);g.fillStyle=col;g.beginPath();g.moveTo(-30,4);g.quadraticCurveTo(-16,-14,0,-2);g.quadraticCurveTo(16,-14,30,4);g.quadraticCurveTo(16,-6,0,6);g.quadraticCurveTo(-16,-6,-30,4);g.fill();
-  g.lineWidth=3.2;g.strokeStyle=col;g.beginPath();g.moveTo(-26,16);g.quadraticCurveTo(-12,8,0,14);g.quadraticCurveTo(12,20,26,12);g.stroke();g.restore()}
-// costado: L metros de largo, alto de .3 m a H; frontLeft: el frente queda a la izquierda de la textura (lado +x del vehículo)
-// o: {doors:[[desde el frente (m), ancho]], num, art:'front'|'rear'|undefined, cab: metros de cabina adelante (sin ventanas pintadas)}
-function tcSideTex(L,H,frontLeft,o){const key='s'+L+H+frontLeft+JSON.stringify(o);if(TEX_C.has(key))return TEX_C.get(key);
-  const PX=64,Wc=Math.round(L*PX),Hc=Math.round((H-.3)*PX),c=cv(Wc,Hc),g=c.getContext('2d');
-  const X=m=>frontLeft?m*PX:Wc-m*PX,Y=y=>Hc-(y-.3)*PX;// m: metros desde el frente; y: altura sobre el piso
-  const rect=(m0,m1,y0,y1,col)=>{const a=X(m0),b=X(m1);g.fillStyle=col;g.fillRect(Math.min(a,b),Y(y1),Math.abs(b-a),Y(y0)-Y(y1))};
-  g.fillStyle='#f6f6f3';g.fillRect(0,0,Wc,Hc);
-  // franja de ventanas y techo
-  const wy0=1.22,wy1=H-.28;rect(0,L,wy0,wy1,'#1a2228');rect(0,L,H-.2,H,'#202428');
-  // reflejo del cielo en los vidrios y parales
-  {const gr=g.createLinearGradient(0,Y(wy1),0,Y(wy0));gr.addColorStop(0,'rgba(120,150,170,.35)');gr.addColorStop(.5,'rgba(40,55,65,.15)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,Y(wy1),Wc,Y(wy0)-Y(wy1))}
-  for(let m=(o.cab||0)+.9;m<L-.3;m+=1.45)rect(m,m+.07,wy0,wy1,TBLK);
-  // faldón naranja: bajo a lo largo, sube en la esquina delantera y en la trasera de cada cuerpo
-  g.fillStyle=TCOR;g.beginPath();
-  const pts=o.art==='rear'?[[0,.3],[0,.62],[L-2.2,.62],[L-.9,1.18],[L,1.18],[L,.3]]:o.art==='front'?[[0,.3],[0,1.18],[.9,1.18],[2.3,.62],[L,.62],[L,.3]]:[[0,.3],[0,1.18],[.9,1.18],[2.3,.62],[L-2.2,.62],[L-.8,1.18],[L,1.18],[L,.3]];
-  pts.forEach(([m,y],i)=>i?g.lineTo(X(m),Y(y)):g.moveTo(X(m),Y(y)));g.closePath();g.fill();
-  rect(0,L,wy0-.06,wy0,'#d8d8d4');
-  // rejillas traseras (motor) en el último tramo de abajo
-  if(o.art!=='front')for(let k=0;k<5;k++)rect(L-2.0+k*.22,L-1.88+k*.22,.68,1.08,'#8b8f93');
-  // puertas: vidrio de piso a techo con marco negro
-  for(const [m,w] of o.doors||[]){rect(m-.04,m+w+.04,.32,wy1,TBLK);rect(m+.05,m+w/2-.03,.4,wy1-.06,'#25323b');rect(m+w/2+.03,m+w-.05,.4,wy1-.06,'#25323b');
-    rect(m+.05,m+w-.05,.95,1.0,'#9aa3a8')}
-  // logo: gaviota naranja y TransCaribe, número interno y silla de ruedas
-  if(o.art!=='rear'){const lm=o.art==='front'?5:4.3,ly=.9;gull(g,X(lm),Y(ly+.12),.95,TCOR);g.fillStyle=TCOR;g.font='bold 30px Arial,sans-serif';g.textAlign='center';g.fillText('TransCaribe',X(lm),Y(ly-.32));
-    g.fillStyle='#222';g.font='bold 22px Arial Narrow,Arial,sans-serif';g.fillText(o.num||'TC32001',X(1.85),Y(1.06))}
-  {const m=o.art==='rear'?2.6:L/2+.6;rect(m,m+.34,.72,1.06,'#1565c0');g.fillStyle='#fff';g.font='bold 20px Arial';g.textAlign='center';g.fillText('♿',X(m+.17),Y(.8))}
-  const t=new THREE.CanvasTexture(c);t.anisotropy=4;TEX_C.set(key,t);return t}
-// frente: parte baja (de .3 m hasta la base del parabrisas) con esquinas naranja, faros y placa; y letrero LED arriba
-function tcFrontTex(W,route){const key='f'+W+route;if(TEX_C.has(key))return TEX_C.get(key);
-  const PX=80,Wc=Math.round(W*PX),Hc=Math.round(.95*PX),Hs=Math.round(.32*PX),c=cv(Wc,Hc+Hs),g=c.getContext('2d');
-  // letrero (franja superior de la textura)
-  g.fillStyle='#0b0d0e';g.fillRect(0,0,Wc,Hs);g.fillStyle='#ffb020';g.font='bold '+Math.round(Hs*.62)+'px Arial Narrow,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(route,Wc/2,Hs/2+1);
-  // parte baja
-  const y0=Hs;g.fillStyle='#f6f6f3';g.fillRect(0,y0,Wc,Hc);
-  g.fillStyle=TCOR;for(const sd of [0,1]){g.beginPath();const x0=sd?Wc:0,dx=sd?-1:1;g.moveTo(x0,y0);g.lineTo(x0+dx*Wc*.2,y0);g.quadraticCurveTo(x0+dx*Wc*.1,y0+Hc*.55,x0+dx*Wc*.16,y0+Hc);g.lineTo(x0,y0+Hc);g.closePath();g.fill()}
-  // faros: franjas oscuras inclinadas con LED
-  for(const sd of [0,1]){const cx=sd?Wc*.8:Wc*.2;g.save();g.translate(cx,y0+Hc*.3);g.rotate(sd?.18:-.18);g.fillStyle='#15191c';g.fillRect(-Wc*.11,-9,Wc*.22,18);g.fillStyle='#ffffff';for(let k=0;k<5;k++)g.fillRect(-Wc*.09+k*Wc*.04,-3,Wc*.025,5);g.restore()}
-  // placa blanca de servicio público
-  const pw=Wc*.2,ph=Hc*.24,py=y0+Hc*.4;g.fillStyle='#fbfbf6';g.fillRect(Wc/2-pw/2,py,pw,ph);g.strokeStyle='#111';g.lineWidth=2;g.strokeRect(Wc/2-pw/2,py,pw,ph);
-  g.fillStyle='#111';g.font='bold '+Math.round(ph*.62)+'px Arial Narrow,Arial';g.fillText('WGM '+(100+Math.floor(Math.random()*899)),Wc/2,py+ph*.52);
-  g.fillStyle='#1565c0';g.fillRect(Wc*.64,y0+Hc*.62,Hc*.2,Hc*.2);
-  const t=new THREE.CanvasTexture(c);t.anisotropy=4;TEX_C.set(key,t);return t}
-function tcRearTex(W,H){const key='r'+W+H;if(TEX_C.has(key))return TEX_C.get(key);const PX=64,Wc=Math.round(W*PX),Hc=Math.round((H-.3)*PX),c=cv(Wc,Hc),g=c.getContext('2d');
-  g.fillStyle='#f6f6f3';g.fillRect(0,0,Wc,Hc);g.fillStyle='#1a2228';g.fillRect(Wc*.06,Hc*.08,Wc*.88,Hc*.36);g.fillStyle=TCOR;g.fillRect(0,Hc*.72,Wc,Hc*.28);
-  g.fillStyle='#8b8f93';for(let k=0;k<6;k++)g.fillRect(Wc*.25,Hc*(.5+k*.035),Wc*.5,Hc*.018);gull(g,Wc/2,Hc*.62,.8,TCOR);
-  const t=new THREE.CanvasTexture(c);TEX_C.set(key,t);return t}
-// quad with explicit UVs: p = 4 corners [x,y,z] (bottom-left, bottom-right, top-right, top-left as seen from outside), uv = [u0,v0,u1,v1]
-function quad(p,uv){const g=new THREE.BufferGeometry();const P=[...p[0],...p[1],...p[2],...p[0],...p[2],...p[3]];const [u0,v0,u1,v1]=uv;
-  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute([u0,v0,u1,v0,u1,v1,u0,v0,u1,v1,u0,v1],2));g.computeVertexNormals();return g}
-const decalMat=new Map();function dmat(t){if(!decalMat.has(t))decalMat.set(t,new THREE.MeshLambertMaterial({map:t}));return decalMat.get(t)}
-/* one body section: length L centred at zc. cab: driver's cabin with glass at the front (true for the front section).
-   doorsR/doorsL: doors on the right (-x) / left (+x) side, in metres from the section's front */
-function tcSection(A,glass,extra,o){const L=o.L,W=o.W/2,H=o.H,zc=o.zc||0,zf=zc+L/2,zb=zc-L/2,cab=o.cab?1.75:0;
-  // painted box body (rounded loft) behind the cabin
-  const Lb=L-cab,zcB=zb+Lb/2;const f={w:z=>W*interp([[-Lb/2,o.art==='front'?1:.985],[-Lb/2+.2,1],[Lb/2,1]],z),y0:z=>.32,yb:z=>H-.3,yt:z=>interp([[-Lb/2,o.art==='front'?H:H-.06],[-Lb/2+.25,H],[Lb/2,H]],z)};
-  addGeo(A,bodyLoft(Lb,f,10).applyMatrix4(mx(0,0,zcB)),'#f6f6f3');
-  if(cab){const z0=zf-cab;
-    addGeo(A,new THREE.BoxGeometry(W*2-.04,.5,cab),'#3a3f44',mx(0,.55,z0+cab/2));// piso y tablero bajo
-    addGeo(A,new THREE.BoxGeometry(W*2,.92,.18),'#f6f6f3',mx(0,.77,zf-.09));// frente bajo
-    for(const sd of [-1,1])addGeo(A,new THREE.BoxGeometry(.06,.92,cab),'#f6f6f3',mx(sd*(W-.03),.77,z0+cab/2));// costados bajos
-    addGeo(A,new THREE.BoxGeometry(W*2,.34,cab),'#f6f6f3',mx(0,H-.17,z0+cab/2));// techo de la cabina
-    addGeo(A,new THREE.BoxGeometry(W*2-.3,.08,.5),'#2b2f33',mx(0,1.28,zf-.38));// tablero
-    addGeo(A,new THREE.BoxGeometry(W*2-.1,H-.9,.06),'#262c31',mx(0,(H+.5)/2,z0+.04));// mampara oscura detrás del conductor
-    addGeo(A,new THREE.BoxGeometry(.5,.12,.5),'#1d2226',mx(W-.62,.92,zf-1.05));addGeo(A,new THREE.BoxGeometry(.5,.7,.1),'#1d2226',mx(W-.62,1.3,zf-1.33));// silla del conductor
-    addGeo(A,new THREE.TorusGeometry(.2,.025,6,14),'#111',mx(W-.62,1.45,zf-.62,-1.1,0,0));// timón
-    for(const sd of [-1,1]){addGeo(A,new THREE.BoxGeometry(.1,H-1.55,.1),TBLK,mx(sd*(W-.05),(H+1.15)/2-.1,zf-.06));// parales del parabrisas
-      // espejos "orejas de conejo"
-      addGeo(A,new THREE.BoxGeometry(.04,.04,.55),'#1b1b1b',mx(sd*(W+.02),H-.45,zf+.2,-.5,0,0));addGeo(A,new THREE.BoxGeometry(.12,.34,.1),'#1b1b1b',mx(sd*(W+.04),H-.85,zf+.42))}
-    // parabrisas y vidrios laterales de la cabina (vidrio de verdad: se ve el conductor)
-    glass.push(new THREE.PlaneGeometry(W*2-.14,H-1.65).applyMatrix4(mx(0,(H+1.23)/2-.1,zf-.05,-.06,0,0)));
-    for(const sd of [-1,1])glass.push(new THREE.PlaneGeometry(cab-.1,H-1.6).applyMatrix4(mx(sd*(W-.01),(H+1.23)/2-.1,z0+cab/2,0,sd*Math.PI/2,0)));
-    // frente bajo pintado y letrero LED
-    const ft=tcFrontTex(o.W,o.route);const fm=dmat(ft),r=.32/1.27;
-    extra.push({geo:quad([[-W,.3,zf+.005],[W,.3,zf+.005],[W,1.23,zf+.005],[-W,1.23,zf+.005]],[0,0,1,1-r]),mat:fm});
-    extra.push({geo:quad([[-W+.12,H-.42,zf+.02],[W-.12,H-.42,zf+.02],[W-.12,H-.1,zf+.02],[-W+.12,H-.1,zf+.02]],[0,1-r,1,1]),mat:fm})}
-  // costados pintados (sobre la caja y la parte baja de la cabina)
-  const so={doors:o.doors,num:o.num,art:o.art,cab};const sides=[[1,tcSideTex(L,H,true,Object.assign({},so,{doors:o.doorsL}))],[-1,tcSideTex(L,H,false,Object.assign({},so,{doors:o.doorsR}))]];
-  for(const [sd,t] of sides){const x=sd*(W+.012),m=dmat(t);const u=z=>sd>0?(zf-z)/L:(z-zb)/L,v=y=>(y-.3)/(H-.3);
-    const seg=(za,zb2,y0,y1)=>{const p=sd>0?[[x,y0,zb2],[x,y0,za],[x,y1,za],[x,y1,zb2]]:[[x,y0,za],[x,y0,zb2],[x,y1,zb2],[x,y1,za]];
-      const ua=u(sd>0?zb2:za),ub=u(sd>0?za:zb2);extra.push({geo:quad(p,[ua,v(y0),ub,v(y1)]),mat:m})};
-    const zs=zb+(o.art==='rear'?.02:.12);seg(zs,zf-cab-(cab?0:.12),.3,H-.04);if(cab)seg(zf-cab,zf-.02,.3,1.23)}
-  // cola
-  if(o.art!=='front'){const m=dmat(tcRearTex(o.W,H));extra.push({geo:quad([[W*.98,.3,zb-.012],[-W*.98,.3,zb-.012],[-W*.98,H-.06,zb-.012],[W*.98,H-.06,zb-.012]],[0,0,1,1]),mat:m})}
-  for(const z of o.wz)for(const s of [-1,1]){const arch=new THREE.CylinderGeometry(o.wr+.08,o.wr+.08,.24,14,1,true,0,Math.PI);arch.rotateZ(Math.PI/2);addGeo(A,arch,'#121212',mx(s*(W-.11),o.wr+.03,z))}
-  addGeo(A,new THREE.BoxGeometry(W*2,.22,.12),'#1e1f21',mx(0,.42,zf+.03))}
-function tcBus(o){const A=B(),glass=[],extra=[];tcSection(A,glass,extra,o);const W=o.W/2,zf=(o.zc||0)+o.L/2,head=[],tail=[];
-  for(const s of [-1,1])head.push(new THREE.BoxGeometry(.32,.06,.03).applyMatrix4(mx(s*(W-.48),.77,zf+.02,0,0,s*-.18)));
-  return{A,glass,extra,head,tail,plates:[],wheels:o.wz.map((z,i)=>[-1,1].map(s=>({x:s*(W-.14),z,r:o.wr,w:.3,front:i===0,spokes:8,style:'steel'}))).flat(),
-    seat:{x:W-.62,y:1.0,z:zf-1.05},ctl:{wheel:{x:W-.62,y:1.45,z:zf-.62,r:.2,t:1.1},feet:[[W-.52,.92,zf-.32],[W-.73,.92,zf-.3]],lean:0,sill:.9,fl:.8},len:o.Ltot||o.L,wid:W*2,roof:o.H}}
-// alimentador (padrón de 12 m, piso bajo, dos ejes)
-SPEC.bus=()=>{const s=tcBus({L:12,W:2.55,H:3.2,cab:true,wz:[3.45,-2.75],wr:.5,route:'A7 · TERMINAL - CENTRO',num:'TC32001',doorsR:[[.25,1.05],[5.6,1.25]],doorsL:[]});
-  for(const sd of [-1,1])s.tail.push(new THREE.BoxGeometry(.2,.5,.04).applyMatrix4(mx(sd*1.08,1.25,-6.02)));return s};
-// articulado de la troncal (18 m): cuerpo delantero de 11,2 m con dos ejes, fuelle y cuerpo trasero de 5,9 m con un eje que gira en la articulación
-SPEC.busart=()=>{const Ltot=18,Lf=11.2,Lr=5.9,gap=.9,W=2.6,H=3.25,zcF=Ltot/2-Lf/2,hz=Ltot/2-Lf-gap/2;
-  const s=tcBus({L:Lf,zc:zcF,Ltot,W,H,cab:true,art:'front',wz:[Ltot/2-2.6,hz+1.75],wr:.5,route:'T100E · PORTAL - CENTRO',num:'TC11001',doorsL:[[2.2,1.25],[6.6,1.25]],doorsR:[[.25,1.05],[7.0,1.25]]});
-  // medio fuelle en el cuerpo delantero
-  addGeo(s.A,new THREE.BoxGeometry(W-.16,H-.6,gap/2+.02),'#3b3d40',mx(0,(H+.45)/2,hz+gap/4));
-  // cuerpo trasero: su origen es la articulación
-  const A=B(),glass=[],extra=[];tcSection(A,glass,extra,{L:Lr,zc:-gap/2-Lr/2,W,H,art:'rear',wz:[-gap/2-Lr+1.6],wr:.5,num:'TC11001',doorsL:[[1.2,1.25]],doorsR:[[1.4,1.25]]});
-  addGeo(A,new THREE.BoxGeometry(W-.16,H-.6,gap/2+.02),'#3b3d40',mx(0,(H+.45)/2,-gap/4));
-  for(let k=0;k<5;k++)addGeo(A,new THREE.BoxGeometry(W-.1,H-.55,.04),'#24262a',mx(0,(H+.45)/2,-k*.1));
-  const tail=[];for(const sd of [-1,1])tail.push(new THREE.BoxGeometry(.2,.5,.04).applyMatrix4(mx(sd*1.1,1.25,-gap/2-Lr-.02)));
-  const az=-gap/2-Lr+1.6;
-  s.trailer={A,glass,extra,tail,hz,Lt:-az,wheels:[-1,1].map(sd=>({x:sd*(W/2-.14),z:az,r:.5,w:.3,front:false,spokes:8,style:'steel'}))};return s};
 // chiva rumbera: open-sided wooden party bus painted in bright stripes, truck nose in front
 SPEC.chiva=()=>{const A=B();const L=8.2,W=1.2,H=3.05,cols=['#e4572e','#f0b429','#1f9aa6','#2e7d32','#d32f2f','#7b1fa2','#f28c28','#1565c0'];const wood='#8a5a36';
   addGeo(A,new THREE.BoxGeometry(W*2,.35,L-.3),'#1e1f21',mx(0,.62,0));
@@ -775,6 +644,126 @@ const MOTOS={
   raider:{n:'TVS Raider 125',cols:[['amar','negro'],['rojo','negro'],['azul','negro'],['negro','rojo']],L:2.07,wb:1.326,rF:.295,rR:.3,wF:.085,wR:.105,as:.78,my:1.01,mx_:.36,mz:.07,asp:5,doble:true,dF:.13,esc:'corto',mono:'#b3151c',sz:-.2,srz:-.58,rpz:-.44,pz:-.13,lean:.18,bot:'#26282b',dib:dRaider}};
 // el color llega como 'principal|segundo'
 for(const k in MOTOS){SPEC[k]=col=>{const [a,b]=col.split('|');return moto(a,MOTOS[k],b)};CARROS[k]={nombre:MOTOS[k].n,colores:MOTOS[k].cols.map(q=>MC[q[0]]+'|'+MC[q[1]])}}
+/* ---------- busetas y buses ----------
+   de la calle: Chevrolet NPR y NKR, Hyundai County y Hino FC. De Transcaribe: articulado (troncal, 18 m), padrón (Scania con carrocería Busscar, 12 m)
+   y busetón (9,4 m). Todos son huecos: se ven el puesto del conductor, las sillas, los tubos y la gente. La pintura va con faja() sobre la lata
+   (cada pedazo se abre con su puerta) y los letreros salen de una sola textura por modelo. */
+const TCOR='#f2661c',TBLK='#14181b';
+function cv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function gull(g,x,y,s,col){// gaviota estilizada (dos alas curvas sobre una ola)
+  g.save();g.translate(x,y);g.scale(s,s);g.fillStyle=col;g.beginPath();g.moveTo(-30,4);g.quadraticCurveTo(-16,-14,0,-2);g.quadraticCurveTo(16,-14,30,4);g.quadraticCurveTo(16,-6,0,6);g.quadraticCurveTo(-16,-6,-30,4);g.fill();
+  g.lineWidth=3.2;g.strokeStyle=col;g.beginPath();g.moveTo(-26,16);g.quadraticCurveTo(-12,8,0,14);g.quadraticCurveTo(12,20,26,12);g.stroke();g.restore()}
+// letreros: arriba el de la ruta; en el medio el logo o el nombre de la ruta y el número; abajo la tabla del parabrisas
+const LETR=new Map();
+function letrero(k,o){if(LETR.has(k))return LETR.get(k);const c=cv(512,256),g=c.getContext('2d'),F='Arial Narrow,Arial,sans-serif',T=(t,x,y,h,w,col)=>{g.fillStyle=col;g.font='bold '+h+'px '+F;g.fillText(t,x,y,w)};g.textAlign='center';g.textBaseline='middle';
+  g.fillStyle='#0b0d0e';g.fillRect(0,0,512,64);T(o.ruta,256,34,44,490,'#ffb020');
+  if(o.tc){gull(g,160,88,1.05,TCOR);T('TransCaribe',160,134,44,300,TCOR);T(o.num,420,112,46,170,'#1d2023')}
+  else{T(o.costado,190,112,44,370,o.letra||'#ffffff');T(o.num,450,112,46,110,o.letra||'#ffffff')}
+  g.fillStyle='#fdfdf6';g.fillRect(0,168,256,88);(o.tabla||[]).forEach((t,i)=>T(t,128,184+i*28,27,244,['#c62828','#1a237e','#1b5e20'][i]));
+  if(o.tc){g.fillStyle='#1565c0';g.fillRect(272,168,84,84);g.strokeStyle='#fff';g.lineWidth=7;g.beginPath();g.arc(310,222,19,-.6,3.4);g.stroke();g.beginPath();g.moveTo(308,188);g.lineTo(310,214);g.lineTo(328,214);g.lineTo(337,234);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(307,181,7,0,TAU);g.fill()}
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;const m=new THREE.MeshLambertMaterial({map:t,transparent:true,alphaTest:.03,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});LETR.set(k,m);return m}
+const LZ={ruta:[0,0,512,64],logo:[0,66,320,162],lado:[4,88,378,138],pnum:[394,86,506,138],num:[332,80,508,146],tabla:[0,168,256,256],silla:[272,168,356,252]};
+// cuadro de letrero: centro, ancho, alto y hacia dónde mira (f adelante, b atrás, 1 y -1 costados)
+function cuadro(L,z,x,y,c,w,h,dir){const [a,b,d,e]=LZ[z],u0=a/512,u1=d/512,v0=1-e/256,v1=1-b/256,g=new THREE.PlaneGeometry(w,h),U=g.attributes.uv;for(let i=0;i<4;i++)U.setXY(i,U.getX(i)?u1:u0,U.getY(i)?v1:v0);
+  g.applyMatrix4(mx(x,y,c,0,dir==='f'?0:dir==='b'?Math.PI:dir*Math.PI/2,0));L.push(g)}
+function silla(N,x,fl,z,c,rot){const m=(a,b,d,r)=>mx(x,0,z,0,rot||0,0).multiply(mx(a,b,d,r||0));addGeo(N,new THREE.BoxGeometry(.42,.07,.42),c[0],m(0,fl+.4,.13,-.06));addGeo(N,new THREE.BoxGeometry(.42,.56,.06),c[0],m(0,fl+.7,-.13,-.17));addGeo(N,new THREE.BoxGeometry(.32,.42,.02),c[1],m(0,fl+.7,-.09,-.17));addGeo(N,new THREE.BoxGeometry(.32,.02,.34),c[1],m(0,fl+.442,.14,-.06));
+  addGeo(N,new THREE.BoxGeometry(.05,.38,.28),'#34373b',m(0,fl+.19,.1));addGeo(N,new THREE.BoxGeometry(.44,.03,.03),'#e0b32a',m(0,fl+1.0,-.19))}
+// franja sobre el costado s entre dos alturas (números o funciones de z)
+function faja(A,p,s,za,zb,ya,yb,col,off){const f=v=>typeof v==='function'?v:()=>v,a=f(ya),b=f(yb),cur=typeof ya==='function'||typeof yb==='function';off=off||.006;const l=new Set([za,zb]);for(const d of p.doors)if(d.side===s)for(const e of [d.z0,d.z1])if(e>za&&e<zb)l.add(e);
+  const n=Math.ceil((zb-za)/(cur?.22:1.2));for(let i=1;i<n;i++)l.add(za+(zb-za)*i/n);for(const z of [p.z1-.05,p.z1-.12,p.z1-.22,p.z1-.35,p.z0+.1,p.z0+.2])if(z>za&&z<zb)l.add(z);const L=[...l].sort((x,y)=>x-y),P=(y,z)=>[s*(p.w(z)+off),y,z];
+  for(let i=0;i<L.length-1;i++){const u=L[i],v=L[i+1],m=(u+v)/2;if(b(m)-a(m)<.004)continue;mark(p.doors.find(d=>d.side===s&&m>d.z0&&m<d.z1)||null,'paint',A,()=>face(A,P(a(u),u),P(a(v),v),P(b(v),v),P(b(u),u),col,[s,0,0]))}}
+// puerta de pasajeros: vidrio hasta abajo, en dos hojas
+function hojas(A,p,s,a,b){const y0=p.y0()+.13,y1=p.belt-.07,m=(a+b)/2;faja(A,p,s,a+.01,b-.01,y0,y1,TBLK,.009);for(const [u,v] of [[a+.07,m-.03],[m+.03,b-.07]]){faja(A,p,s,u,v,y0+.07,y1-.03,'#33454f',.012);faja(A,p,s,u,v,y0+.42,y0+.45,'#c9a227',.016)}}
+function bus(k,col,o){const Q=col.split('|'),c1=Q[0],L=o.L,W=o.W/2,H=o.H,A=B(),HL=B(),TL=B(),T=[],lets=[],vag=!!o.vagon,z1=o.z1===undefined?L/2:o.z1,z0=z1-L,wr=o.wr,wz=o.ejes.map(e=>z1-e),belt=o.belt,fl=o.fl,hip=fl+.57,sz=z1-(o.sd||1.12),x0=W*.52,gc=o.gc||.42,hd=o.hd||.36,wb=vag?belt:o.wb,top=H-hd;
+  const doors=vag?[]:[{key:'Lf',side:1,z0:wz[0]+wr+.09,z1:z1-.4,parts:[]},{key:'Rf',side:-1,z0:o.pd?z1-o.pd[1]:wz[0]+wr+.09,z1:o.pd?z1-o.pd[0]:z1-.4,parts:[]}];
+  const zf=z1-.05,ws=vag?.12:o.ws,pil=[];if(!vag)for(const d of doors)pil.push(d.z0,d.z1);const fin=z0+.25,ini=vag?z1-.2:Math.min(doors[0].z0,doors[1].z0),nv=Math.round((ini-fin)/(o.vent||1.25));for(let i=1;i<nv;i++)pil.push(ini-(ini-fin)*i/nv);
+  const p={z0,z1,n:10,boxy:true,W,wz,wr:.3,fw:z1-.07,th:.085,belt,roof:H-.05,head:hd-.05,wt:W-(o.in||.075),zf,cz0:z1-ws,cz1:z0+.08,zr:z0+.03,bow:vag?0:.05,fl,hip,sz,x0,doors,vagon:vag,tap:o.tap||['#2f4a6d','#4f77a8'],pillars:pil,pilC:o.tc?TBLK:o.pilC||c1,pw:[.1,o.tc?.12:.09,.14],
+    w:z=>W*Math.min(vag||z<z1-.35?1:o.punta+(1-o.punta)*Math.sqrt(1-Math.pow(1-(z1-z)/.35,2)),interp([[z0,o.art?1:.97],[z0+.2,1]],z)),y0:()=>gc,yt:z=>interp([[z1-1.0,belt],[z1-.1,wb]],z),seats:vag?[]:[[x0,hip,sz,.5,{legs:fl}]],console:false,sr:o.sr||.22,tilt:.9,wy:.24,wzz:.46,flC:'#54585c',rearWall:o.art?[belt+.02,top,W-.12]:[belt+(o.rv||.12),top-.06,W*.74],dashUp:-.06};
+  {const l=C(c1);EB=l.r*.3+l.g*.6+l.b*.1>.42?'#6d737a':'#dfe2e6'}shell(A,p,c1);const cb=cabin(A,p,c1),N=cb.inner,c={A,N,p,Q,W,H,L,z0,z1,wz,gc,belt,top,lets,T,o,fa:(a,b,y,q,k,of)=>{for(const s of [1,-1])faja(A,p,s,a,b,y,q,k,of)}};
+  if(o.pinta)o.pinta(c);
+  if(!vag){hojas(A,p,-1,doors[1].z0,doors[1].z1);const F=planta(p,1);Object.assign(c,{F,uF:F.uAt(z1-.33),f:(P,h,k,q)=>panel(A,F,P,h,k,Object.assign({fine:.25},q)),fl:(P,h,q)=>panel(HL,F,P,h||.03,'#fff',Object.assign({fine:.25},q)),dot:(u,y,r,h)=>{panel(A,F,elipse(u,y,r*1.2,r*1.2,14),h||.03,'#23262a',{fine:.25});panel(HL,F,elipse(u,y,r,r,14),(h||.03)+.008,'#fff',{fine:.25})}});o.cara(c);
+    // letrero de la ruta, limpiabrisas, espejos y luces de arriba
+    cuadro(lets,'ruta',0,H-hd/2-.01,p.cz0+.045,Math.min(W*1.5,1.9),hd*.68,'f');for(const s of [-1,1]){const y=wb+.03,a=[s*W*.12+.12,y,zf+.055],b=[s*W*.12-W*.42,y+.34,zf+.05-.34*(ws-.05)/(top-wb)+.012];bar(A,a,b,.018,.012,'#141516');
+      bar(A,[s*(W-.06),top+.02,p.cz0+.02],[s*(W+.13),top-.03,z1+.13],.035,.035,'#1b1c1e');addGeo(A,rbox(.17,.36,.1,.04),o.tc?TBLK:'#1e1f21',mx(s*(W+.13),top-.26,z1+.13));addGeo(A,new THREE.BoxGeometry(.135,.3,.006),'#a9bccb',mx(s*(W+.13),top-.26,z1+.078));
+      addGeo(A,rbox(.12,.045,.05,.02),'#e8961e',mx(s*W*.86,H-.06,p.cz0+.05))}
+    cuadro(lets,'tabla',-W*.42,wb+.21,zf-.1,.5,.24,'f')}
+  for(const [s,a,b] of o.puertas||[])hojas(A,p,s,z1-b,z1-a);
+  // cola
+  if(!o.art){const R=planta(p,-1);Object.assign(c,{R,uR:R.uAt(z0+.05),r:(P,h,k,q)=>panel(A,R,P,h,k,Object.assign({fine:.3},q)),rl:(P,h,q)=>panel(TL,R,P,h||.03,'#fff',Object.assign({fine:.3},q))});o.cola(c);
+    for(const s of [-1,1])addGeo(A,rbox(.12,.045,.05,.02),'#a31515',mx(s*W*.86,H-.06,z0+.03));T.push(new THREE.PlaneGeometry(.33,.165).applyMatrix4(mx(0,gc+.37,z0-.05,0,Math.PI,0)));addGeo(A,new THREE.BoxGeometry(.36,.19,.03),'#1a1b1d',mx(0,gc+.37,z0-.028))}
+  // huecos de las llantas, luces de costado, tapas y respiraderos del techo
+  for(const z of wz)for(const s of [-1,1]){const g=new THREE.CircleGeometry(wr+.07,22,-.2,Math.PI+.4);addGeo(A,g,'#0b0b0c',mx(s*(W+.0125),wr+.01,z,0,s*Math.PI/2,0));const t=new THREE.TorusGeometry(wr+.08,.016,5,22,Math.PI);addGeo(A,t,o.tc?'#2a2c2f':'#1b1c1e',mx(s*(W+.013),wr+.01,z,0,s*Math.PI/2,0));addGeo(A,new THREE.BoxGeometry(.02,.24,.3),'#17181a',mx(s*(W-.1),.27,z-wr-.1,0,Math.PI/2,0))}
+  for(const s of [-1,1])for(let z=z1-1.6;z>z0+.3;z-=2.3)if(!wz.some(q=>Math.abs(q-z)<wr+.15))addGeo(A,rbox(.02,.04,.1,.01),'#e8961e',mx(s*(W+.012),gc+.2,z));
+  addGeo(A,new THREE.BoxGeometry(W*1.7,.14,L-.5),'#222427',mx(0,gc-.03,(z0+z1)/2));
+  if(o.aire){addGeo(A,rbox(W*1.35,.24,o.aire,.09),'#eceeee',mx(0,H+.09,(z0+z1)/2-.3));for(const s of [-1,1])for(let i=0;i<4;i++){const q=new THREE.CylinderGeometry(.14,.14,.02,12);addGeo(A,q,'#4a4e52',mx(s*W*.36,H+.215,(z0+z1)/2-.3+(i-1.5)*o.aire*.22))}}
+  else for(const z of [z1-L*.33,z1-L*.7])addGeo(A,rbox(.62,.1,.62,.04),o.tc?'#dfe1e1':'#d4d6d6',mx(0,H+.03,z));
+  // sillas, tubos y escalón
+  const paso=o.paso||.78,S=o.asientos,st=o.stc||p.tap,libre=(s,z)=>!doors.some(d=>d.side===s&&z+.4>d.z0&&z-.3<d.z1)&&!(o.puertas||[]).some(q=>q[0]===s&&z+.35>z1-q[2]&&z-.3<z1-q[1]);let rz=null;const xi=W-.36,atras=o.art?z0+.45:z0+.5;
+  for(let z=vag?z1-.55:sz-1.05;z>atras-.01;z-=paso)for(const s of [1,-1]){if(!libre(s,z))continue;silla(N,s*xi,fl,z,st);if(S>(s>0?3:2))silla(N,s*(xi-.45),fl,z,st);if(rz===null&&s>0)rz=z}
+  const tub='#d9b23a',hy=top-.02;for(const s of [-1,1])addGeo(N,new THREE.CylinderGeometry(.015,.015,L-(vag?.6:2.2),6),o.tc?tub:'#d5d8dc',mx(s*.33,hy,(z0+z1)/2-(vag?0:.8),Math.PI/2));
+  for(let z=vag?z1-1:sz-1.3,i=0;z>z0+.7;z-=paso*2,i++)addGeo(N,new THREE.CylinderGeometry(.017,.017,hy+.05-fl,6),o.tc?tub:'#d5d8dc',mx((i%2?1:-1)*.33,(hy+.05+fl)/2,z+.36));
+  if(!vag){addGeo(N,new THREE.BoxGeometry(.04,top-fl-.55,.9),'#3d4246',mx(x0-.42,fl+.45,sz-.05));addGeo(N,new THREE.BoxGeometry(W*.95,.95,.04),'#3d4246',mx(W*.5,fl+.48,sz-.52));addGeo(N,rbox(.2,.42,.2,.03),'#f0b429',mx(-.12,fl+.95,sz+.2));addGeo(N,new THREE.CylinderGeometry(.02,.02,.8,6),'#8d9196',mx(-.12,fl+.4,sz+.2));
+    addGeo(N,new THREE.BoxGeometry(.34,.02,doors[1].z1-doors[1].z0-.06),'#2f3236',mx(-(W-.28),fl+.012,(doors[1].z0+doors[1].z1)/2))}
+  const m=lets.length?lets.reduce((q,g)=>{addGeo(q,g,'#fff');return q},B()):null;const eg=m&&toGeo(m);if(eg)eg.deleteAttribute('color');
+  return Object.assign({comun:!o.sinComun,publico:true,A,p,head:HL.p.length?[toGeo(HL)]:[],tail:TL.p.length?[toGeo(TL)]:[],plates:T,extra:eg?[{geo:eg,mat:letrero(k,o.let)}]:[],
+    wheels:wz.map((z,i)=>[-1,1].map(s=>({x:s*(W-.085),z,r:wr,w:.28,front:i===0&&!vag,spokes:10,style:'steel'}))).flat(),seat:{x:x0,y:hip-.12,z:sz,rx:xi,rz,ry:fl+.45-hip,aisle:true},len:L,wid:W*2,roof:H},cb)}
+// ---- trompas y colas
+const placaF=c=>{const y=c.gc+.2;c.f([[0,y-.1],[.2,y-.1],[.2,y+.1],[0,y+.1]],.05,'#1a1b1d');c.T.push(new THREE.PlaneGeometry(.34,.17).applyMatrix4(mx(0,y,c.z1+.056)))};
+const bomper=(c,h,k)=>{c.f([[0,c.gc+.02],[c.uF,c.gc+.02],[c.uF,c.gc+h],[0,c.gc+h]],.045,k,{hondo:.05})};
+const direc=(c,P,h)=>c.f(P,h||.034,'#ee8a1a');
+const CARAS={
+  // Chevrolet (cabina japonesa): parrilla angosta con el corbatín, faros rectangulares metidos en un marco negro
+  npr(c){const {F,A}=c,y=c.gc+.42;bomper(c,.3,'#e9e9e6');c.f([[.3,c.gc+.08],[.62,c.gc+.08],[.62,c.gc+.2],[.3,c.gc+.2]],.052,NEG);c.f([[0,y+.0],[c.uF-.1,y+.0],[c.uF-.12,y+.22],[0,y+.22]],.016,'#25282c');c.f([[0,y+.27],[.5,y+.27],[.46,y+.42],[0,y+.42]],.016,'#25282c');for(let i=0;i<3;i++)c.f([[0,y+.03+i*.06],[.44,y+.03+i*.06],[.44,y+.05+i*.06],[0,y+.05+i*.06]],.024,'#8d9196');
+    for(const u of [.52,.72])c.fl([[u,y+.035],[u+.17,y+.035],[u+.17,y+.185],[u,y+.185]],.026);direc(c,[[c.uF-.13,y+.02],[c.uF-.02,y+.02],[c.uF-.03,y+.2],[c.uF-.14,y+.2]],.03);EMB.chevrolet(A,F,y+.345,.3);rotulo(A,F,'NPR',.68,y+.33,.075,EB,1,{off:.02});placaF(c)},
+  nkr(c){const {F,A}=c,y=c.gc+.38;bomper(c,.27,c.Q[0]);c.f([[0,c.gc+.02],[c.uF,c.gc+.02],[c.uF,c.gc+.1],[0,c.gc+.1]],.055,'#25282c');c.f([[0,y],[.42,y],[.48,y+.2],[0,y+.2]],.018,'#1d1f22');c.f([[0,y+.09],[.44,y+.09],[.45,y+.11],[0,y+.11]],.026,'#a3a7ac');
+    c.f([[.5,y-.02],[c.uF-.06,y+.0],[c.uF-.08,y+.24],[.54,y+.22]],.018,'#25282c');c.fl([[.54,y+.02],[.72,y+.02],[.72,y+.19],[.56,y+.19]],.028);direc(c,[[.74,y+.02],[c.uF-.08,y+.03],[c.uF-.1,y+.2],[.74,y+.19]],.028);EMB.chevrolet(A,F,y+.1,.26);rotulo(A,F,'NKR',.55,y+.33,.07,EB,1,{off:.014});placaF(c)},
+  // Hyundai County: trompa lisa, faros grandes que suben hacia el costado y parrilla delgada
+  county(c){const {F,A}=c,y=c.gc+.4;bomper(c,.3,c.Q[0]);c.f([[0,c.gc+.05],[.5,c.gc+.05],[.42,c.gc+.09],[0,c.gc+.09]],.055,NEG);c.f([[.55,c.gc+.09],[.76,c.gc+.09],[.76,c.gc+.2],[.55,c.gc+.2]],.054,NEG);c.fl(elipse(.655,c.gc+.145,.045,.045,12),.062);
+    c.f([[0,y+.02],[.36,y+.02],[.44,y+.14],[0,y+.14]],.02,'#1d1f22');c.f([[0,y+.07],[.4,y+.07],[.41,y+.09],[0,y+.09]],.028,CRO);c.f([[.44,y-.03],[c.uF-.08,y+.03],[c.uF-.04,y+.3],[.72,y+.24],[.5,y+.15]],.018,'#30343a');c.fl([[.5,y+.01],[.72,y+.035],[.74,y+.2],[.55,y+.13]],.028);direc(c,[[.75,y+.045],[c.uF-.1,y+.06],[c.uF-.07,y+.26],[.77,y+.21]],.028);
+    aro(A,F,elipse(0,y+.26,.105,.06,16),.014,.02,EB,{one:true});rotulo(A,F,'H',0,y+.26,.07,EB,1,{off:.02});rotulo(A,F,'COUNTY',-.5,y+.36,.06,EB,1,{off:.012});placaF(c)},
+  // Hino: parrilla ancha de barras y dos faros redondos a cada lado
+  hino(c){const {F,A}=c,y=c.gc+.44;bomper(c,.34,'#d9dadb');c.f([[.36,c.gc+.09],[.9,c.gc+.09],[.9,c.gc+.24],[.36,c.gc+.24]],.052,NEG);c.fl([[.42,c.gc+.12],[.6,c.gc+.12],[.6,c.gc+.21],[.42,c.gc+.21]],.058);c.f([[0,y],[c.uF-.06,y],[c.uF-.1,y+.3],[0,y+.3]],.016,'#1d1f22');for(let i=0;i<4;i++)c.f([[0,y+.035+i*.065],[.5,y+.035+i*.065],[.5,y+.06+i*.065],[0,y+.06+i*.065]],.026,'#b4b8bc');
+    for(const u of [.65,.88])c.dot(u,y+.15,.082,.022);direc(c,[[c.uF-.15,y+.05],[c.uF-.08,y+.05],[c.uF-.1,y+.25],[c.uF-.16,y+.25]],.026);rotulo(A,F,'HINO',0,y+.4,.1,EB,1,{off:.016,w:.8});placaF(c)},
+  // Transcaribe: esquinas naranja y faros LED inclinados
+  padron(c){const {F,A}=c,y=c.gc+.36,u=c.uF,t=c.o.wb-.09;c.f([[u*.66,c.gc+.32],[u,c.gc+.32],[u,t],[u*.8,t]],.01,TCOR);bomper(c,.3,TCOR);c.f([[0,c.gc+.02],[u*.55,c.gc+.02],[u*.47,c.gc+.3],[0,c.gc+.3]],.052,'#23262a',{hondo:.05});c.f([[u*.52,y+.05],[u*.96,y+.16],[u*.97,y+.34],[u*.6,y+.21]],.02,'#1a1d20');for(let i=0;i<3;i++){const a=u*(.6+i*.11);c.fl([[a,y+.115+i*.028],[a+.1,y+.14+i*.028],[a+.1,y+.215+i*.028],[a,y+.19+i*.028]],.03)}direc(c,[[u*.92,y+.18],[u*.955,y+.19],[u*.96,y+.3],[u*.925,y+.29]],.03);
+    if(c.o.marca)rotulo(A,F,c.o.marca,0,y+.03,.065,'#7d8289',1,{off:.014});cuadro(c.lets,'logo',0,y+.3,c.z1+.02,.62,.2,'f');cuadro(c.lets,'silla',-u*.5,y+.42,c.z1+.018,.13,.13,'f');placaF(c)},
+  buseton(c){const {F,A}=c,y=c.gc+.34,u=c.uF,t=c.o.wb-.09;c.f([[u*.74,c.gc+.3],[u,c.gc+.3],[u,t],[u*.7,t]],.01,TCOR);bomper(c,.28,TCOR);c.f([[0,c.gc+.05],[u*.6,c.gc+.05],[u*.6,c.gc+.12],[0,c.gc+.12]],.052,NEG);c.f([[u*.72,y],[u*.97,y],[u*.97,y+.42],[u*.8,y+.42]],.018,'#1a1d20');for(const q of [.1,.28]){c.fl(elipse(u*.86,y+q,.075,.075,14),.03)}direc(c,[[u*.83,y+.37],[u*.95,y+.37],[u*.95,y+.405],[u*.84,y+.405]],.03);
+    c.f([[0,y+.02],[u*.6,y+.02],[u*.6,y+.1],[0,y+.1]],.016,'#23262a');cuadro(c.lets,'logo',0,y+.27,c.z1+.02,.62,.2,'f');cuadro(c.lets,'silla',-u*.52,y+.36,c.z1+.018,.13,.13,'f');placaF(c)}};
+const COLAS={
+  calle(c){const {A,gc,uR:u,W}=c,y=gc+.6;c.r([[0,gc+.02],[u,gc+.02],[u,gc+.26],[0,gc+.26]],.045,'#25282c',{hondo:.05});c.r([[u-.24,y-.04],[u-.03,y-.04],[u-.03,y+.38],[u-.24,y+.38]],.016,'#1d1f22');c.rl([[u-.22,y+.14],[u-.05,y+.14],[u-.05,y+.36],[u-.22,y+.36]],.026);c.r([[u-.22,y+.05],[u-.05,y+.05],[u-.05,y+.12],[u-.22,y+.12]],.026,'#ee8a1a');c.r([[u-.22,y-.02],[u-.05,y-.02],[u-.05,y+.03],[u-.22,y+.03]],.026,'#f2f2ee');
+    c.r([[0,c.belt-.34],[u-.02,c.belt-.34],[u-.02,c.belt-.17],[0,c.belt-.17]],.009,c.Q[1]);c.r([[0,c.belt-.15],[u-.02,c.belt-.15],[u-.02,c.belt-.11],[0,c.belt-.11]],.009,c.Q[2]);cuadro(c.lets,'pnum',0,c.belt-.46,c.z0-.012,.38,.176,'b')},
+  tc(c){const {gc,uR:u}=c,y=gc+.55;c.r([[0,gc+.02],[u,gc+.02],[u,gc+.5],[0,gc+.5]],.03,TCOR,{hondo:.05});c.r([[0,gc+.02],[u,gc+.02],[u,gc+.14],[0,gc+.14]],.045,'#23262a',{hondo:.05});for(let i=0;i<5;i++)c.r([[0,y+.02+i*.07],[u*.56,y+.02+i*.07],[u*.56,y+.06+i*.07],[0,y+.06+i*.07]],.02,'#70757a');c.r([[u-.22,y],[u-.03,y],[u-.03,y+.5],[u-.22,y+.5]],.016,'#1d1f22');c.rl([[u-.2,y+.2],[u-.05,y+.2],[u-.05,y+.48],[u-.2,y+.48]],.026);c.r([[u-.2,y+.1],[u-.05,y+.1],[u-.05,y+.18],[u-.2,y+.18]],.026,'#ee8a1a');c.r([[u-.2,y+.02],[u-.05,y+.02],[u-.05,y+.08],[u-.2,y+.08]],.026,'#f2f2ee');
+    cuadro(c.lets,'num',0,y+.47,c.z0-.02,.42,.15,'b')}};
+// ---- pintura de los costados
+const PINTA={
+  // dos franjas rectas y el faldón de otro color
+  franjas(c){const [,a,b]=c.Q,y=c.gc;c.fa(c.z0+.02,c.z1-.02,y+.12,y+.3,a);c.fa(c.z0+.02,c.z1-.02,y+.52,y+.72,a);c.fa(c.z0+.02,c.z1-.02,y+.75,y+.82,b)},
+  // ola que sube hacia atrás
+  ola(c){const [,a,b]=c.Q,y=c.gc,t=z=>(c.z1-z)/c.L,h=z=>y+.24+.62*Math.pow(t(z),1.6);c.fa(c.z0+.02,c.z1-.02,y+.11,h,a);c.fa(c.z0+.02,c.z1-.02,z=>h(z)+.03,z=>h(z)+.1,b)},
+  // bloque de color atrás con corte inclinado
+  corte(c){const [,a,b]=c.Q,y=c.gc,x=c.z0+c.L*.42,e=c.belt-.08;c.fa(c.z0+.02,x+.9,y+.11,z=>Math.min(e,Math.max(y+.11,e-(z-x)*1.1)),a);c.fa(c.z0+.02,c.z1-.02,y+.11,y+.22,b,.01)},
+  tc(c){const y=c.gc,e=c.belt-.07,k=c.o.art||c.o.vagon,s=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)};
+    c.fa(c.z0+(k==='del'?.0:.02),c.z1-.02,y+.11,z=>{const d=c.z1-z,q=z-c.z0;return y+.34+(e-y-.34)*Math.max(c.o.vagon?0:1-s(.7,2.3,d),c.o.art?0:1-s(.5,2.0,q))},TCOR);
+    [1,-1].forEach((x,i)=>{const [m,n,w]=c.o.lg[i];cuadro(c.lets,'logo',x*(c.W+.014),(y+.34+e)/2+.02,c.z1-m,w||1.75,(w||1.75)*.297,x);if(n)cuadro(c.lets,'num',x*(c.W+.014),(y+.34+e)/2+.04,c.z1-n,.62,.23,x)})}};
+const rotCalle=(a,b)=>c=>{PINTA[a](c);for(const x of [1,-1])cuadro(c.lets,'lado',x*(c.W+.014),b(c),c.z1-c.L*.5,1.5,.2,x)};
+/* fichas en metros: ejes y puertas se miden desde el frente (puertas: [lado, desde, hasta]); pd: puerta de pasajeros detrás del eje */
+const AZU=['#2f4a6d','#4f77a8'],VIN=['#6b2230','#a33a48'],GRZ=['#4b5058','#7d848d'],VER=['#23524a','#3f8a7c'],TCS=['#d9661f','#3a4148'];
+const BUSES={// lg: dónde van el logo y el número en cada costado (izquierdo y derecho), en metros desde el frente
+
+  npr:{nombre:'Chevrolet NPR',colores:['#f4f3ee|#1565c0|#e4572e','#f4f3ee|#c62828|#f0b429','#f0b429|#1b5e20|#f4f3ee','#f4f3ee|#2e7d32|#f0b429'],f:{L:7.3,W:2.2,H:2.95,ejes:[1.72,5.55],wr:.4,belt:1.62,wb:1.4,fl:.85,ws:.34,punta:.94,asientos:4,tap:AZU,cara:CARAS.npr,cola:COLAS.calle,pinta:rotCalle('franjas',c=>c.gc+.41),let:{ruta:'BOSQUE · CENTRO',costado:'BOSQUE - CENTRO',num:'047',letra:'#1d2023',tabla:['BOSQUE','CENTRO','BOCAGRANDE']}}},
+  nkr:{nombre:'Chevrolet NKR',colores:['#f4f3ee|#f57c00|#1a237e','#1f9aa6|#f4f3ee|#f0b429','#f4f3ee|#7b1fa2|#f0b429'],f:{L:6.1,W:2.0,H:2.7,ejes:[1.6,4.65],wr:.36,belt:1.52,wb:1.32,fl:.78,hd:.34,ws:.42,punta:.92,asientos:3,vent:1.1,tap:VIN,cara:CARAS.nkr,cola:COLAS.calle,pinta:PINTA.corte,let:{ruta:'SOCORRO · VILLAGRANDE',costado:'',num:'112',letra:'#1d2023',tabla:['SOCORRO','BOSQUE','CENTRO']}}},
+  county:{nombre:'Hyundai County',colores:['#f4f3ee|#1f6fb2|#8fc1e3','#dfe2e4|#37474f|#e4572e','#f4f3ee|#00897b|#f0b429'],f:{L:7.08,W:2.04,H:2.76,ejes:[1.56,5.64],pd:[2.15,2.95],wr:.38,belt:1.5,wb:1.22,fl:.74,hd:.32,ws:.62,punta:.9,asientos:3,vent:1.3,tap:GRZ,in:.1,cara:CARAS.county,cola:COLAS.calle,pinta:PINTA.ola,let:{ruta:'LA BOQUILLA · CENTRO',costado:'',num:'058',letra:'#1d2023',tabla:['LA BOQUILLA','CRESPO','CENTRO']}}},
+  hino:{nombre:'Hino FC',colores:['#f4f3ee|#c62828|#1a237e','#f4f3ee|#1b5e20|#f0b429','#e4572e|#f4f3ee|#1a237e'],f:{L:9.2,W:2.45,H:3.12,ejes:[2.05,6.75],puertas:[[-1,7.4,8.3]],wr:.46,belt:1.72,wb:1.48,fl:.95,ws:.28,punta:.95,asientos:4,tap:VER,cara:CARAS.hino,cola:COLAS.calle,pinta:rotCalle('franjas',c=>c.gc+.41),let:{ruta:'TERNERA · CENTRO',costado:'TERNERA - CENTRO',num:'203',letra:'#1d2023',tabla:['TERNERA','SAN JOSE','CENTRO']}}},
+  padron:{nombre:'Transcaribe padrón (Scania)',colores:['#f6f6f3'],f:{tc:1,L:12,W:2.55,H:3.25,ejes:[2.7,8.9],puertas:[[-1,5.6,6.85],[1,3.6,4.85],[1,6.9,8.15]],wr:.5,belt:1.72,wb:1.4,fl:.92,ws:.26,punta:.93,asientos:3,vent:1.45,paso:.82,aire:2.6,stc:TCS,marca:'SCANIA',lg:[[5.87,8.9],[4.1,7.7]],cara:CARAS.padron,cola:COLAS.tc,pinta:PINTA.tc,let:{tc:1,ruta:'X104 · TERMINAL - CENTRO',num:'TC32001',tabla:['CENTRO']}}},
+  buseton:{nombre:'Transcaribe busetón',colores:['#f6f6f3'],f:{tc:1,L:9.4,W:2.4,H:3.08,ejes:[2.3,6.9],puertas:[[-1,4.6,5.6]],wr:.44,belt:1.66,wb:1.38,fl:.88,ws:.32,punta:.91,asientos:3,vent:1.35,paso:.8,aire:1.9,stc:TCS,lg:[[3.95,5.6],[3.6,5.97]],cara:CARAS.buseton,cola:COLAS.tc,pinta:PINTA.tc,let:{tc:1,ruta:'A114 · SANTA LUCIA',num:'TC51014',tabla:['PORTAL']}}},
+  busart:{nombre:'Transcaribe articulado',colores:['#f6f6f3'],f:null}};
+for(const k in BUSES){CARROS[k]={nombre:BUSES[k].nombre,colores:BUSES[k].colores};if(BUSES[k].f)SPEC[k]=col=>bus(k,col,BUSES[k].f)}
+// articulado (18 m): cuerpo delantero de 11,2 m con dos ejes, fuelle y cuerpo trasero de 5,9 m con un eje que gira en la articulación
+SPEC.busart=col=>{const Lf=11.2,Lr=5.9,gap=.9,W=2.6,H=3.28,hz=9-Lf-gap/2,let_={tc:1,ruta:'T100E · PORTAL - CENTRO',num:'TC11001',tabla:['PORTAL']},com={tc:1,W,H,wr:.5,belt:1.72,wb:1.4,fl:.92,ws:.26,punta:.93,asientos:3,vent:1.4,paso:.82,stc:TCS,cara:CARAS.padron,cola:COLAS.tc,pinta:PINTA.tc,let:let_};
+  const s=bus('busart',col,Object.assign({},com,{L:Lf,z1:9,ejes:[2.7,8.4],art:'del',puertas:[[1,3.7,4.95],[1,9.4,10.65]],aire:2.4,lg:[[6.1,7.7],[5.2,6.9]]})),t=bus('busart',col,Object.assign({},com,{L:Lr,z1:-gap/2,ejes:[3.5],vagon:'atras',puertas:[[1,1.2,2.45]],lg:[[3.2,0,1.35],[2.2]],aire:1.8}));
+  // fuelle: medio en cada cuerpo
+  for(const [A,z,d] of [[s.A,hz,1],[t.A,0,-1]])for(let k=0;k<5;k++){const q=z+d*k*.1,w=W-(k%2?.12:.24),h=H-.12-(k%2?0:.06),c=k%2?'#2c2f33':'#45494e';addGeo(A,new THREE.BoxGeometry(w,.07,.1),c,mx(0,h,q));addGeo(A,new THREE.BoxGeometry(w,.1,.1),c,mx(0,.55,q));for(const x of [-1,1])addGeo(A,new THREE.BoxGeometry(.07,h-.5,.1),c,mx(x*(w/2-.035),(h+.5)/2,q));addGeo(A,new THREE.BoxGeometry(w-.1,.04,.1),'#3a3d41',mx(0,.92,q))}
+  s.len=18;s.trailer={A:t.A,glass:[],inner:t.inner,cristal:t.glass,extra:t.extra,tail:t.tail,plates:t.plates,hz,Lt:gap/2+3.5,wheels:t.wheels};return s};
 // motos de la Policía (verde neón, baúl con letrero y luces) y de Tránsito (blanca y azul), con espacio para dos
 function motoKit(col,box,trim,txt,fg){const s=SPEC.moto(col);const A=s.A;
   addGeo(A,new THREE.BoxGeometry(.5,.4,.46),box,mx(0,1.0,-1.02));addGeo(A,new THREE.BoxGeometry(.52,.05,.48),trim,mx(0,1.22,-1.02));
@@ -844,7 +833,7 @@ function woodWheel(r,w,spokes){const key='wood|'+r;if(WG.has(key))return WG.get(
 const CACHE=new Map(),COMUN=new Map();
 function design(type,col,alt){const key=type+col+(alt||'');if(CACHE.has(key))return CACHE.get(key);const d=SPEC[type](col,alt||['#e4572e','#1565c0']);
   d.bodyGeo=toGeo(d.A);const S0=d.comun&&COMUN.get(type);if(S0){d.innerGeo=S0.innerGeo;d.glassGeo=S0.glassGeo;d.glass=[]}else if(d.inner){d.innerGeo=toGeo(d.inner);d.glassGeo=toGeo(d.glass);d.glass=[]}d.wgeo=d.wheels.map(w=>w.moto?motoWheel(w):w.style==='wood'?woodWheel(w.r,w.w,w.spokes):wheelGeo(w.r,w.w,w.spokes,w.style));
-  if(d.trailer){const t=d.trailer;t.bodyGeo=toGeo(t.A);t.wgeo=t.wheels.map(w=>wheelGeo(w.r,w.w,w.spokes,w.style));t.tailGeo=t.tail.length?mergeG(t.tail):null}
+  if(d.trailer){const t=d.trailer;t.bodyGeo=toGeo(t.A);t.wgeo=t.wheels.map(w=>wheelGeo(w.r,w.w,w.spokes,w.style));t.tailGeo=t.tail.length?mergeG(t.tail):null;if(t.inner){t.innerGeo=toGeo(t.inner);t.glassGeo=toGeo(t.cristal);t.inner=t.cristal=t.A=null}}
   // far-away version: a few boxes (body, dark cabin, wheels) instead of the full merged model, so hundreds of cars stay cheap
   {const S=B(),Lh=d.len/2,Wd=d.wid,R=d.roof||1.5,bc=(col||'#cccccc').split('|')[0];const big=R>2.2,moto=!!d.moto;
     if(moto){addGeo(S,new THREE.BoxGeometry(.3,.6,d.len*.8),bc,mx(0,.65,0));addGeo(S,new THREE.BoxGeometry(.1,.6,.6),'#1b1b1b',mx(0,.3,d.len*.35));addGeo(S,new THREE.BoxGeometry(.1,.6,.6),'#1b1b1b',mx(0,.3,-d.len*.35))}
@@ -872,7 +861,7 @@ function build(type,col,alt){const d=design(type,col,alt);const root=new THREE.G
   let inner=null,clear=null,wheelM=null;if(d.innerGeo){inner=new THREE.Mesh(d.innerGeo,M.inner);clear=new THREE.Mesh(d.glassGeo,M.clear);clear.renderOrder=2;const w=d.ctl.wheel,g=new THREE.Group();g.position.set(w.x,w.y,w.z);g.rotation.x=w.t;wheelM=new THREE.Mesh(steerG(w.r),M.inner);g.add(wheelM);body.add(inner,clear,g)}
   for(const g of d.glass){const m=new THREE.Mesh(g,M.glass);m.renderOrder=2;body.add(m)}
   const hm=d.head?new THREE.Mesh(d.head,M.head):null;if(hm)body.add(hm);const tm=d.tail?new THREE.Mesh(d.tail,M.tail):null;if(tm)body.add(tm);
-  const PL=d.moto?PLATESM:PLATES,plate=PL[Math.floor(Math.random()*PL.length)];for(const g of d.plates)body.add(new THREE.Mesh(g,plate));
+  const PL=d.moto?PLATESM:d.publico?PLATESP:PLATES,plate=PL[Math.floor(Math.random()*PL.length)];for(const g of d.plates)body.add(new THREE.Mesh(g,plate));
   let siren=null;for(const e of d.extra||[]){if(e.mat==='siren'){const bb=e.geo.clone();bb.computeBoundingBox();const c=bb.boundingBox.getCenter(new THREE.Vector3());
       const sm=d.sirenSmall,sw=sm?.1:.46,so=sm?.07:.25,l=new THREE.Mesh(new THREE.BoxGeometry(sw,sm?.08:.1,sm?.1:.22),sirenMat[0]),r=new THREE.Mesh(new THREE.BoxGeometry(sw,sm?.08:.1,sm?.1:.22),sirenMat[1]);l.position.set(c.x-so,c.y,c.z);r.position.set(c.x+so,c.y,c.z);body.add(l,r);siren=[l,r]}
     else body.add(new THREE.Mesh(e.geo,e.mat))}
@@ -881,7 +870,7 @@ function build(type,col,alt){const d=design(type,col,alt);const root=new THREE.G
   const lod=new THREE.Mesh(d.lodGeo,M.lod);lod.visible=false;lod.castShadow=true;root.add(lod);
   // far-away riders for two-wheelers (driver and the one behind), so a distant motorcycle never looks empty
   // articulated bus: the rear body hangs from the joint and turns on its own (see trailerStep)
-  let trailer=null;if(d.trailer){const t=d.trailer,g=new THREE.Group();g.position.z=t.hz;near.add(g);const pm=new THREE.Mesh(t.bodyGeo,M.paint);pm.castShadow=true;g.add(pm);
+  let trailer=null;if(d.trailer){const t=d.trailer,g=new THREE.Group();g.position.z=t.hz;near.add(g);const pm=new THREE.Mesh(t.bodyGeo,M.paint);pm.castShadow=true;g.add(pm);if(t.innerGeo){const gl=new THREE.Mesh(t.glassGeo,M.clear);gl.renderOrder=2;g.add(new THREE.Mesh(t.innerGeo,M.inner),gl)}for(const q of t.plates||[])g.add(new THREE.Mesh(q,plate));
     for(const q of t.glass){const m=new THREE.Mesh(q,M.glass);m.renderOrder=2;g.add(m)}for(const e of t.extra)g.add(new THREE.Mesh(e.geo,e.mat));
     const tm2=t.tailGeo?new THREE.Mesh(t.tailGeo,M.tail):null;if(tm2)g.add(tm2);
     t.wheels.forEach((w,i)=>{const piv=new THREE.Group();piv.position.set(w.x,w.r,w.z);const m=new THREE.Mesh(t.wgeo[i],M.wheel);if(w.x<0)m.rotation.y=Math.PI;piv.add(m);g.add(piv);wheels.push({piv,m,r:w.r,front:false,flip:w.x<0})});

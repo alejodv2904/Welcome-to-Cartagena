@@ -192,7 +192,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
 <script src="intro.js?v=20261227b"></script>
-<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261115b", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261119b", "gente.js?v=20261227c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227e", "extra.js?v=20261227c", "celular.js?v=20261227b", "animales.js?v=20261114a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c"])</script>
+<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261115b", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261119b", "gente.js?v=20261227c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "extra.js?v=20261227c", "celular.js?v=20261227b", "animales.js?v=20261114a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -3687,9 +3687,11 @@ const carColors=['#f2efe6','#2b6cb0','#3a3a3a','#8a1c1c','#1f9aa6','#c0c0c0','#e
 const MCAR=['duster','duster','picanto','picanto','onix','onix','k3','stepway','stepway','cx30','cross','logan','logan','mazda2'];
 // motos: las de trabajo son las que más hacen mototaxi
 const MMOTO=['boxer','nkd','gn','nmax','nmax','ns200','ns200','xr','xr','fz','fz','dr','gixxer','raider','raider'],MTAXI=['boxer','boxer','boxer','boxer','nkd','nkd','nkd','gn','gn','raider','raider','fz','xr','gixxer'];
-let VID=0;function newVehicle(x,z,yaw,type,color){type=type||'car';const modelo=type==='car'?pick(MCAR):type==='camioneta'?pick(['hilux','hilux','fortuner']):type==='moto'?pick(MMOTO):type==='mototaxi'?pick(MTAXI):null;const col=color||(modelo?pick(VK.CARROS[modelo].colores):type==='taxi'?'#f2c01e':type==='police'?'#b5e61d':type==='transito'?'#f4f4f2':type==='bus'||type==='busart'?'#ffffff':type==='coche'?pick(['#1b1b1b','#f2efe6','#5a1a1a']):type==='buseta'?pick(['#f2efe6','#f0b429','#e4572e','#1f9aa6']):type==='camion'?pick(['#d32f2f','#1565c0','#f2efe6','#2e7d32','#f0b429']):type==='motocarro'?pick(['#2e7d32','#f0b429','#d32f2f','#1565c0']):type==='bici'?pick(['#d32f2f','#1565c0','#111','#2e7d32','#f28c28','#7b1fa2']):pick(carColors));
-  const design=type==='police'?'motopol':type==='transito'?'mototra':modelo?modelo:type==='camion'?pick(['camion','estacas']):type;const alt=type==='buseta'?[pick(['#e4572e','#1f9aa6','#f0b429','#2e7d32']),pick(['#d32f2f','#1565c0','#7b1fa2','#f57c00'])]:null;
-  const rig=VK.build(design,col,alt);rig.root.rotation.order='YXZ';if(rig.horse)addHorse(rig);scene.add(rig.root);const S=VSPEC[type];
+// busetas de barrio y buses (los de Transcaribe que salen de la troncal y el colectivo grande)
+const MBUSETA=['npr','npr','npr','npr','nkr','nkr','county','county'],MBUS=['buseton','buseton','padron','hino','hino'];
+let VID=0;function newVehicle(x,z,yaw,type,color,mod){type=type||'car';const modelo=mod?mod:type==='buseta'?pick(MBUSETA):type==='bus'?pick(MBUS):type==='busart'?'busart':type==='car'?pick(MCAR):type==='camioneta'?pick(['hilux','hilux','fortuner']):type==='moto'?pick(MMOTO):type==='mototaxi'?pick(MTAXI):null;const col=color||(modelo?pick(VK.CARROS[modelo].colores):type==='taxi'?'#f2c01e':type==='police'?'#b5e61d':type==='transito'?'#f4f4f2':type==='coche'?pick(['#1b1b1b','#f2efe6','#5a1a1a']):type==='camion'?pick(['#d32f2f','#1565c0','#f2efe6','#2e7d32','#f0b429']):type==='motocarro'?pick(['#2e7d32','#f0b429','#d32f2f','#1565c0']):type==='bici'?pick(['#d32f2f','#1565c0','#111','#2e7d32','#f28c28','#7b1fa2']):pick(carColors));
+  const design=type==='police'?'motopol':type==='transito'?'mototra':modelo?modelo:type==='camion'?pick(['camion','estacas']):type;
+  const rig=VK.build(design,col);rig.root.rotation.order='YXZ';if(rig.horse)addHorse(rig);scene.add(rig.root);const S=VSPEC[type];
   const v={vid:VID++,mesh:rig.root,rig,x,z,yaw,py:yaw,speed:0,ai:false,r:S.r,len:(modelo||type==='taxi')&&!rig.moto?rig.len:S.len,type,modelo:type==='taxi'?'picanto':modelo,taxi:type==='taxi',bus:type==='bus'||type==='busart'||type==='buseta'||type==='chiva'||type==='camion',hp:100,spec:S,col};vehicles.push(v);syncCar(v);return v}
 const vehY=v=>v.tc?ground(v.x,v.z)+RLIFT[0]+.03:v.ai&&v.e>=0&&GRAPH.edges[v.e]&&!v.chase?ground(v.x,v.z)+RLIFT[GRAPH.edges[v.e].ty]:standY(v.x,v.z);
 // on slopes the vehicle tilts with the ground: pitch from the wheels in front and behind, roll from both sides (motorcycles stay upright)
@@ -3828,7 +3830,7 @@ function chooseNext(v,ei){if(v.route&&v.route.length)return v.route.shift();cons
 const isEager=v=>!!v&&!v.agent&&(v.type==='mototaxi'||v.type==='taxi'||v.type==='buseta'||v.type==='moto'||!!v.hail);
 const isRebel=v=>!!v&&(v.type==='mototaxi'||v.type==='moto'&&!!v.app)&&!v.agent;
 // traffic mix of Cartagena: mototaxis everywhere (about one in four), lots of taxis and motorcycles, busetas, trucks, pickups, motocarros and bicycles
-function aiType(){const r=rand();return r<.22?'taxi':r<.49?'mototaxi':r<.59?'moto':r<.66?'buseta':r<.672?'chiva':r<.705?'camion':r<.76?'camioneta':r<.79?'motocarro':r<.83?'bici':'car'}
+function aiType(){const r=rand();return r<.22?'taxi':r<.49?'mototaxi':r<.59?'moto':r<.66?'buseta':r<.672?'chiva':r<.705?'camion':r<.76?'camioneta':r<.79?'motocarro':r<.83?'bici':r<.852?'bus':'car'}
 function spawnAI(near,type){type=type||aiType();const v=newVehicle(0,0,0,type);v.ai=true;if(!placeAI(v,near)){v.ai=false;scene.remove(v.mesh);vehicles.pop();return null}return v}
 
 /* ---------- traffic lights at the big junctions ---------- */
@@ -4219,8 +4221,8 @@ function tcPlace(v){const T=v.tc,p=tcAt(T.s),off=3.05*T.dir;const yaw=Math.atan2
 // next station in the bus's direction (null = the terminal at the end of the line)
 function tcNext(T){const st=TCW.stations;if(T.dir>0){for(const q of st)if(q.s>T.s+.5)return q}else{for(let i=st.length-1;i>=0;i--)if(st[i].s<T.s-.5)return st[i]}return null}
 // door of a docked bus: on the median side (its local +x), towards the front
-function tcDoor(v){const sy=Math.sin(v.yaw),cy=Math.cos(v.yaw),w=v.rig.wid/2+.35,f=v.len/2-(v.type==='busart'?2.8:1.6);return{x:v.x+cy*w+sy*f,z:v.z-sy*w+cy*f}}
-if(TCW.path){const NTB=Math.max(8,2*Math.round(TCW.L/1200));for(let i=0;i<NTB;i++){const dir=i%2?-1:1,sv=TCW.L*(i+.5)/NTB;const v=newVehicle(0,0,0,'busart');v.tc={s:sv,dir,st:'run',dw:0};v.ai=false;v.speed=8;const p0=tcAt(sv);v.yaw=Math.atan2(p0.tx*dir,p0.tz*dir);tcPlace(v);TC.buses.push(v)}
+function tcDoor(v){const sy=Math.sin(v.yaw),cy=Math.cos(v.yaw),w=v.rig.wid/2+.35,f=v.len/2-(v.type==='busart'?4.3:4.2);return{x:v.x+cy*w+sy*f,z:v.z-sy*w+cy*f}}
+if(TCW.path){const NTB=Math.max(8,2*Math.round(TCW.L/1200));for(let i=0;i<NTB;i++){const dir=i%2?-1:1,sv=TCW.L*(i+.5)/NTB;const v=i%4>1?newVehicle(0,0,0,'bus',null,'padron'):newVehicle(0,0,0,'busart');v.tc={s:sv,dir,st:'run',dw:0};v.ai=false;v.speed=8;const p0=tcAt(sv);v.yaw=Math.atan2(p0.tx*dir,p0.tz*dir);tcPlace(v);TC.buses.push(v)}
   // people waiting on every platform
   for(const st of TCW.stations){st.ppl=[];for(let i=0;i<6;i++){const q=makePed(rand()<.3?'tourist':'local',0,0);q.static=true;q.noFace=true;q.pose=rand()<.5?'hips':'';
       const a=tcAt(st.s+rr(-12,12));q.x=a.x+st.tz*rr(-.5,.5);q.z=a.z-st.tx*rr(-.5,.5);q.ang=st.yaw+(rand()<.5?Math.PI/2:-Math.PI/2);STAY.push(q);ALLP.push(q);st.ppl.push(q)}}}
