@@ -31,25 +31,29 @@ for(const k in SPECIES){const S=SPECIES[k],n=S.n;const mat=new THREE.MeshLambert
     G[k].body.setColorAt(i,col);G[k].tail.setColorAt(i,col);for(let l=0;l<4;l++)G[k].legs.setColorAt(i*4+l,col)}
   for(const m of Object.values(G[k]))m.instanceColor.needsUpdate=true}
 
-/* ---------- dónde pueden estar: en tierra, fuera de edificios y cerca de una calle ---------- */
-const free=(x,z)=>C.onLand(x,z)&&!C.solidAt(x,z);
-function spot(cx,cz,r0,r1){for(let t=0;t<25;t++){const a=rr(0,TAU),r=rr(r0,r1),x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r;if(free(x,z)&&C.nearestRoad(x,z,14))return{x,z}}return null}
+/* ---------- dónde pueden estar: en tierra, fuera de edificios y cerca de una calle, pero nunca en la calzada ---------- */
+const free=(x,z)=>C.onLand(x,z)&&!C.solidAt(x,z),road=(x,z)=>C.onCarriage(x,z,.35);
+function spot(cx,cz,r0,r1){for(let t=0;t<25;t++){const a=rr(0,TAU),r=rr(r0,r1),x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r;if(free(x,z)&&!road(x,z)&&C.nearestRoad(x,z,14))return{x,z}}return null}
 function place(a,near){const p=spot(player.x,player.z,near?8:45,near?90:120);if(!p)return false;a.x=p.x;a.z=p.z;a.placed=true;a.state=Math.random()<.3?'lie':'idle';a.t=rr(1,6);return true}
-function newTarget(a,far){const p=spot(a.x,a.z,2,far?14:7);if(!p){a.state='idle';a.t=rr(1,3);return}a.tx=p.x;a.tz=p.z;a.state='walk';a.tv=rr(a.S.speed[0],a.S.speed[1])}
+function newTarget(a,far){const p=spot(a.x,a.z,2,far?14:7)||(road(a.x,a.z)?spot(a.x,a.z,2,25):null);if(!p){a.state='idle';a.t=rr(1,3);return}a.tx=p.x;a.tz=p.z;a.state='walk';a.tv=rr(a.S.speed[0],a.S.speed[1]);a.t=Math.hypot(p.x-a.x,p.z-a.z)/a.tv+1}
 
 /* ---------- comportamiento ---------- */
 let initT=0;
 function think(a,dt,d){a.t-=dt;
   if(a.sp==='gato'&&d<3.5&&a.state!=='flee'&&!player.car){// el gato sale corriendo, alejándose del jugador
-    const ax=a.x-player.x,az=a.z-player.z,L=Math.hypot(ax,az)||1;a.tx=a.x+ax/L*9;a.tz=a.z+az/L*9;a.state='flee';a.tv=a.S.run;a.t=2.5;return}
+    const ax=a.x-player.x,az=a.z-player.z,L=Math.hypot(ax,az)||1;const h=Math.atan2(ax,az);a.tx=a.x+ax/L*9;a.tz=a.z+az/L*9;
+    // huye por el andén si puede; si no hay por dónde, cruza la calle
+    for(const o of [0,.4,-.4,.8,-.8,1.2,-1.2]){const s=Math.sin(h+o),c=Math.cos(h+o);if([2,4,6,9].every(r=>free(a.x+s*r,a.z+c*r)&&!road(a.x+s*r,a.z+c*r))){a.tx=a.x+s*9;a.tz=a.z+c*9;break}}
+    a.state='flee';a.tv=a.S.run;a.t=2.5;return}
   if(a.sp==='perro'){a.bark-=dt;if(d<12&&a.bark<=0){a.bark=rr(8,20);if(C.tone&&!C.isMuted()){C.tone(210,.07,'square',.03);setTimeout(()=>C.tone(190,.08,'square',.03),140)}}}
   if(a.t>0)return;
+  if(road(a.x,a.z)){newTarget(a,true);if(a.state==='walk')a.tv=a.S.speed[1];return}// en la calzada no se queda: sigue hasta el andén
   const r=Math.random();
   if(a.state==='walk'||a.state==='flee'){a.state=r<.45?'idle':r<.75?'sit':'lie';a.t=a.state==='lie'?rr(6,16):rr(2,6);a.tv=0}
   else newTarget(a,a.sp==='perro')}
 function move(a,dt){const dx=a.tx-a.x,dz=a.tz-a.z,L=Math.hypot(dx,dz);
   if((a.state==='walk'||a.state==='flee')&&L>.3){a.v+=(a.tv-a.v)*Math.min(1,dt*4);const st=Math.min(L,a.v*dt),nx=a.x+dx/L*st,nz=a.z+dz/L*st;
-    if(free(nx,nz)){a.x=nx;a.z=nz}else{a.state='idle';a.t=rr(.5,2);a.v=0}
+    if(free(nx,nz)&&(a.state==='flee'||!road(nx,nz)||road(a.x,a.z))){a.x=nx;a.z=nz}else{a.state='idle';a.t=rr(.5,2);a.v=0}
     const want=Math.atan2(dx,dz);let df=((want-a.yaw+Math.PI)%TAU+TAU)%TAU-Math.PI;a.yaw+=df*Math.min(1,dt*6)}
   else{a.v*=Math.max(0,1-dt*6);if(L<=.3&&(a.state==='walk'||a.state==='flee')){a.t=0}}}
 

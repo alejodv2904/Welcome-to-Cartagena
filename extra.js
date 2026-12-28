@@ -720,7 +720,7 @@ function nearMenu(){const def=CUR.def;let best=null,bd=1.6;for(const m of def.me
 function updateInside(dt,inp){const def=CUR.def;const now=performance.now()/1000;if(def.grp.userData.fan)def.grp.userData.fan.rotation.y+=dt*7;if(def.grp.userData.tv)def.grp.userData.tv.material.color.setHSL(.58,.5,.35+Math.sin(now*3.1)*.06+Math.sin(now*7.7)*.04);
   if(def.grp.userData.jets)for(const j of def.grp.userData.jets)j.m.scale.y=j.h*(.8+.2*Math.sin(now*2.3+j.ph));
   if(!menuOpen){const f=[Math.sin(player.cy),Math.cos(player.cy)],r=[-f[1],f[0]];let mx=f[0]*inp.iz+r[0]*inp.ix,mz=f[1]*inp.iz+r[1]*inp.ix;const m=Math.hypot(mx,mz);let sp=0;
-    if(m>.08){sp=(inp.run&&canSprint()?4.6:2.2)*Math.min(1,m);mx/=m;mz/=m;const nx=player.ix+mx*sp*dt,nz=player.iz+mz*sp*dt;
+    if(m>.08){sp=(inp.run&&canSprint()?4.6:1.7)*Math.min(1,m);mx/=m;mz/=m;const nx=player.ix+mx*sp*dt,nz=player.iz+mz*sp*dt;
       // if already overlapping something, let any step through so the player can always walk free
       const stuck=blocked(def,player.ix,player.iz,.35);if(stuck||!blocked(def,nx,player.iz,.35))player.ix=nx;if(stuck||!blocked(def,player.ix,nz,.35))player.iz=nz;
       const R0=def.R;player.ix=clamp(player.ix,-R0.w/2+.36,R0.w/2-.36);player.iz=clamp(player.iz,-R0.d/2+.36,R0.d/2-.2);player.yaw=angLerp(player.yaw,Math.atan2(mx,mz),Math.min(1,dt*12))}
