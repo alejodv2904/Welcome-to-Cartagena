@@ -201,7 +201,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
 <script src="intro.js?v=20261227c"></script>
-<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261115b", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228a", "piso.js?v=20261227a", "gente.js?v=20261228a", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "extra.js?v=20261228a", "celular.js?v=20261227b", "animales.js?v=20261114a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c"])</script>
+<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261115b", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261227a", "gente.js?v=20261228b", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "extra.js?v=20261228a", "celular.js?v=20261227b", "animales.js?v=20261114a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -3352,11 +3352,11 @@ const PAT_BASE={seleccion:'#fcd116',camo:'#6b7a45',tiedye:'#ff9800'};
 // the colours a person is drawn with (shared by the skinned model and the far-away crowd figure)
 const MSPEC=new WeakMap();
 function modelSpec(sp){if(sp.sex==='F'&&(sp.hairStyle==='bun'||sp.vestMesh||sp.hat==='police'))sp.tied=true;if(sp.sex!=='F'&&sp.hem!==undefined&&!sp.belt)sp.belt=true;let spec=MSPEC.get(sp);if(spec)return spec;const f=sp.sex==='F';
-  spec={model:f?'f':'m',skin:sp.skin,top:sp.top,bottom:sp.bottom,shoes:sp.shoes,hairC:sp.hairC,scale:(sp.scale||1)*(f?1.05:1),beard:!f&&!!sp.beard,
+  spec={model:f?'f':'m',skin:sp.skin,top:sp.top,bottom:sp.bottom,shoes:sp.shoes,hairC:sp.hairC,scale:(sp.scale||1)*(f?1.05:1),beard:!f&&sp.beard,face:sp.face,build:sp.build,
     pat:sp.pat?patTex(sp.pat,sp.patC):null,sleeve:sp.sleeve===undefined?(sp.longSleeve?0:1):sp.sleeve,shorts:!!(sp.shorts||sp.skirt==='short'),suit:sp.suit,shirtC:sp.shirtC,hem:sp.hem,belt:sp.belt,beltC:sp.beltC,jersey:sp.pat==='seleccion',fem:sp.fem,tied:!!sp.tied};
   if(sp.pat)spec.top=PAT_BASE[sp.pat]||(sp.patC||'#ffffff').split(',')[0];
   {const bc=new THREE.Color(spec.bottom||'#333333'),hsl={};bc.getHSL(hsl);if(sp.jeans||!sp.skirt&&hsl.h>.55&&hsl.h<.7&&hsl.s>.2&&hsl.l<.55)spec.patB=patTex('denim',spec.bottom)}
-  if(sp.hairStyle!=='none'&&!(!f&&(sp.hat==='vueltiao'||sp.hat==='sun'))){let st=sp.hairStyle||'short';if(sp.tied)st=(sp.helmet||sp.hat==='police')?'bunLow':'bun';else if(f&&st==='short')st='long';spec.hair={style:st,c:sp.hairC||'#1b1310'}}
+  if(sp.hairStyle!=='none'&&!(!f&&(sp.hat==='vueltiao'||sp.hat==='sun'))){let st=sp.hairStyle||'short';if(sp.tied)st=(sp.helmet||sp.hat==='police')?'bunLow':'bun';else if(f&&st==='short')st='long';spec.hair={cut:sp.cut,style:st,c:sp.hairC||'#1b1310'}}
   spec.topReg=sp.topReg;spec.noBottom=!!sp.skirt;
   if(sp.topReg==='guaya'||sp.topReg==='blouse')spec.top='#f4f1ea';
   if(sp.skirt)spec.bottom=sp.skirtC||spec.bottom;if(sp.skirt&&sp.skirtPat)spec.patB=patTex(sp.skirtPat,sp.skirtPatC);spec.skirt=sp.skirt;spec.skirtReg=sp.skirtReg;MSPEC.set(sp,spec);return spec}
@@ -3473,7 +3473,7 @@ function archetype(kind){const sp={sex:rand()<.5?'F':'M',skin:pick(rand()<.85?SK
   if(sp.sex==='M'){sp.beard=rand()<.35;if(!sp.hat&&rand()<.35){sp.hat='cap';sp.hatC=pick(T_COL)}}
   if(!sp.topReg)styleLocal(sp);return sp}
 const startL=LM.byName('Plaza de los Coches')||LM[0];
-const HERO_SPEC={sex:'M',skin:'#a86f48',hairC:'#1b1310',hairStyle:'short',beard:true,top:'#161616',sleeve:1,bottom:'#7fa6d1',jeans:true,belt:true,hem:1.0,shoes:'#f2f2f2',crossbag:true,scale:1.02};const hero=buildCharacter(HERO_SPEC);
+const HERO_SPEC={sex:'M',skin:'#a86f48',hairC:'#1b1310',hairStyle:'short',cut:'fade',beard:'full',face:0,build:1,top:'#161616',sleeve:1,bottom:'#7fa6d1',jeans:true,belt:true,hem:1.0,shoes:'#f2f2f2',crossbag:true,scale:1.02};const hero=buildCharacter(HERO_SPEC);
 const player={x:INDIA?INDIA.px:startL.mx,z:INDIA?INDIA.pz:startL.mz,yaw:INDIA?INDIA.yaw:0,mesh:hero.mesh,ch:hero,car:null,walk:0,cy:INDIA?INDIA.yaw:0,cp:.38,spd:0};
 PISO=window.PISO({THREE,player,ground,groundRaw,baseY,exempt:inStation,MATS,moveOnLand,collide,onLand,chunkMeshes:function*(){for(const c of CHK.values())if(tileDist(c,player.x,player.z)<400)yield*c.meshes}});PISO.snapshot(scene);
 scene.add(player.mesh);
@@ -3500,14 +3500,25 @@ function zoneKind(x,z){const n=zoneName(x,z);const r=rand();
   return r<.08?'vendor':r<.14?'police':'local'}
 /* far-away people: one instanced low-poly figure (legs and arms swing in the vertex shader), coloured like the real person */
 const CROWD=(function(){const P=[],Nn=[],PL=[],PV=[];
-  // parts: 0 skin 1 top 2 bottom 3 shoes 4 hair 5 hat 6 skirt 7 lower leg 8 forearm   limbs: 1/2 legs, 3/4 arms
+  // parts: 0 skin 1 top 2 bottom 3 shoes 4 hair 5 hat 6 skirt 7 lower leg 8 forearm 9 melena   limbs: 1/2 legs, 3/4 arms
   function add(g,part,limb,piv){g=g.index?g.toNonIndexed():g;const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));Nn.push(n.getX(i),n.getY(i),n.getZ(i));PL.push(part,limb);PV.push(piv||0)}}
-  const bx=(w,h,d,x,y,z,part,limb,piv)=>add(new THREE.BoxGeometry(w,h,d).translate(x,y+h/2,z),part,limb,piv);
-  for(const s of [-1,1]){const L=s<0?1:2,A=s<0?3:4;
-    bx(.12,.08,.25,s*.1,0,.035,3,L,.92);bx(.12,.42,.14,s*.1,.07,0,7,L,.92);bx(.145,.46,.165,s*.1,.47,0,2,L,.92);
-    bx(.1,.31,.115,s*.235,1.13,0,1,A,1.42);bx(.09,.3,.1,s*.235,.85,0,8,A,1.42);bx(.08,.1,.09,s*.235,.75,0,0,A,1.42)}
-  bx(.34,.14,.2,0,.86,0,2,0);bx(.36,.5,.21,0,.98,0,1,0);bx(.1,.07,.1,0,1.47,0,0,0);bx(.19,.23,.21,0,1.52,.005,0,0);
-  bx(.205,.07,.225,0,1.7,0,4,0);bx(.2,.16,.05,0,1.55,-.095,4,0);
+  // forma redonda por anillos [y, x, z, medio ancho, medio fondo], con normales suaves
+  const tb=(R,n,part,limb,piv,top)=>{const v=[],ix=[];for(const [y,x,z,a,b] of R)for(let i=0;i<n;i++){const t=i/n*TAU;v.push(x+Math.cos(t)*a,y,z+Math.sin(t)*b)}
+    for(let r=0;r<R.length-1;r++)for(let i=0;i<n;i++){const p=r*n+i,q=r*n+(i+1)%n;ix.push(p,p+n,q,q,p+n,q+n)}if(top){const o=(R.length-1)*n;for(let i=1;i<n-1;i++)ix.push(o,o+i+1,o+i)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();add(g,part,limb,piv)};
+  for(const s of [-1,1]){const L=s<0?1:2,A=s<0?3:4,x=s*.095;
+    tb([[0,x,.05,.042,.125],[.035,x,.05,.046,.128],[.085,x,.005,.037,.06]],6,3,L,.93,true);
+    tb([[.07,x,-.005,.052,.056],[.32,x,-.005,.058,.062],[.51,x,.003,.066,.07]],6,7,L,.93);
+    tb([[.49,x,.003,.066,.07],[.72,x*.97,0,.082,.09],[.93,x*.9,-.005,.088,.105]],6,2,L,.93);
+    tb([[1.12,s*.232,0,.052,.056],[1.3,s*.215,0,.056,.064],[1.4,s*.195,0,.05,.06],[1.45,s*.165,0,.02,.03]],6,1,A,1.42);
+    tb([[.89,s*.245,0,.03,.036],[1.03,s*.24,0,.039,.043],[1.15,s*.232,0,.043,.047]],6,8,A,1.42);
+    tb([[.75,s*.243,.012,.014,.028],[.82,s*.246,.006,.018,.042],[.9,s*.245,0,.026,.034]],5,0,A,1.42)}
+  tb([[.83,0,-.005,.1,.085],[.9,0,-.008,.168,.115],[1.02,0,-.003,.16,.107]],8,2,0);
+  tb([[.94,0,-.006,.178,.122],[1.08,0,0,.156,.107],[1.22,0,0,.164,.11],[1.35,0,0,.186,.115],[1.43,0,-.004,.165,.095],[1.48,0,-.008,.085,.07],[1.5,0,-.008,.06,.058]],10,1,0);
+  tb([[1.47,0,-.008,.052,.054],[1.58,0,0,.047,.052]],6,0,0);
+  tb([[1.545,0,.045,.03,.035],[1.575,0,.026,.057,.074],[1.64,0,.014,.071,.09],[1.71,0,.012,.076,.097],[1.77,0,.008,.06,.08]],8,0,0);
+  tb([[1.61,0,-.045,.066,.045],[1.68,0,-.014,.083,.082],[1.735,0,.004,.083,.104],[1.785,0,.002,.066,.084],[1.812,0,0,.03,.04]],8,4,0,0,true);
+  tb([[1.36,0,-.105,.085,.022],[1.48,0,-.09,.1,.04],[1.62,0,-.045,.094,.062],[1.74,0,-.02,.08,.075]],8,9,0);
   add(new THREE.CylinderGeometry(.23,.23,.02,12).translate(0,1.76,0),5,0);add(new THREE.CylinderGeometry(.11,.12,.1,10).translate(0,1.81,0),5,0);
   add(new THREE.CylinderGeometry(.19,.3,.52,12,1,true).translate(0,.7,0),6,0);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));g.setAttribute('pl',new THREE.Float32BufferAttribute(PL,2));g.setAttribute('piv',new THREE.Float32BufferAttribute(PV,1));
@@ -3517,16 +3528,19 @@ const CROWD=(function(){const P=[],Nn=[],PL=[],PV=[];
   m.onBeforeCompile=sh=>{sh.uniforms.uTime=U.uTime;
     sh.vertexShader='attribute vec2 pl;attribute float piv;attribute vec3 aSkin,aTop,aBot,aHair,aHat;attribute vec4 aInfo;uniform float uTime;varying vec3 vPC;\n'+sh.vertexShader
       .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
-        float fl=aInfo.z,shortsF=mod(fl,2.0),skirtF=mod(floor(fl/2.0),2.0),hatF=mod(floor(fl/4.0),2.0),longF=mod(floor(fl/8.0),2.0);
-        float sw=sin(uTime*(2.2+aInfo.y*3.1)+aInfo.x)*min(1.0,aInfo.y/1.3)*0.5;float limb=pl.y;
-        float ang=limb<0.5?0.0:limb<1.5?sw:limb<2.5?-sw:limb<3.5?-sw*0.8:sw*0.8;float ca=cos(ang),sa=sin(ang);
+        float fl=aInfo.z,shortsF=mod(fl,2.0),skirtF=mod(floor(fl/2.0),2.0),hatF=mod(floor(fl/4.0),2.0),longF=mod(floor(fl/8.0),2.0),melF=mod(floor(fl/16.0),2.0);
+        float th=uTime*(2.2+aInfo.y*3.1)+aInfo.x,mvA=min(1.0,aInfo.y/1.3),sw=sin(th)*mvA*0.46;float limb=pl.y;
+        float ang=limb<0.5?0.0:limb<1.5?sw:limb<2.5?-sw:limb<3.5?-sw*0.8:sw*0.8;
+        // rodilla (se dobla al llevar la pierna adelante) y codo
+        float jt=0.0,jp=0.5;if(pl.x>2.5&&pl.x<3.5||pl.x>6.5&&pl.x<7.5)jt=max(0.0,limb<1.5?-cos(th):cos(th))*mvA*0.95+0.04;else if(limb>2.5&&(pl.x<0.5||pl.x>7.5&&pl.x<8.5)){jt=-0.12-0.25*mvA;jp=1.13;}
+        float ca=cos(ang),sa=sin(ang),cj=cos(jt),sj=sin(jt);objectNormal=vec3(objectNormal.x,objectNormal.y*cj-objectNormal.z*sj,objectNormal.y*sj+objectNormal.z*cj);
         objectNormal=vec3(objectNormal.x,objectNormal.y*ca-objectNormal.z*sa,objectNormal.y*sa+objectNormal.z*ca);`)
-      .replace('#include <begin_vertex>',`vec3 transformed=vec3(position);float yy=transformed.y-piv;transformed.y=piv+yy*ca-transformed.z*sa;transformed.z=yy*sa+transformed.z*ca;
-        float part=pl.x;if(part>4.5&&part<5.5&&hatF<0.5)transformed=vec3(0.0,1.6,0.0);if(part>5.5&&part<6.5&&skirtF<0.5)transformed=vec3(0.0,0.9,0.0);
-        vec3 pc=aSkin;if(part>0.5&&part<1.5)pc=aTop;else if(part>1.5&&part<2.5)pc=aBot;else if(part>2.5&&part<3.5)pc=vec3(0.13);else if(part>3.5&&part<4.5)pc=aHair;else if(part>4.5&&part<5.5)pc=aHat;
+      .replace('#include <begin_vertex>',`vec3 transformed=vec3(position);if(jt!=0.0){float yj=transformed.y-jp;transformed.y=jp+yj*cj-transformed.z*sj;transformed.z=yj*sj+transformed.z*cj;}float yy=transformed.y-piv;transformed.y=piv+yy*ca-transformed.z*sa;transformed.z=yy*sa+transformed.z*ca;
+        float part=pl.x;if(part>4.5&&part<5.5&&hatF<0.5)transformed=vec3(0.0,1.6,0.0);if(part>5.5&&part<6.5&&skirtF<0.5)transformed=vec3(0.0,0.9,0.0);if(part>8.5&&melF<0.5)transformed=vec3(0.0,1.6,0.0);
+        vec3 pc=aSkin;if(part>0.5&&part<1.5)pc=aTop;else if(part>1.5&&part<2.5)pc=aBot;else if(part>2.5&&part<3.5)pc=vec3(aInfo.w);else if(part>8.5)pc=aHair;else if(part>3.5&&part<4.5)pc=aHair;else if(part>4.5&&part<5.5)pc=aHat;
         else if(part>5.5&&part<6.5)pc=aBot;else if(part>6.5&&part<7.5)pc=(shortsF>0.5||skirtF>0.5)?aSkin:aBot;else if(part>7.5)pc=longF>0.5?aTop:aSkin;vPC=pc;`);
     sh.fragmentShader='varying vec3 vPC;\n'+sh.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb*=vPC;')};
-  m.customProgramCacheKey=()=>'crowd1';
+  m.customProgramCacheKey=()=>'crowd2';
   const mesh=new THREE.InstancedMesh(g,m,MAX);mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(mesh);
   let n=0;const me=mesh.instanceMatrix.array;
   // only the figures the camera can see go to the GPU (the sphere is generous so shadows don't pop at the screen edges)
@@ -3534,12 +3548,12 @@ const CROWD=(function(){const P=[],Nn=[],PL=[],PV=[];
   function push(p,speed){if(n>=MAX)return;const y=standY(p.x,p.z)-(p.down>0||p.mv?0:p.seat||0);SPH.center.set(p.x,y+.9,p.z);if(!FR.intersectsSphere(SPH))return;const L=p.look,s=L.scale,c=Math.cos(p.ang),sn=Math.sin(p.ang),o=n*16;
     me[o]=c*s;me[o+1]=0;me[o+2]=-sn*s;me[o+3]=0;me[o+4]=0;me[o+5]=s;me[o+6]=0;me[o+7]=0;me[o+8]=sn*s;me[o+9]=0;me[o+10]=c*s;me[o+11]=0;me[o+12]=p.x;me[o+13]=y;me[o+14]=p.z;me[o+15]=1;
     for(const k of ['aSkin','aTop','aBot','aHair','aHat']){const a=att[k].array,cc=L[k];a[n*3]=cc.r;a[n*3+1]=cc.g;a[n*3+2]=cc.b}
-    const ai=att.aInfo.array;ai[n*4]=L.phase;ai[n*4+1]=speed;ai[n*4+2]=L.flags;n++}
+    const ai=att.aInfo.array;ai[n*4]=L.phase;ai[n*4+1]=speed;ai[n*4+2]=L.flags;ai[n*4+3]=L.shoe;n++}
   return{push,begin(t){n=0;U.uTime.value=t;camera.updateMatrixWorld();PM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);FR.setFromProjectionMatrix(PM)},end(){mesh.count=n;mesh.instanceMatrix.needsUpdate=true;for(const k in att){att[k].needsUpdate=true}},mesh}})();
 function crowdLook(sp){const ms=modelSpec(sp);const f=ms.model==='f';const C=c=>new THREE.Color(c);
   const hatC=sp.bowl?'#e8a33a':sp.hat==='vueltiao'?'#efe6cc':sp.hat==='police'?'#3d4a2a':sp.hat==='scarf'?'#e53935':sp.hat?(sp.hatC||'#f2e6c4'):'#000';
-  const flags=(sp.shorts||sp.skirt==='short'?1:0)+(sp.skirt?2:0)+(sp.hat||sp.bowl?4:0)+(sp.longSleeve?8:0);
-  return{aSkin:C(sp.skin||'#8d5a3b'),aTop:C(ms.top||'#ffffff').multiplyScalar(f&&!sp.vest&&sp.topReg!=='blouse'?.62:1),aBot:C(ms.bottom||'#333333'),aHair:C(sp.hairC||'#1b1310'),aHat:C(hatC),flags,scale:ms.scale*.98,phase:rand()*TAU}}
+  const flags=(sp.shorts||sp.skirt==='short'?1:0)+(sp.skirt?2:0)+(sp.hat||sp.bowl?4:0)+(sp.longSleeve||sp.sleeve===0?8:0)+(f&&ms.hair&&ms.hair.style==='long'?16:0);
+  return{aSkin:C(sp.skin||'#8d5a3b'),aTop:C(ms.top||'#ffffff'),aBot:C(ms.bottom||'#333333'),aHair:C(!f&&!ms.hair&&!sp.hat?(sp.skin||'#8d5a3b'):sp.hairC||'#1b1310'),aHat:C(hatC),flags,shoe:(c=>(c.r+c.g+c.b)/3)(C(ms.shoes||'#222222')),scale:ms.scale*.98,phase:rand()*TAU}}
 function makePed(kind,x,z,eager){const sp=archetype(kind);const p={sp,look:crowdLook(sp),ch:null,mesh:null,kind,x,z,ang:0,spd:kind==='palenquera'?rr(.8,1.1):kind==='tourist'?rr(.95,1.3):kind==='nino'?rr(.75,1.05):sp.style==='mayor'?rr(.7,1):rr(1.1,1.5),from:-1,to:-1,side:1,stand:0,inScene:false,skin:false,vis:false};
   if(eager)pedBuild(p);return p}
 function pedBuild(p){if(p.ch)return;p.ch=buildCharacter(p.sp);p.mesh=p.ch.mesh;p.mesh.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=true})}

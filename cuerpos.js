@@ -62,6 +62,8 @@ function ell(A,c,r,part,tint,w,seg){// elipsoide suelto (ojos, nariz, orejas, bu
 // geometría final: normales, volumen de recorte y atributos de piel
 function toGeo(A){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(A.P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(A.UV,2));g.setAttribute('color',new THREE.Float32BufferAttribute(A.C,3));
   g.setAttribute('aPart',new THREE.Float32BufferAttribute(A.PT,1));g.setAttribute('aArm',new THREE.Float32BufferAttribute(A.S,1));g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(A.SI,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(A.SW,4));g.setIndex(A.I);g.computeVertexNormals();
+  // cuello: luz pareja con la del cuello de la cabeza, para que no se vea la unión
+  if(A.NR)for(const [i,c,s] of A.NR)g.attributes.normal.setXYZ(i,c,0,s);
   g.computeBoundingSphere();g.boundingSphere.radius*=2;g.userData.cullR=true;return g}
 // partes de color: 0 piel, 1 camiseta/saco, 2 pantalón, 3 zapatos, 4 suela, 5 pelo/cejas, 6 ojos, 7 barba, 8 camisa (debajo del saco), 9 cinturón
 const PART={skin:0,top:1,bottom:2,shoes:3,sole:4,hair:5,eyes:6,beard:7,shirt:8,belt:9};
@@ -124,7 +126,7 @@ function upper(A,kind,o,W){const k=SC[kind],f=kind==='f',J=[MALE.LeftArm[0]*k.x,
   const front=(y,s,sgn,R)=>{const [q,zc,zb,,cz]=R;const xs=q*xs0,x=s*(xs+lo*.4),c=Math.cos(Math.PI/2*s);let z=sgn*(lerp(zb,zc,c*c)*k.z+lo)+cz;if(sgn>0)z+=bust(x,y,z);
     if(sgn<0)z+=.006*Math.exp(-Math.pow(x/.02,2))*smooth(1.0,1.2,y/k.y)*(1-smooth(1.42,1.47,y/k.y));return[x,z]};
   const YR=[1.5,1.488,1.474,1.458,1.438,1.41,1.375,YS];const rings=YR.map(yy=>{const R=spl(SHO,yy),y=yy*k.y;const top=smooth(1.43,1.495,yy);
-    const X=yy===YS?null:J[0]+spl(OUT,yy)[0]*k.x*(f?.84:1)+lo;const tilt=(z)=>-(z>0?.3:.05)*z*top;
+    const X=yy===YS?null:J[0]+(o1=>o1*k.x*(f?(o1>0?.84:1.02):1))(spl(OUT,yy)[0])+lo;const tilt=(z)=>-(z>0?.3:.05)*z*top;
     const mk=(x,z,u,w)=>{const yv=y+tilt(z);return vtx([x,yv,z],u,yv,w||shW(x,y))};
     const F=[],B=[];for(let i=0;i<NT;i++){const s=1-i/(NT-1)*2;const [x,z]=front(y,s,1,R);F.push(mk(x,z,uT(i)))}
     for(let i=0;i<NT;i++){const s=-1+i/(NT-1)*2;const [x,z]=front(y,s,-1,R);B.push(mk(x,z,uB(i)))}
@@ -178,7 +180,7 @@ function upper(A,kind,o,W){const k=SC[kind],f=kind==='f',J=[MALE.LeftArm[0]*k.x,
     for(const r of [a,b,d,e])for(const i of r)A.S[i]=-1;band(A,b,a,true);band(A,d,b,true);band(A,e,d,true)}
   // piel del cuello: sale de adentro de la prenda y entra en la cabeza
   const rows=[[1.45,.084,.068],[1.474,.075,.066],[1.49,.066,.064],[1.505,.0515,.0535],[1.525,.0495,.0515],[1.55,.045,.047],[1.6,.034,.036]];let pv=null;
-  for(const [yy,a,b] of rows){const y=yy*k.y;const r=[];for(let i=0;i<16;i++){const t=i/16*TAU,c=Math.cos(t),s=Math.sin(t);r.push(vtx([c*a*k.r,y-(s>0?s*.014:0)*(1-smooth(1.49,1.54,yy)),s*b*k.r-.008],0,0,yy<1.48?W.torso(y):W.neck(y),PART.skin))}if(pv)band(A,pv,r,false);pv=r}}
+  for(let [yy,a,b] of rows){const y=yy*k.y;if(f&&yy>1.48){a*=.9;b*=.9}const r=[];for(let i=0;i<16;i++){const t=i/16*TAU,c=Math.cos(t),s=Math.sin(t);r.push(vtx([c*a*k.r,y-(s>0?s*.014:0)*(1-smooth(1.49,1.54,yy)),s*b*k.r-.008],0,0,yy<1.48?W.torso(y):W.neck(y),PART.skin));(A.NR=A.NR||[]).push([r[i],c,s])}if(pv)band(A,pv,r,false);pv=r}}
 function body(kind,yy){return spl(TORSO[kind],yy)}
 // contorno de la cadera (con glúteos) en el ángulo de coseno c y seno s, separado ex de la piel: lo comparten pantalón, camisa por fuera y correa
 function hipP(kind,yy,c,s,ex){const e=body(kind,yy),n=.86;const x=Math.sign(c)*Math.pow(Math.abs(c),n)*(e[0]+ex);let z=Math.sign(s)*Math.pow(Math.abs(s),n)*(e[1]+ex)+e[2];
