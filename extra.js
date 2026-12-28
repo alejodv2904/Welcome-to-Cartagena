@@ -113,7 +113,8 @@ MENUS.casa_nevera=[{n:'Agua fría',p:0,e:15},{n:'Jugo de corozo',p:0,e:28},{n:'A
    2. ESTADO DEL JUGADOR: energía y vestimenta
    ========================================================================================= */
 const P={en:100,max:100,spec:Object.assign({},C.heroSpec),cart:[],inv:[],uni:{mat:false,cred:0,grado:false,donde:''}};
-function canSprint(){return P.en>2}
+// al cansarse sigue trotando hasta recuperar un poco de aire (sin esto arrancaba y frenaba a cada rato)
+let tired=false;function canSprint(){if(P.en<=2)tired=true;else if(P.en>=15)tired=false;return !tired}
 function rebuildPlayer(){const par=player.mesh.parent;const old=player.mesh;const nc=C.buildCharacter(Object.assign({},P.spec));
   nc.mesh.position.copy(old.position);nc.mesh.rotation.copy(old.rotation);if(par){par.remove(old);par.add(nc.mesh)}player.ch=nc;player.mesh=nc.mesh}
 
