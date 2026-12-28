@@ -791,8 +791,8 @@ C.PPL.POSES.dance=(ch,t)=>{const k=t*4.2+ch.phase,s=Math.sin(k),c=Math.cos(k*.5)
 C.PPL.POSES.domino=ch=>{C.PPL.POSES.chair(ch);aim(ch,'LeftArm',.25,-.6,.75);aim(ch,'RightArm',-.25,-.6,.75);aim(ch,'LeftForeArm',-.3,-.05,1);aim(ch,'RightForeArm',.3,-.05,1)};
 function anim(ch,speed,dt,pose){C.PPL.animate(ch,speed,dt,pose)}
 const ACT={jumpY:0,vy:0,air:false,punchT:0,punchSide:1,hitDone:false};
-function jump(){if(player.car||player.ride||ENT||inside||ACT.air||menuOpen)return;if(P.en<4){C.toast('Estás muy cansado',900);return}ACT.vy=5.4;ACT.air=true;P.en=Math.max(0,P.en-3)}
-function punch(){if(player.car||player.ride||ENT||menuOpen||ACT.punchT>0)return;ACT.punchT=.42;ACT.punchSide=-ACT.punchSide;ACT.hitDone=false;C.tone&&C.tone(140,.08,'triangle',.05)}
+function jump(){if(player.swim||player.car||player.ride||ENT||inside||ACT.air||menuOpen)return;if(P.en<4){C.toast('Estás muy cansado',900);return}ACT.vy=5.4;ACT.air=true;P.en=Math.max(0,P.en-3)}
+function punch(){if(player.swim||player.car||player.ride||ENT||menuOpen||ACT.punchT>0)return;ACT.punchT=.42;ACT.punchSide=-ACT.punchSide;ACT.hitDone=false;C.tone&&C.tone(140,.08,'triangle',.05)}
 function footPost(dt,inp){// energy
   const sprinting=inp.run&&player.spd>5;if(sprinting)P.en=Math.max(0,P.en-8*dt);else P.en=Math.min(P.max,P.en+(player.spd<1?5:2.5)*dt);
   if(ACT.air){ACT.vy-=15*dt;ACT.jumpY+=ACT.vy*dt;if(ACT.jumpY<=0){ACT.jumpY=0;ACT.vy=0;ACT.air=false}}
