@@ -140,11 +140,11 @@ const FOLD=(function(){const S=128,c=document.createElement('canvas');c.width=c.
    con la posición de la malla en reposo, así los bordes salen limpios sin gastar más triángulos */
 function makeMaterial(cols,X){const o=X.o,k=CB.SC[X.kind];const m=new THREE.MeshPhongMaterial({vertexColors:true,skinning:true,shininess:12,specular:0x141312});m.extensions={derivatives:true};
   const neck=o.neck==='v'?1:o.neck==='scoop'?2:0,style=o.top==='jacket'?3:X.guaya?2:o.top==='shirt'?1:0;
-  const U={pcA:{value:cols},uPat:{value:X.pat||WHITE},uPatOn:{value:X.pat?1:0},uPatB:{value:X.patB||WHITE},uPatBOn:{value:X.patB?1:0},uWeave:{value:WEAVE},uFold:{value:FOLD},uJersey:{value:X.jersey?1:0},uSho:{value:X.formal?0:1},uK:{value:new THREE.Vector3(k.x,k.y,k.r)},
+  const U={uBano:{value:X.bano||0},pcA:{value:cols},uPat:{value:X.pat||WHITE},uPatOn:{value:X.pat?1:0},uPatB:{value:X.patB||WHITE},uPatBOn:{value:X.patB?1:0},uWeave:{value:WEAVE},uFold:{value:FOLD},uJersey:{value:X.jersey?1:0},uSho:{value:X.formal?0:1},uK:{value:new THREE.Vector3(k.x,k.y,k.r)},
     uCut:{value:new THREE.Vector4(neck,o.sleeve>=2?1:0,style,o.bottom==='long'||o.bottom==='shorts'?1:0)},uHem:{value:new THREE.Vector3(o.hem!==undefined?o.hem:(X.kind==='f'?.9:.86),o.bottom==='shorts'?.54*k.y:.075*k.y,X.jeans?1:0)},uSlv:{value:o.sleeve===0?.5*k.x:(o.sleeve===1?.2:.4)*k.x}};m.userData.U=U;
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
     s.vertexShader='attribute float aPart,aArm;varying float vPart,vArm;varying vec3 vPC;varying vec3 vBind;varying vec2 vUv2;uniform vec3 pcA['+NPART+'];\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBind=position;vUv2=uv;vPart=aPart;vArm=aArm;vPC=pcA[int(aPart+0.5)];');
-    s.fragmentShader='uniform sampler2D uPat,uPatB,uWeave,uFold;uniform vec3 pcA['+NPART+'];uniform float uPatOn,uPatBOn,uJersey,uSlv,uSho;uniform vec3 uK,uHem;uniform vec4 uCut;varying float vPart,vArm;varying vec3 vPC;varying vec3 vBind;varying vec2 vUv2;\n'+
+    s.fragmentShader='uniform sampler2D uPat,uPatB,uWeave,uFold;uniform vec3 pcA['+NPART+'];uniform float uBano,uPatOn,uPatBOn,uJersey,uSlv,uSho;uniform vec3 uK,uHem;uniform vec4 uCut;varying float vPart,vArm;varying vec3 vPC;varying vec3 vBind;varying vec2 vUv2;\n'+
     `float ln(float d,float w){float a=fwidth(d)+0.0004;return 1.0-smoothstep(w,w+a,abs(d));}
     vec3 bumpN(vec3 pos,vec3 N,float h){vec3 sx=dFdx(pos),sy=dFdy(pos);vec3 r1=cross(sy,N),r2=cross(N,sx);float det=dot(sx,r1);vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*N-g);}
     float cBump;bool cloth;\n`+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -173,6 +173,8 @@ function makeMaterial(cols,X){const o=X.o,k=CB.SC[X.kind];const m=new THREE.Mesh
       if(uHem.z>0.5){float wear=exp(-pow((ay-0.66)/0.13,2.0))*smoothstep(0.02,0.09,b.z)+0.6*exp(-pow((ay-0.5)/0.06,2.0))*smoothstep(0.02,0.07,b.z);dk*=1.0+0.13*wear;}}
     if(pid>2.5&&pid<3.5&&uSho>0.5){vec2 q=vec2(vUv2.x-0.1,vUv2.y);dk*=1.0-0.25*ln(q.y-0.145+q.x*q.x*6.0,0.001);if(q.y>0.03&&q.y<0.112){float e=abs(q.x)-0.017;dk*=1.0-0.35*ln(e-0.006,0.0009);if(e<0.0){float l=mod(q.y,0.0165)-0.008;dk*=1.0-0.4*smoothstep(0.0025,0.0045,abs(l));}}}
     if(skinned){base=pcA[0];isTop=false;dk=1.0;pid=0.02;}
+    // ropa de playa: 1 sin camisa, 2 bikini, 3 vestido de baño entero
+    if(uBano>0.5){if(isTop&&(uBano<1.5||uBano<2.5&&!((ay>1.195+ax*0.12&&ay<1.33-ax*0.25)||abs(ax-0.088)<0.007&&ay>1.3)))isTop=false;if(uBano>1.5&&isBot&&ay<0.79+ax*0.62)isBot=false;if(pid<2.5&&!isTop&&!isBot){base=pcA[0];dk=1.0;pid=0.02;}}
     cloth=isTop||isBot||(pid>7.5&&pid<8.5);diffuseColor.rgb*=base;
     if(uPatOn>0.5&&isTop&&uCut.z<2.5)diffuseColor.rgb=texture2D(uPat,vUv2*7.0).rgb;
     else if(uPatBOn>0.5&&isBot)diffuseColor.rgb=texture2D(uPatB,vUv2*6.0).rgb;
@@ -188,7 +190,7 @@ function makeMaterial(cols,X){const o=X.o,k=CB.SC[X.kind];const m=new THREE.Mesh
       if(isTop)am+=0.010*smoothstep(1.3,1.06,ay)+0.008*smoothstep(0.1,0.17,ax)*smoothstep(1.42,1.3,ay);
       if(isBot)am+=0.009*exp(-pow((ay-0.88)/0.07,2.0))+0.008*exp(-pow((ay-0.5)/0.09,2.0))+0.012*exp(-pow((ay-0.16)/0.1,2.0));
       cBump=f*am*(uCut.z>2.5&&isTop?0.6:1.0)+(1.0-dk)*-0.0015;}`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(cloth)normal=bumpN(-vViewPosition,normal,cBump);')};
-  m.customProgramCacheKey=()=>'cuerpo2';return m}
+  m.customProgramCacheKey=()=>'cuerpo3';return m}
 /* ---------- ropa a partir de los datos de la persona ---------- */
 const GEO=new Map();
 function outfit(sp,kind){const f=kind==='f',ky=CB.SC[kind].y;let top='tee',neck='crew';
@@ -310,8 +312,8 @@ function create(sp){const kind=sp.model||'m';const M=models[kind];const O=outfit
   const rig=CB.makeRig(kind),root=rig.root,bones=rig.bones;const skel=new THREE.Skeleton(rig.list,rig.inv);
   const fk=kind+(typeof sp.face==='number'?sp.face:Math.floor(Math.random()*CARAS[kind].length));
   const sk=col(sp.skin||'#8d5a3b');const hairC=sp.hairC||'#1b1310';
-  const cols=[sk,col(sp.top||'#ffffff'),col(sp.bottom||'#333333'),col(sp.shoes||'#222222'),col(soleColor(sp)),col(hairC),col('#ffffff'),col(hairC),col(sp.shirtC||'#f4f2ee'),col(sp.beltC||'#3b2416')];
-  const mat=makeMaterial(cols,{o:O,kind,pat:sp.pat,patB:sp.patB,jersey:sp.jersey,guaya:sp.topReg==='guaya',formal:!!sp.suit||kind==='f'&&!!O.bottom&&O.bottom.startsWith('skirt'),jeans:!!sp.patB&&!sp.skirt});
+  const cols=[sk,col(sp.top||'#ffffff'),col(sp.bottom||'#333333'),col(sp.shoes||'#222222'),col(sp.bano?sp.skin:soleColor(sp)),col(hairC),col('#ffffff'),col(hairC),col(sp.shirtC||'#f4f2ee'),col(sp.beltC||'#3b2416')];
+  const mat=makeMaterial(cols,{o:O,kind,pat:sp.pat,patB:sp.patB,jersey:sp.jersey,guaya:sp.topReg==='guaya',formal:!!sp.suit||!!sp.bano||kind==='f'&&!!O.bottom&&O.bottom.startsWith('skirt'),jeans:!!sp.patB&&!sp.skirt,bano:sp.bano});
   const mesh=new THREE.SkinnedMesh(geo,mat);mesh.name='cuerpo';root.add(mesh);root.updateMatrixWorld(true);mesh.bind(skel,new THREE.Matrix4());mesh.castShadow=true;mesh.receiveShadow=false;mesh.frustumCulled=true;
   FACE[fk].parts.forEach((part,i)=>{const fm=new THREE.SkinnedMesh(part.geo,faceMat(kind,i,part,sp.skin||'#8d5a3b'));fm.name='cara';root.add(fm);fm.frustumCulled=true;fm.bind(skel,new THREE.Matrix4())});
   const mixer=new THREE.AnimationMixer(root);const A={};for(const k in M.clips){A[k]=mixer.clipAction(M.clips[k]);A[k].play();A[k].setEffectiveWeight(0)}
@@ -367,6 +369,14 @@ function seated(ch,S,k){if(k===undefined)k=1;const R=S.rig,c=R.ctl,B=R.body,t=ch
     reach(ch,s>0?'LA':'RA',W(hx,hy,hz),s*(moto?.9:.55),-.8,-.3,k);aimHand(ch,s,c,k)}}
 // la mano sigue la línea del antebrazo hacia el agarre
 function aimHand(ch,s,c,k){const b=ch.bones[s>0?'LeftHand':'RightHand'];b.quaternion.slerp(ch.rest[s>0?'LeftHand':'RightHand'],k)}
+// poses en las que el cuerpo no se apoya en los pies, y las de silla
+const LIBRE=new Set(['nado','flota','asolea']),SENTADO=new Set(['rimax','toma','brazo','tatua']);
+// deja la cadera a la altura y (sobre el origen de la persona) con las capturas quietas
+function recostar(ch,ang,y){const r=ch.root,h=ch.hip0.y*r.scale.y,H=ch.bones.Hips;H.position.copy(ch.hip0);H.quaternion.copy(ch.rest.Hips);r.rotation.x=0;r.position.set(0,y-h,0);straighten(ch,1);H.quaternion.setFromAxisAngle(ejeX,ang).multiply(ch.rest.Hips)}
+const ejeX=new THREE.Vector3(1,0,0);
+function tendido(ch,ang,y){recostar(ch,ang,y);const c=Math.cos(ang),s=Math.sin(ang);aim(ch,'Spine',0,c,s);aim(ch,'Neck',0,c+.12,s)}
+function silla(ch){straighten(ch,.9);for(const s of [1,-1]){const S=s>0?'Left':'Right';aim(ch,S+'UpLeg',s*.16,-.04,1);aim(ch,S+'Leg',s*.04,-1,.12);aim(ch,S+'Foot',s*.15,-.35,1)}}
+const manoV=new THREE.Vector3();function mano(ch,L,x,y,z){const k=ch.root.scale.y;manoV.set(x,y*k,z);ch.mesh.updateMatrixWorld(true);reach(ch,L,ch.mesh.localToWorld(manoV),L==='LA'?.7:-.7,-.8,-.4)}
 const POSES={
   sit(ch){// seated: thighs forward, shins down, hands forward on a wheel / handlebar
     aim(ch,'LeftUpLeg',.12,-.12,1);aim(ch,'RightUpLeg',-.12,-.12,1);aim(ch,'LeftLeg',.02,-1,.25);aim(ch,'RightLeg',-.02,-1,.25);
@@ -378,6 +388,37 @@ const POSES={
   hips(ch){aim(ch,'LeftArm',.6,-.75,-.12,.9);aim(ch,'RightArm',-.6,-.75,-.12,.9);aim(ch,'LeftForeArm',-.75,-.35,.45,.9);aim(ch,'RightForeArm',.75,-.35,.45,.9)},
   wave(ch,t){aim(ch,'RightArm',-.55,.8,.2,.95);aim(ch,'RightForeArm',-.15+Math.sin(t*8)*.45,1,.25,.95)},
   cooler(ch){},
+  /* nadando: ch.crol va de 0 (quieto, flotando de pie) a 1 (estilo libre). El origen queda 1.25 m debajo de la superficie */
+  nado(ch,t){const c=ch.crol||0,ag=ch.enAgua===undefined?1:ch.enAgua,f=ch.phase+t*(3.1+1.1*Math.min(1,(ch.vel||1.6)/3)),sw=Math.sin(t*2.1+ch.phase);
+    recostar(ch,.16+1.3*c,(.72+.03*sw)*(1-c)+(1.115+.02*Math.sin(f*2))*c);
+    const y=Math.cos(.16+1.3*c),z=Math.sin(.16+1.3*c);aim(ch,'Spine',Math.sin(f)*.07*c,y+.05*c,z);aim(ch,'Neck',0,y+.55*c,z);
+    for(const s of [1,-1]){const S=s>0?'Left':'Right',a=-f+(s>0?0:Math.PI),ca=Math.cos(a),sa=Math.sin(a),k=t*3.4+ch.phase+(s>0?0:Math.PI);
+      // brazos: remo hacia los lados (quieto) o brazada: entra adelante, empuja por debajo y vuelve por encima con el codo doblado
+      const rx=s*(.8+.15*Math.sin(k*.7)),ry=-.32,rz=.45+.45*Math.sin(k*.7),bx=s*(.2+.25*Math.max(0,sa)),by=sa*.95+.06,bz=ca;
+      aim(ch,S+'Arm',rx*(1-c)+bx*c,ry*(1-c)+by*c,rz*(1-c)+bz*c);
+      const a2=a-(sa>0?.75*sa:.25*-sa);aim(ch,S+'ForeArm',s*(.45*(1-c)+.05*c),-.1*(1-c)+(Math.sin(a2)*.9)*c,(.9+.3*Math.sin(k*.7+.8))*(1-c)+Math.cos(a2)*c);
+      const p=Math.sin(t*9+(s>0?0:Math.PI)+ch.phase);aim(ch,S+'UpLeg',s*(.3*(1-c)+.05*c),(-.8+.1*Math.sin(k))*(1-c)+(.02+.17*p)*c,(.55+.35*Math.sin(k))*(1-c)-c);
+      aim(ch,S+'Leg',s*.1*(1-c),-1*(1-c)+(.05+.1*Math.sin(t*9+(s>0?0:Math.PI)+ch.phase-1))*c,(-.35+.3*Math.cos(k))*(1-c)-c);aim(ch,S+'Foot',0,-.7*(1-c)+.1*c,.6*(1-c)-c)}},
+  // boca arriba en el agua, con los brazos abiertos
+  flota(ch,t){const m=Math.sin(t*.9+ch.phase)*.03;tendido(ch,-1.5,1.2+m);for(const s of [1,-1]){const S=s>0?'Left':'Right';aim(ch,S+'Arm',s,.03,-.25+m*3);aim(ch,S+'ForeArm',s,.05,-.1);aim(ch,S+'UpLeg',s*.18,-.02+m,1);aim(ch,S+'Leg',s*.1,-.12-m,1)}},
+  // asoleándose en la asoleadora: espalda recostada, una rodilla arriba. El origen es el piso
+  asolea(ch,t){tendido(ch,-1.05,.47);const a=Math.sin(t*.5+ch.phase)*.02;aim(ch,'LeftUpLeg',.1,.5,1);aim(ch,'LeftLeg',.02,-.75,.8);aim(ch,'RightUpLeg',-.09,.02,1);aim(ch,'RightLeg',-.05,-.05,1);
+    aim(ch,'LeftArm',.75,.1+a,-.5);aim(ch,'LeftForeArm',-.8,.75,-.55);aim(ch,'RightArm',-.35,-.55,.55);aim(ch,'RightForeArm',.35,-.1,1)},
+  // sentado en silla plástica: recostado, con las manos en los brazos de la silla; los pies en la arena
+  rimax(ch,t){silla(ch);aim(ch,'Spine',0,1,-.2);const m=Math.sin(t*.7+ch.phase);for(const s of [1,-1]){const S=s>0?'Left':'Right';aim(ch,S+'Arm',s*.42,-.85,.1);aim(ch,S+'ForeArm',s*.05,.03,1)}aim(ch,'Neck',m*.12,1,.05)},
+  // sentado con un vaso o una cerveza en la mano
+  toma(ch,t){POSES.rimax(ch,t);const k=smooth(.55,.9,Math.sin(t*.45+ch.phase));aim(ch,'RightArm',-.25,-.75+.25*k,.6);aim(ch,'RightForeArm',.25*k+.05,.15+1.1*k,1-.35*k)},
+  // el que se deja tatuar: brazo estirado hacia el tatuador
+  brazo(ch,t){POSES.rimax(ch,t);aim(ch,'RightArm',-.15,-.35,1);aim(ch,'RightForeArm',.02,-.08,1)},
+  tatua(ch,t){silla(ch);aim(ch,'Spine',0,1,.42);aim(ch,'Neck',0,1,.6);const m=Math.sin(t*5+ch.phase)*.03;aim(ch,'RightArm',-.12,-.6,.85);aim(ch,'RightForeArm',.3+m,.02+m,1);aim(ch,'LeftArm',.2,-.65,.75);aim(ch,'LeftForeArm',-.3,-.02,1)},
+  // en el agua hasta la cintura: echando agua con las manos
+  chapotea(ch,t){const k=Math.max(0,Math.sin(t*3.1+ch.phase));for(const s of [1,-1]){const S=s>0?'Left':'Right';aim(ch,S+'Arm',s*.45,-.75+.7*k,.55+.3*k,.95);aim(ch,S+'ForeArm',s*.1,-.45+1.1*k,1,.95)}},
+  enagua(ch,t){const k=Math.sin(t*1.3+ch.phase);for(const s of [1,-1]){const S=s>0?'Left':'Right';aim(ch,S+'Arm',s*.75,-.6,.3+.25*k*s,.9);aim(ch,S+'ForeArm',s*.35,-.1,1,.9)}},
+  // vendedores: el palo de los algodones, la bandeja colgada, el carrito y el muestrario de tatuajes (ch.mano dice dónde van las manos)
+  palo(ch,t){mano(ch,'RA',-.24,1.12,.34);if(ch.ofrece){aim(ch,'LeftArm',.35,-.35,.9,.9);aim(ch,'LeftForeArm',.05,.35+.1*Math.sin(t*3),1,.9)}},
+  bandeja(ch,t){mano(ch,'LA',.4,.99,.36);if(ch.ofrece){aim(ch,'RightArm',-.3,.1,.95,.9);aim(ch,'RightForeArm',-.05,.45+.12*Math.sin(t*3),1,.9)}else mano(ch,'RA',-.4,.99,.36)},
+  empuja(ch,t){mano(ch,'LA',.3,1.0,.48);mano(ch,'RA',-.3,1.0,.48)},
+  muestra(ch,t){mano(ch,'LA',.17,1.0,.36);mano(ch,'RA',-.24,1.0,.36)},
   // agente de tránsito dirigiendo: un brazo extendido (pare) y el otro haciendo señas para que pasen
   traffic(ch,t){const s=Math.sin(t*2.6);aim(ch,'RightArm',-1,.08,.12,.95);aim(ch,'RightForeArm',-.85,.5,.1,.95);aim(ch,'LeftArm',.45,.05+.12*s,.88,.95);aim(ch,'LeftForeArm',.05-.8*Math.max(0,s),.25,1,.95)},
 };
@@ -395,6 +436,7 @@ function posture(ch,wi,ww,t){const B=ch.bones,H=B.Hips;
   const a=(.13*wi+.1*ww)*(ch.model==='f'?.4:1);if(a>.002)for(const s of [1,-1]){const b=B[s>0?'LeftArm':'RightArm'];b.quaternion.premultiply(_pz.setFromAxisAngle(_ax,-s*a))}}
 // blend idle / walk / run by speed (m/s); clips are time-scaled so the feet match the ground speed
 function animate(ch,speed,dt,pose,far){const A=ch.A,t=(ch.clock=(ch.clock||0)+dt);
+  if(ch.inclinado){ch.inclinado=false;ch.root.rotation.x=0;ch.root.position.set(0,0,0)}
   shadowByDistance(ch);
   if(pose==='sit'||pose==='car'){ch.root.position.y=0;for(const k in A)A[k].setEffectiveWeight(k==='idle2'?1:0);ch.mixer.update(dt);if(ch.sitV&&ch.sitV.rig.ctl)seated(ch,ch.sitV);else POSES[pose](ch);return}
   const walkW=Math.min(1,Math.max(0,(speed-.15)/.9)),runW=smooth(2.4,3.8,speed);
@@ -412,7 +454,7 @@ function animate(ch,speed,dt,pose,far){const A=ch.A,t=(ch.clock=(ch.clock||0)+dt
   ch.mixer.update(far?dt:dt);
   posture(ch,wi,ww,t);
   const P=POSES[pose];if(P)P(ch,t);
-  if(pose==='chair'||pose==='domino')ch.root.position.y=0;else plant(ch)}
+  if(P&&LIBRE.has(pose))ch.inclinado=true;else if(pose==='chair'||pose==='domino'||SENTADO.has(pose))ch.root.position.y=0;else plant(ch)}
 
 /* ---------- pies en el suelo ----------
    La captura baja las caderas un poco de más y la suela quedaba 3 a 6 cm bajo el piso. Se toman unos puntos de la suela de cada pie

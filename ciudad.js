@@ -134,7 +134,10 @@ function outerLand(x,z){if(x<WORLD[0]||x>WORLD[2]||z<WORLD[1]||z>WORLD[3])return
   if(OW){const i=Math.floor((x-OW.x0)/OW.cell),j=Math.floor((z-OW.z0)/OW.cell);return i>=0&&j>=0&&i<OW.w&&j<OW.h&&OW.a[j*OW.w+i]===0}
   if(inPolyA(CIENAGA,x,z))return false;
   if(z<-3041)return x>lineX(COAST_N,z);if(z>5806)return x>lineX(COAST_S,z)||inPolyA(TBOMBA,x,z);return x>5366}
-function waterName(x,z){if(inPolyA(CIEN,x,z))return'Ciénaga de la Virgen';if(z<-600||x<-1300||(x<-600&&z<1600))return'Mar Caribe';return'Bahía de Cartagena'}
+// el eje de la península (Centro, Bocagrande, El Laguito): al oeste es el mar abierto; al este, la bahía
+const EJE=[[-600,-200],[1000,-130],[1300,-150],[1500,-250],[1700,-400],[1900,-560],[2100,-700],[2300,-850],[2500,-1000],[2700,-1300],[2800,-1650],[2950,-1650]];
+function waterName(x,z){if(inPolyA(CIEN,x,z))return'Ciénaga de la Virgen';if(z<-600)return'Mar Caribe';let e=-1300;for(let i=1;i<EJE.length;i++)if(z<=EJE[i][0]){const a=EJE[i-1],b=EJE[i];e=a[1]+(b[1]-a[1])*(z-a[0])/(b[0]-a[0]);break}
+  return x<e?'Mar Caribe':'Bahía de Cartagena'}
 // con ciudad-osm.js: la pista real, y la terminal (t, side) donde está de verdad (del lado de Crespo)
 if(OSM&&OSM.runway){const [x0,z0,x1,z1]=OSM.runway,L=Math.hypot(x1-x0,z1-z0);if(L>800){const dx=(x1-x0)/L,dz=(z1-z0)/L,A={x:x0,z:z0,dx,dz,len:L};
   if(OSM.terminal){const T=OSM.terminal,lat=(T[0]-x0)*(-dz)+(T[1]-z0)*dx;A.side=lat<0?-1:1;A.t=Math.round((T[0]-x0)*dx+(T[1]-z0)*dz)}Object.assign(AIRPORT,A)}}

@@ -4,11 +4,11 @@
 window.PISO=function(C){
 'use strict';
 const {THREE,player,ground,groundRaw,baseY,exempt}=C;
-const CS=4,NEAR=45,KEEP=420,STEP=.42,HEAD=1.7,RAD=.3,CAP=1.7,TOP=3.6;
+const CS=4,NEAR=45,KEEP=420,STEP=.42,HEAD=1.7,RAD=.3,CAP=1.7,TOP=3.6,FLOTA=C.NIVEL-1.25;
 const SRC=new Map();let extra=[],active=[],pend=[],cells=new Map(),cx=1e9,cz=1e9,t=0;
 const _m=new THREE.Matrix4(),_s=new THREE.Sphere();
 // vegetación, vidrios, brillos y calcomanías no cuentan
-function usable(o){if(!o.isMesh||o.isSkinnedMesh||!o.geometry||!o.geometry.attributes.position)return false;const m=Array.isArray(o.material)?o.material[0]:o.material;
+function usable(o){if(!o.isMesh||o.userData.noPiso||o.isSkinnedMesh||!o.geometry||!o.geometry.attributes.position)return false;const m=Array.isArray(o.material)?o.material[0]:o.material;
   return !(m.isShaderMaterial||m.alphaTest>0||m.transparent&&!m.depthWrite||m===C.MATS.paint)}
 function source(o){if(SRC.has(o))return;const g=o.geometry;let x,z,r;
   if(o.isInstancedMesh){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,k=0;if(!g.boundingSphere)g.computeBoundingSphere();const a=o.instanceMatrix.array;
@@ -51,7 +51,7 @@ function update(dt,ms){t-=dt;if(t<=0||Math.hypot(player.x-cx,player.z-cz)>8)refr
   if(!pend.length)return;const t0=performance.now();while(pend.length){build(pend.shift());if(performance.now()-t0>(ms||3))break}cells.clear()}
 const ready=(x,z)=>Math.hypot(x-cx,z-cz)<NEAR-8&&!pend.some(s=>near(s,x,z,2));
 // la superficie más alta que queda por debajo de lim
-function top(x,z,lim){let h=groundRaw(x,z);const F=cell(Math.floor(x/CS),Math.floor(z/CS)).F;
+function top(x,z,lim,h0){let h=h0===undefined?groundRaw(x,z):h0;const F=cell(Math.floor(x/CS),Math.floor(z/CS)).F;
   for(const T of F){const ux=T[3]-T[0],uz=T[5]-T[2],vx=T[6]-T[0],vz=T[8]-T[2],D=ux*vz-uz*vx;if(D>-1e-9&&D<1e-9)continue;const px=x-T[0],pz=z-T[2],s=(px*vz-pz*vx)/D,q=(ux*pz-uz*px)/D;if(s<-1e-4||q<-1e-4||s+q>1.0001)continue;
     const y=T[1]+s*(T[4]-T[1])+q*(T[7]-T[1]);if(y>h&&y<=lim)h=y}
   return h}
@@ -59,7 +59,7 @@ function top(x,z,lim){let h=groundRaw(x,z);const F=cell(Math.floor(x/CS),Math.fl
 function standY(x,z){const b=baseY(x,z);if(!ready(x,z)||exempt(x,z))return b;const g=player.fy!==undefined&&Math.abs(x-player.fx)+Math.abs(z-player.fz)<1.2?Math.max(b,player.fy):b;return top(x,z,g+STEP+.08)}
 const PX=[],PZ=[];
 // saca a p (círculo de radio RAD) de las paredes que cruzan la franja entre la rodilla y la cabeza
-function push(p,y){const lo=y+STEP,hi=y+HEAD;let hit=false;const i0=Math.floor((p.x-RAD)/CS),i1=Math.floor((p.x+RAD)/CS),j0=Math.floor((p.z-RAD)/CS),j1=Math.floor((p.z+RAD)/CS);
+function push(p,y){const lo=p.swim?.35:y+STEP,hi=p.swim?1.6:y+HEAD;let hit=false;const i0=Math.floor((p.x-RAD)/CS),i1=Math.floor((p.x+RAD)/CS),j0=Math.floor((p.z-RAD)/CS),j1=Math.floor((p.z+RAD)/CS);
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)for(const T of cell(i,j).S){
     if(T[1]<=lo&&T[4]<=lo&&T[7]<=lo||T[1]>=hi&&T[4]>=hi&&T[7]>=hi)continue;
     if(Math.min(T[0],T[3],T[6])>p.x+RAD||Math.max(T[0],T[3],T[6])<p.x-RAD||Math.min(T[2],T[5],T[8])>p.z+RAD||Math.max(T[2],T[5],T[8])<p.z-RAD)continue;
@@ -71,14 +71,18 @@ function push(p,y){const lo=y+STEP,hi=y+HEAD;let hit=false;const i0=Math.floor((
     if(bd>=RAD*RAD||bd<1e-10)continue;const d=Math.sqrt(bd);p.x=bx+(p.x-bx)/d*RAD;p.z=bz+(p.z-bz)/d*RAD;hit=true}
   return hit}
 // pone al día la altura del jugador; si llegó de otra parte (o se bajó de un vehículo) empieza desde el suelo
-function settle(){const x=player.x,z=player.z;if(player.fy===undefined||Math.hypot(x-player.fx,z-player.fz)>1.5){player.fy=baseY(x,z)+.08;player.vyS=undefined}
+function settle(){const x=player.x,z=player.z;if(player.fy===undefined||Math.hypot(x-player.fx,z-player.fz)>1.5){const b=C.mar(x,z);player.fy=(b===null?baseY(x,z):Math.max(b,FLOTA))+.08;player.vyS=undefined;player.swim=false}
+  // en el agua: camina por el fondo hasta que le llega al pecho y de ahí en adelante flota; nadando se puede subir a muelles, lanchas y orillas bajas
+  const bed=C.mar(x,z);
+  if(bed!==null){const lim=player.swim?.35:player.fy+STEP,y=ready(x,z)?top(x,z,lim,bed):bed;player.swim=y<FLOTA+(player.swim?.06:0);player.fy=player.swim?FLOTA:y;player.hondo=Math.max(0,C.NIVEL-player.fy);player.fx=x;player.fz=z;return player.fy}
+  if(player.swim)player.fy=Math.max(player.fy,baseY(x,z));player.swim=false;player.hondo=0;
   player.fy=!ready(x,z)||exempt(x,z)?baseY(x,z):top(x,z,player.fy+STEP);player.fx=x;player.fz=z;return player.fy}
 /* un paso a pie, en tramos cortos para no saltarse una pared delgada: sube gradas de hasta 42 cm, choca con lo más alto */
 function walk(dx,dz){settle();const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.15));
-  for(let k=0;k<n;k++){const ox=player.x,oz=player.z;C.moveOnLand(player,ox+dx/n,oz+dz/n);C.collide(player,.4);
+  for(let k=0;k<n;k++){const ox=player.x,oz=player.z;if(C.enMundo(ox+dx/n,oz+dz/n)){player.x=ox+dx/n;player.z=oz+dz/n};C.collide(player,.4);
     if(ready(player.x,player.z)&&!exempt(player.x,player.z)){for(let q=0;q<3;q++)if(!push(player,player.fy))break;C.collide(player,.4);
-      if(!C.onLand(player.x,player.z)||top(player.x,player.z,player.fy+STEP)>baseY(player.x,player.z)+CAP){player.x=ox;player.z=oz;break}}
+      if(!C.enMundo(player.x,player.z)||top(player.x,player.z,player.fy+STEP)>baseY(player.x,player.z)+CAP){player.x=ox;player.z=oz;break}}
     settle()}}
 // altura a la que se dibuja: sube y baja las gradas sin saltos, pero los pies nunca quedan más de 2 cm adentro
-function drawY(dt){const y=settle();let v=player.vyS;if(v===undefined||Math.abs(v-y)>1.2)v=y;v+=(y-v)*(1-Math.exp(-dt*(y>v?22:14)));player.vyS=v=Math.max(v,y-.02);return v}
+function drawY(dt){const y=settle();let v=player.vyS;if(v===undefined||Math.abs(v-y)>2.6)v=y;v+=(y-v)*(1-Math.exp(-dt*(y>v?22:14)));player.vyS=v=Math.max(v,y-.02);return v}
 return{snapshot,update,standY,walk,drawY,top,push,ready,STEP,get stats(){return{src:SRC.size,active:active.length,pend:pend.length,tri:active.reduce((a,s)=>a+(s.d?s.d.n:0),0)}}}};
