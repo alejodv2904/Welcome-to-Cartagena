@@ -10,6 +10,8 @@ En el celular se juega en horizontal (si lo tienes en vertical, el juego pide gi
 
 Al subirte a un taxi, mototaxi o buseta puedes ir a cualquier barrio de la ciudad, a los sitios y centros comerciales o a tu casa: escribe el nombre en el buscador del menú y presiona Enter (o el número del destino).
 
+**Calidad Ultra** (`ultra.js`): en el botón «Calidad» (o en el menú de pausa) hay un nivel más alto que «alta», para computadores con buena tarjeta gráfica; el automático no lo escoge solo y en celulares no aparece. Pone luz con tono de cine, el cielo con nubes, relieve en piedra, asfalto, adoquines y fachadas, revoque con manchas, sombras más finas, sombras de contacto, vidrios y agua que reflejan el cielo y hojas que dejan pasar el sol. La zona más trabajada es la Torre del Reloj y la Plaza de la Paz (adoquines en abanico, piedra coralina y reflectores de noche). Los interiores de los locales se ven igual que en «alta».
+
 Truco: escribe **DINERO** con el teclado (sin estar escribiendo en un buscador) y el dinero va subiendo hasta sumar $ 1.000.000; cada vez que lo vuelvas a escribir te suman otro millón. Escribe **TOMBO** y se te quitan todas las estrellas de policía.
 
 En las tiendas: acércate a un producto (neveras, mostrador, estantes) y presiona F para echarlo a la canasta; paga con F en la caja. Lo que compras de comer o tomar queda en la mochila: presiona B para tomártelo. X devuelve la canasta. Si sales sin pagar, es robo y te busca la policía.

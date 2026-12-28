@@ -201,7 +201,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
 <script src="intro.js?v=20261228a"></script>
-<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261228d", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c"])</script>
+<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261228d", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "ultra.js?v=20261228a"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -277,7 +277,9 @@ const LOWEND=window.matchMedia('(pointer:coarse)').matches||(navigator.hardwareC
 // shPpl: only animated people closer than this (m) cast shadows
 // peds: people walking around the player; skin: how many of the closest are drawn as full skinned models (the rest are cheap instanced figures)
 // maxPix caps the drawing-buffer size so big / high-DPI screens don't render millions of extra pixels
-const QL={alta:{shPpl:40,pr:1.5,maxPix:2.4e6,shadow:true,smap:2048,every:2,view:900,trim:320,tree:520,bal:260,boug:170,lamp:420,peds:750,skin:24,nearD:45,crowdD:190,cars:360,patrol:16,drivers:28,treeShadow:true,grp:95,res:3000,vd:320,fog:[320,880]},
+// ultra: el de alta con sombras de 4096, más resolución y la imagen de ultra.js; solo se escoge a mano (el automático no llega hasta ahí)
+const QL={ultra:{shPpl:60,pr:2,maxPix:3.7e6,shadow:true,smap:4096,every:1,view:900,trim:380,tree:560,bal:300,boug:220,lamp:440,peds:750,skin:28,nearD:55,crowdD:200,cars:360,patrol:16,drivers:28,treeShadow:true,grp:110,res:3000,vd:340,fog:[340,900]},
+  alta:{shPpl:40,pr:1.5,maxPix:2.4e6,shadow:true,smap:2048,every:2,view:900,trim:320,tree:520,bal:260,boug:170,lamp:420,peds:750,skin:24,nearD:45,crowdD:190,cars:360,patrol:16,drivers:28,treeShadow:true,grp:95,res:3000,vd:320,fog:[320,880]},
   media:{shPpl:28,pr:1.25,maxPix:1.5e6,shadow:true,smap:1024,every:3,view:640,trim:220,tree:380,bal:170,boug:110,lamp:300,peds:570,skin:16,nearD:36,crowdD:160,cars:290,patrol:13,drivers:20,treeShadow:false,grp:75,res:3000,vd:260,fog:[220,630]},
   baja:{shPpl:20,pr:1,maxPix:.9e6,shadow:false,smap:512,every:4,view:520,trim:140,tree:260,bal:110,boug:70,lamp:220,peds:390,skin:10,nearD:28,crowdD:130,cars:195,patrol:10,drivers:14,treeShadow:false,grp:55,res:2000,vd:200,fog:[170,500]},
   // for weak / integrated graphics: renders at a reduced resolution (stretched to the screen), short view, few animated people
@@ -288,9 +290,9 @@ const QL={alta:{shPpl:40,pr:1.5,maxPix:2.4e6,shadow:true,smap:2048,every:2,view:
 let resScale=1;
 const prFor=q=>resScale*Math.max(.4,Math.min(window.devicePixelRatio||1,q.pr,Math.sqrt(q.maxPix/Math.max(1,window.innerWidth*window.innerHeight))));
 const QORDER=['muybaja','minima','baja','media','alta'];
-const QNAME={muybaja:'muy baja',minima:'mínima',baja:'baja',media:'media',alta:'alta'};
+const QNAME={muybaja:'muy baja',minima:'mínima',baja:'baja',media:'media',alta:'alta',ultra:'ultra'};
 let qMode='auto';try{qMode=localStorage.getItem('cl_quality')||'auto'}catch(e){}
-if(qMode!=='auto'&&!QL[qMode])qMode='auto';
+if(qMode!=='auto'&&!QL[qMode]||qMode==='ultra'&&window.matchMedia('(pointer:coarse)').matches)qMode='auto';
 // auto mode starts where it settled last time, so a weak computer doesn't spend the first seconds at a level it can't handle
 let autoStart=null;try{autoStart=localStorage.getItem('cl_auto_level')}catch(e){}
 // very weak computer (2 cores, 2 GB of memory or less, or a Chromebook with up to 4 cores): start at the lowest level; auto moves up if there is room
@@ -301,6 +303,7 @@ let qLevel=qMode!=='auto'?qMode:autoFirst();let Q=QL[qLevel];
 THREE.ShaderChunk.fog_fragment+=`
 {vec3 gc=gl_FragColor.rgb;float gl=dot(gc,vec3(.299,.587,.114));gc=mix(vec3(gl),gc,1.2);gc=(gc-.5)*1.1+.5;
  gc*=mix(vec3(.94,.97,1.06),vec3(1.06,1.0,.9),smoothstep(.15,.8,gl));gl_FragColor.rgb=max(gc,0.0);}`;
+ULTRA.parches(THREE);
 // edge smoothing (MSAA) costs a lot on weak graphics, so it's off when the game is (or last settled) at the low levels
 const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:!LOWEND&&!WEAK&&qLevel!=='baja'&&qLevel!=='minima'&&qLevel!=='muybaja',powerPreference:'high-performance'});
 renderer.setPixelRatio(prFor(Q));
@@ -462,7 +465,7 @@ const wAt=(i,j)=>i<0||j<0||i>=MW||j>=MH?1:water[j*MW+i];
   const wm=new THREE.Mesh(MAR.lamina(THREE),new THREE.MeshPhongMaterial({map:wt,color:0xbfe8ea,specular:0x9ab8b8,shininess:60}));
   wm.rotation.x=-Math.PI/2;wm.position.set((WB[0]+WB[2])/2,MAR.NIVEL,(WB[1]+WB[3])/2);wm.receiveShadow=true;wm.renderOrder=-1;wm.userData.noPiso=true;scene.add(wm);window.__water=wt;
   // ground colour map: earth, beaches facing the open sea, green hill, parks
-  const max=renderer.capabilities.maxTextureSize>=4096&&qLevel==='alta'?4096:2048;const c=document.createElement('canvas');c.width=c.height=max;const x=c.getContext('2d');
+  const max=renderer.capabilities.maxTextureSize>=4096&&(qLevel==='alta'||qLevel==='ultra')?4096:2048;const c=document.createElement('canvas');c.width=c.height=max;const x=c.getContext('2d');
   const mc=document.createElement('canvas');mc.width=MW;mc.height=MH;const mx=mc.getContext('2d');const id=mx.createImageData(MW,MH);
   for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const k=(j*MW+i)*4;
     let r=170,gg=160,b=132;
@@ -1306,7 +1309,7 @@ function torreDelReloj(){const T=TORRE,[px,pz]=T.P,y0=ground(px,pz);
     for(let i=0;i<N;i++){const A=ring[i],B=ring[i+1];I.push(c0,B[0],A[0]);for(let k=0;k<K-1;k++)I.push(A[k],B[k],B[k+1],A[k],B[k+1],A[k+1])}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setIndex(I);geo.computeVertexNormals();
     if(geo.attributes.normal.array[1]<0)for(let i=0;i<I.length;i+=3){const t=I[i+1];I[i+1]=I[i+2];I[i+2]=t}geo.setIndex(I);geo.computeVertexNormals();
-    const pm=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));pm.receiveShadow=true;scene.add(pm);
+    const pm=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:tex,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));pm.receiveShadow=true;scene.add(pm);TORRE_FX.piso=pm.material;
     TORRE_FX.plaza=[...W(-41,HW-.5),...rs.flatMap(o=>W(o.dx*(o.r+2),OZ+o.dz*(o.r+2))),...W(41,HW-.5)];
     // jardines al pie de la muralla, a los dos lados de los arcos, con su bordillo y las palmas
     for(const sg of [-1,1]){let a=13.6,b=13.6;while(b<36){const q=W(sg*(b+1),HW+2);if(!free(q[0],q[1]))break;b+=1}if(b-a<5)continue;
@@ -3077,7 +3080,7 @@ const PALMS=XPALMS,TREES=XTREES;let TREEG=null;
       const pt=(t,side)=>{const r=t*L,dy=.8*t-1.9*t*t;const w=.75*Math.sin(Math.PI*Math.min(1,t*1.2+.1))*side;return[.9+Math.cos(a)*r-Math.sin(a)*w,9+dy,Math.sin(a)*r+Math.cos(a)*w]};
       const A=pt(t0,-1),B=pt(t1,-1),C=pt(t1,1),D=pt(t0,1);fr.push(...A,...B,...C,...A,...C,...D);fu.push(t0,0,t1,0,t1,1,t0,0,t1,1,t0,1)}}
   const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(fr,3));fg.setAttribute('uv',new THREE.Float32BufferAttribute(fu,2));fg.computeVertexNormals();
-  const tm=new THREE.MeshLambertMaterial({map:TX.palm_bark,color:'#b8a58a'}),fm=new THREE.MeshLambertMaterial({map:TX.frond,alphaTest:.45,side:THREE.DoubleSide});
+  const tm=new THREE.MeshLambertMaterial({map:TX.palm_bark,color:'#b8a58a'}),fm=new THREE.MeshLambertMaterial({map:TX.frond,alphaTest:.45,side:THREE.DoubleSide});PALMS.mat={tm,fm};
   const PI_=PALMS.map(([x,z],i)=>{const s=.8+hash(i,5)*.45;return{x,z,m:place(x,ground(x,z),z,0,hash(i,9)*TAU,0,s,s,s)}});
   instChunks(trunk,tm,PI_,'tree','tree');{const fd=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:TX.frond,alphaTest:.45});instChunks(fg,fm,PI_,'tree','tree').forEach(t=>t.m.customDepthMaterial=fd)}
   // broadleaf tree: trunk + three leafy blobs
@@ -4826,6 +4829,19 @@ let gameH=10.3;const DAYRATE=24/(48*60);   // un día dura 48 minutos reales: ca
 const NIGHT={value:0};
 scene.background=null;renderer.setClearColor(0xc8d8e0);
 const skyDome=new THREE.Mesh(new THREE.SphereGeometry(1,40,20),new THREE.MeshBasicMaterial({map:TX.sky,fog:false,depthWrite:false}));
+const UL=ULTRA.crear({THREE,renderer,scene,camera,sun,hemi,cielo:skyDome});
+// relieve de cada material en metros (solo en Ultra)
+{const k=(m,d)=>UL.marcar(MATS[m],d);
+  k('asphalt',{U_RELIEVE:'.010',U_ANTI:'.06'});k('cobble',{U_RELIEVE:'.030',U_ANTI:'.08'});k('walk',{U_RELIEVE:'.010',U_ANTI:'.07'});k('plaza',{U_RELIEVE:'.014',U_ANTI:'.06'});k('grass',{U_RELIEVE:'.045',U_ANTI:'.05'});
+  k('stone',{U_RELIEVE:'.020',U_MANCHA:'.18'});k('coral',{U_RELIEVE:'.070',U_MANCHA:'.30',U_GRIS:'.24'});k('coralS',{U_RELIEVE:'.060',U_MANCHA:'.25',U_GRIS:'.24'});k('coralLit',{U_RELIEVE:'.060',U_MANCHA:'.25',U_GRIS:'.35'});k('roof_tile',{U_RELIEVE:'.040',U_MANCHA:'.28'});k('roof_flat',{U_RELIEVE:'.015',U_MANCHA:'.25'});
+  for(const m of ['col_up','col_gf','col2_up','col2_gf','worn_up','worn_gf'])k(m,{U_RELIEVE:'.035',U_MANCHA:'.20'});
+  for(const m of ['mod_up','mod_gf'])k(m,{U_RELIEVE:'.020',U_MANCHA:'.14',U_VIDRIO:1});for(const m of ['tow_a','tow_b','tow_c'])k(m,{U_VIDRIO:2,U_MANCHA:'.08'});
+  k('plain',{U_PARED:'.55'});k('plainLit',{U_PARED:'.6'});k('trim',{U_PARED:'.4'});
+  UL.marcar(window.__groundMat,{U_RELIEVE:'.030',U_SUELO:1,U_GRIS:'.3'});UL.marcar(window.__orillaMat,{U_RELIEVE:'.030',U_SUELO:1,U_GRIS:'.3'});
+  const [ARC,CORAL,CORAL2,YEL2,YEL,WH]=TORRE_FX.mats.map(a=>a[0]);for(const m of [CORAL,CORAL2])UL.marcar(m,{U_RELIEVE:'.070',U_MANCHA:'.30',U_GRIS:'.24'});for(const m of [ARC,YEL,YEL2])UL.marcar(m,{U_PARED:'.75'});UL.marcar(WH,{U_PARED:'.6'});
+  UL.marcar(TORRE_FX.piso,{U_ABANICO:1});
+  if(PALMS.mat){UL.marcar(PALMS.mat.fm,{U_HOJA:1,U_GRIS:'.25'});UL.marcar(PALMS.mat.tm,{U_RELIEVE:'.030'})}
+  if(TREEG){UL.marcar(TREEG.leafM,{U_HOJA:1,U_GRIS:'.35'});UL.marcar(TREEG.trunkM,{U_RELIEVE:'.030'})}}
 skyDome.renderOrder=-10;skyDome.frustumCulled=false;scene.add(skyDome);
 const stars=(function(){const P=[];for(let i=0;i<900;i++){const u=rand()*TAU,v=Math.acos(rand()*.95);P.push(Math.cos(u)*Math.sin(v)*.98,Math.cos(v)*.98,Math.sin(u)*Math.sin(v)*.98)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));const m=new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false});
@@ -4855,6 +4871,7 @@ sirenGlow.material.vertexColors=true;sirenGlow.geometry.setAttribute('color',new
 const C_DAYSKY=new THREE.Color('#ffffff'),C_DUSK=new THREE.Color('#ffb48c'),C_NIGHT=new THREE.Color('#3d4c7c'),C_FOGD=new THREE.Color('#c8d8e0'),C_FOGS=new THREE.Color('#e0b393'),C_FOGN=new THREE.Color('#5b5270');
 const C_SUND=new THREE.Color('#fff1d6'),C_SUNS=new THREE.Color('#ffae6e'),C_MOON=new THREE.Color('#9fb4ff'),C_HD=new THREE.Color('#d8ecff'),C_HN=new THREE.Color('#b8b4dc'),C_HGD=new THREE.Color('#8c7a5c'),C_HGN=new THREE.Color('#a47a50');
 const waterMat=scene.children.find(o=>o.isMesh&&o.material&&o.material.isMeshPhongMaterial);
+UL.marcar(waterMat,{U_AGUA:1});for(const g of [lampGlow,lanternGlow,placeGlow,headGlow,tailGlow,sirenGlow])UL.marcar(g.material,{U_BRILLO:1});UL.marcar(lightPools,{U_BRILLO:1});
 let dayK=1;
 function updateDay(dt){gameH=(gameH+dt*DAYRATE)%24;const a=(gameH-6)/12*Math.PI,el=Math.sin(a);
   dayK=clamp(el*4+.35,0,1);const dusk=clamp(1-Math.abs(el)*3.2,0,1)*clamp(el*5+1,0,1);NIGHT.value=clamp(.55-el*3,0,1);
@@ -5092,7 +5109,8 @@ const ANI=window.ANIMALES({THREE,scene,player,onLand,solidAt,nearestRoad,onCarri
 /* ---------- main loop ---------- */
 let last=performance.now(),orbit=0;
 let frameNo=0,ftAcc=0,ftN=0,ftT=0,goodWin=0;
-function applyQuality(level){qLevel=level;Q=QL[level];if(level!==QORDER[0]||qMode!=='auto')resScale=1;resize();
+const dibuja=()=>{if(UL.activo&&!EX.inside)UL.dibujar(dayK);else renderer.render(EX.inside?EX.IS:scene,camera)};
+function applyQuality(level){if(level==='ultra'&&!UL.puede)level='alta';qLevel=level;UL.activar(level==='ultra');Q=QL[level];if(level!==QORDER[0]||qMode!=='auto')resScale=1;resize();
   scene.fog.near=Q.fog[0];scene.fog.far=Q.fog[1];camera.far=Q.view+200;camera.updateProjectionMatrix();
   sun.castShadow=Q.shadow;if(sun.shadow.mapSize.x!==Q.smap){sun.shadow.mapSize.set(Q.smap,Q.smap);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}renderer.shadowMap.needsUpdate=true;
   updateTiles(player.x,player.z);qBtn.textContent='Calidad: '+(qMode==='auto'?'Auto ('+QNAME[level]+')':QNAME[level]);
@@ -5103,9 +5121,9 @@ function adaptQuality(dt){ftAcc+=dt;ftN++;ftT+=dt;if(ftT<2.5)return;const avg=ft
   {const lo=qLevel==='muybaja'?.8:.45;if(i===0&&avg>28&&resScale>lo){resScale=Math.max(lo,resScale*.82);resize();goodWin=0;return}}
   if(i===0&&resScale<1&&avg<20){resScale=Math.min(1,resScale*1.12);resize();goodWin=0;return}
   if(avg>24&&i>0){applyQuality(QORDER[i-1]);goodWin=0}else if(avg<12.5&&i<QORDER.length-1&&resScale>=1){if(++goodWin>=4){applyQuality(QORDER[i+1]);goodWin=0}}else goodWin=0}
-function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000;const dt=Math.max(0,Math.min(.05,rawDt));last=now;frameNo++;syncLock();if(PAUSE.open||BIG.open){trafficPause();EX.radioPause();if(!EX.inside)sceneMatrices();renderer.render(EX.inside?EX.IS:scene,camera);return}adaptQuality(Math.min(rawDt,.2));step(dt,now);
+function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000;const dt=Math.max(0,Math.min(.05,rawDt));last=now;frameNo++;syncLock();if(PAUSE.open||BIG.open){trafficPause();EX.radioPause();if(!EX.inside)sceneMatrices();dibuja();return}adaptQuality(Math.min(rawDt,.2));step(dt,now);
   {const r=camera.far*.92;skyDome.scale.set(-r,r,r);skyDome.position.copy(camera.position)}
-  if(!EX.inside)sceneMatrices();renderer.render(EX.inside?EX.IS:scene,camera)}
+  if(!EX.inside)sceneMatrices();dibuja()}
 /* ---------- lanchas y barcos que pasan por la bahía: de La Bodeguita hacia el sur (Bocachica) y del puerto al fondeadero, por el agua más abierta ---------- */
 const BOATS=(function(){const D4=[[1,0],[-1,0],[0,1],[0,-1]],D8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],G=20,X0=-3400,Z0=-1200,NX=Math.ceil(9400/G),NZ=Math.ceil(10800/G),N=NX*NZ,cl=new Uint8Array(N).fill(255),QB=[];
   const idx=(x,z)=>{const a=Math.floor((x-X0)/G),b=Math.floor((z-Z0)/G);return a<0||b<0||a>=NX||b>=NZ?-1:b*NX+a};
@@ -5167,7 +5185,7 @@ const RAIN=(function(){const mo=new Date().getMonth(),wet=mo>=3&&mo<=10,MAXN=500
     if(S.left>0)S.left-=dt;else{S.next-=dt;if(S.next<=0){S.next=wet?150+Math.random()*240:420+Math.random()*600;if(Math.random()<(wet?.55:.18)){S.left=80+Math.random()*170;S.amt=.55+Math.random()*.45}}}
     const tgt=S.left>0?S.amt:0;S.w+=(tgt-S.w)*Math.min(1,dt/10);if(S.w<.002)S.w=0;
     S.wet=clamp(S.wet+(S.w>.25?dt/25:-dt/150),0,1);window.__lluvia=S.w;
-    const w=S.w;lines.visible=w>0;if(w>0){U.t.value+=dt;U.cam.value.copy(camera.position);U.op.value=.38*w;const n=Math.round(MAXN*w*({alta:1,media:.75,baja:.5,minima:.35}[qLevel]||.5));g.setDrawRange(0,n*2)}
+    const w=S.w;lines.visible=w>0;if(w>0){U.t.value+=dt;U.cam.value.copy(camera.position);U.op.value=.38*w;const n=Math.round(MAXN*w*({ultra:1,alta:1,media:.75,baja:.5,minima:.35}[qLevel]||.5));g.setDrawRange(0,n*2)}
     const k=1-.34*S.wet;WM.forEach((x,i)=>x.color.copy(base[i]).multiplyScalar(k));
     if(w>0){sun.intensity*=1-.6*w;hemi.intensity*=1-.25*w;skyDome.material.color.lerp(GREY,.7*w);scene.fog.color.lerp(FOGR,.6*w);renderer.setClearColor(scene.fog.color);
       if(waterMat)waterMat.material.color.multiplyScalar(1-.25*w)}
@@ -5197,7 +5215,7 @@ const gpuEl=document.createElement('div');gpuEl.id='gpuInfo';$('topR').appendChi
 const GPU=(function(){let n='';try{const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');n=x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)}catch(e){}
   const soft=/swiftshader|llvmpipe|software|basic render/i.test(n);n=n.replace(/\(R\)|\(TM\)/g,'');const m=n.match(/ANGLE \([^,]*,\s*([^,]+?)\s*(\(0x|Direct3D|,|\)|$)/);return{name:(m?m[1]:n).replace(/\s*\(TM\)|\(R\)/g,'').slice(0,48)||'desconocida',soft}})();
 function showPerf(avg){const fps=Math.round(1000/Math.max(1,avg));gpuEl.textContent=(GPU.soft?'⚠ Sin tarjeta gráfica (software) · ':'GPU: '+GPU.name+' · ')+fps+' FPS';gpuEl.classList.toggle('bad',GPU.soft||fps<25)}
-const qBtn=$('qBtn');qBtn.addEventListener('click',()=>{const order=['auto','alta','media','baja','minima','muybaja'];qMode=order[(order.indexOf(qMode)+1)%order.length];try{localStorage.setItem('cl_quality',qMode)}catch(e){}applyQuality(qMode==='auto'?autoFirst():qMode);toast(qBtn.textContent,1200)});
+const qBtn=$('qBtn');qBtn.addEventListener('click',()=>{const order=['auto',...(UL.puede&&!window.matchMedia('(pointer:coarse)').matches?['ultra']:[]),'alta','media','baja','minima','muybaja'];qMode=order[(order.indexOf(qMode)+1)%order.length];try{localStorage.setItem('cl_quality',qMode)}catch(e){}applyQuality(qMode==='auto'?autoFirst():qMode);toast(qBtn.textContent,1200)});
 // no graphics card in use (hardware acceleration off or blocked): start at the lowest level and say how to fix it
 // weak integrated graphics (Bay Trail / Braswell / Atom, old phone GPUs): also the lowest level
 if(qMode==='auto'&&(GPU.soft||/BYT|Bay ?Trail|Braswell|BSW|Cherry ?Trail|CHV|Atom|Mali-T|PowerVR|Adreno\D{0,8}[34]\d\d/i.test(GPU.name)))qLevel='muybaja';
