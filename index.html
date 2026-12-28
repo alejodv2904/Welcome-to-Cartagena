@@ -151,7 +151,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
 #load .slide{position:absolute;inset:0;opacity:0;overflow:hidden;--aw:max(75vh,60vw);--ah:calc(var(--aw)*4/3)}
 #load .slide canvas{position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover;opacity:.7}
 /* la ilustración va a la izquierda, con los bordes difuminados sobre el fondo; en vertical llena la pantalla */
-#load .slide .art{position:absolute;top:0;left:0;width:var(--aw);height:var(--ah);-webkit-mask:linear-gradient(90deg,#000 80%,transparent);mask:linear-gradient(90deg,#000 80%,transparent)}
+#load .slide .art{position:absolute;top:0;left:0;width:var(--aw);height:var(--ah);-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}
 @media (orientation:portrait){#load .slide{--aw:max(75vh,100vw)}#load .slide .art{left:calc(50vw - var(--aw)/2);-webkit-mask:none;mask:none}}
 #load .slide .cap{position:absolute;right:calc(28px + env(safe-area-inset-right,0px));bottom:calc(98px + env(safe-area-inset-bottom,0px));text-align:right;font:700 clamp(13px,2.4vmin,17px) var(--body);letter-spacing:.14em;text-transform:uppercase;color:#fff;text-shadow:0 2px 4px #000}
 #load .logo{position:absolute;right:calc(28px + env(safe-area-inset-right,0px));top:calc(18px + env(safe-area-inset-top,0px));text-align:right;animation:logoIn 1s 4.9s cubic-bezier(.2,.9,.3,1.3) both}
@@ -200,7 +200,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
     <div class="foot"><div class="lbl">CARGANDO CARTAGENA…</div><div class="bar"><i></i></div><div class="btns"><button id="go" disabled>Cargando ciudad…</button></div>
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
-<script src="intro.js?v=20261227c"></script>
+<script src="intro.js?v=20261228a"></script>
 <script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261115b", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261227a", "gente.js?v=20261228b", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "extra.js?v=20261228a", "celular.js?v=20261227b", "animales.js?v=20261114a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
