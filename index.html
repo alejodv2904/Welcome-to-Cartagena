@@ -2,6 +2,8 @@
 <html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Cartagena Libre</title>
+<link rel="manifest" href="juego.webmanifest"><link rel="apple-touch-icon" href="tex/icono-192.png"><meta name="theme-color" content="#17130f">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Cartagena Libre"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Condensed:wght@500;600;700&display=swap">
@@ -117,6 +119,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
 #rotate{position:fixed;inset:0;z-index:60;background:var(--ink);color:var(--sand);flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;box-sizing:border-box}
 #rotate b{font:400 28px var(--display);color:var(--ochre)}#rotate span{font-size:18px;max-width:300px;line-height:1.3}
 #rotate i{width:58px;height:96px;border:4px solid var(--sand);border-radius:12px;animation:rot 2.2s ease-in-out infinite}
+#rotGo{font:700 20px var(--body);color:#fff;background:var(--coral);border:0;border-radius:8px;padding:14px 22px}
 @keyframes rot{0%,20%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (max-width:700px){.is-touch.playing #rotate{display:flex}}
 /* ===== cinemática de inicio (intro.js): logo de DV STUDIOS, pantallas de carga con Cartagena y el nombre del juego ===== */
@@ -192,7 +195,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
     <div id="btns"><button id="bTaxi">Transporte</button><button id="bAct">Entrar</button><button id="bRun">Correr</button><button id="bHorn">Bocina</button><button id="bBrake">Freno</button><button id="bGas">Acelerar</button></div>
   </div>
 </div>
-<div id="rotate"><i></i><b>Gira tu celular</b><span>Cartagena Libre se juega en horizontal: camina con el joystick y maneja con los botones de dirección, Freno y Acelerar.</span></div>
+<div id="rotate"><i></i><b>Gira tu celular</b><span>Cartagena Libre se juega en horizontal: camina con el joystick y maneja con los botones de dirección, Freno y Acelerar.</span><button type="button" id="rotGo">Toca para ponerlo en horizontal</button></div>
 <div id="start">
   <div id="studio" role="img" aria-label="DV Studios"><div class="lock"><div class="halo"></div><div class="dv"><b></b></div><div class="shine"><b></b></div><div class="st"></div></div></div>
   <div id="load"><div class="slides"></div>
@@ -4245,8 +4248,11 @@ function initAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitA
   const o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type='sawtooth';f.type='lowpass';f.frequency.value=700;o.connect(f);f.connect(g);g.connect(OUT);g.gain.value=0;o.start();eng={o,g,f}}catch(e){AC=null}}
 function cycleVol(){volI=(volI+1)%VOLS.length;try{localStorage.setItem('cl_vol',String(VOLS[volI][0]))}catch(e){}if(MASTER)MASTER.gain.setTargetAtTime(VOLS[volI][0],AC.currentTime,.05);if(!muted)chime()}
 // el navegador puede dejar el audio dormido (pestaña en segundo plano, audífonos que se conectan…): cualquier clic o tecla lo despierta
-['pointerdown','keydown','touchend'].forEach(n=>window.addEventListener(n,()=>{if(AC&&AC.state!=='running'&&AC.state!=='closed')AC.resume().catch(()=>{})},{capture:true,passive:true}));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.state!=='running'&&AC.state!=='closed')AC.resume().catch(()=>{})});
+// (menos cuando el juego se pausó solo porque la persona salió: ahí sigue callado hasta que toque Continuar)
+function despierta(){if(AC&&!document.hidden&&!PAUSE.auto&&AC.state!=='running'&&AC.state!=='closed')AC.resume().catch(()=>{})}
+function callaTodo(){hornUp();if(eng)eng.g.gain.value=0;EX.radioPause();if(AC&&AC.state!=='closed')AC.suspend().catch(()=>{})}
+['pointerdown','keydown','touchend'].forEach(n=>window.addEventListener(n,despierta,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',despierta);
 function tone(freq,dur,type,vol,when){if(!AC||muted)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=freq;const t=AC.currentTime+(when||0);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(OUT);o.start(t);o.stop(t+dur+.02)}
 // tu pito: el del vehículo en que vas. Suena mientras lo tengas oprimido (máximo 8 s); el timbre de la bici y el pito musical suenan completos
 let myHorn=null;
@@ -4668,7 +4674,8 @@ function syncLock(){if(document.pointerLockElement===cvs&&anyUI()){PL.intent=tru
 
 /* ---------- menú de pausa (ESC) y partida guardada ---------- */
 const SAVE_KEY='cl_save_v1';
-const PAUSE={open:false,at:0};
+// auto: '' si la abrió la persona; 'salida' si salió del juego (otra app, celular bloqueado); 'giro' si solo falta ponerlo en horizontal
+const PAUSE={open:false,at:0,auto:''};let INSTALAR=null;
 const pauseEl=document.createElement('div');pauseEl.id='pause';pauseEl.innerHTML='<div class="pbox"><h2>Pausa</h2><div class="pbtns"></div><p class="pinfo"></p><div class="pkeys"></div></div>';document.body.appendChild(pauseEl);
 {const st=document.createElement('style');st.textContent=`#pause{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;background:rgba(10,8,6,.62)}#pause.on{display:flex}
 #pause .pbox{width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;background:rgba(23,19,15,.95);border:1px solid rgba(240,180,41,.5);border-radius:10px;padding:18px;color:#f5ead7;font:16px var(--body)}
@@ -4684,13 +4691,14 @@ function renderPause(){const box=pauseEl.querySelector('.pbtns');box.innerHTML='
   if(sv)add('Cargar partida guardada ('+when(sv.t)+')',()=>{if(loadGame()){closePause()}});
   add('Ver mapa de Cartagena (M)',()=>{closePause(true);openBig()});
   add(qBtn.textContent,()=>{qBtn.click();renderPause()});add('Sonido: '+(muted?'apagado':'encendido'),()=>{$('btnSnd').click();renderPause()});add('Volumen: '+VOLS[volI][1],()=>{cycleVol();renderPause()});add(PAUSE.cred?'Ver los controles':'Créditos',()=>{PAUSE.cred=!PAUSE.cred;renderPause()});
+  if(INSTALAR)add('Instalar el juego en el celular',()=>{const i=INSTALAR;INSTALAR=null;i.prompt();renderPause()});
   pauseEl.querySelector('.pinfo').textContent=sv?'Última partida guardada: '+when(sv.t)+' · '+fmt(sv.money):'Todavía no has guardado esta partida.';
   const pk=pauseEl.querySelector('.pkeys');pk.classList.toggle('cred',!!PAUSE.cred);
   if(PAUSE.cred){pk.innerHTML='<p>Cartagena Libre · DV STUDIOS</p><p>Calles, edificios, murallas y costa del Centro, Getsemaní, Manga, Bocagrande y alrededores tomados de OpenStreetMap (© colaboradores de OpenStreetMap, licencia ODbL); el resto de la ciudad se genera a partir de su geografía aproximada (costa, Ciénaga de la Virgen, avenidas y barrios). Texturas y cielo de Poly Haven y ambientCG (CC0). Personas: modelos de Ready Player Me y Mixamo con animaciones de captura de movimiento de Mixamo; caballo del proyecto ro.me (todos incluidos en los ejemplos de three.js). Vehículos (incluida la chiva rumbera) modelados para el juego. Barrios, bancos, cajeros y demás lugares con nombre del área detallada tomados de OpenStreetMap; las tiendas de barrio sin nombre y los locales de los barrios generados son inventados. En el radio del carro suenan en vivo, por su señal de internet, emisoras de Cartagena: Olímpica Stereo, La Reina y Radio Tiempo (Organización Radial Olímpica), Tropicana y Los40 (Caracol Radio); las demás emisoras del radio son inventadas, con música generada por el juego. Nequi, Uber, DiDi y los bancos son marcas de sus dueños, usadas solo como referencia. La altura y el color de la mayoría de los edificios son aproximados. Relieve: datos de elevación SRTM (NASA/USGS) vía Mapzen Terrain Tiles en AWS Open Data.</p>';return}
   if(isTouch()){pk.innerHTML='<b>Joystick</b><span>caminar</span><b>◀ ▶ · Acelerar · Freno</b><span>manejar cualquier vehículo; con el Freno oprimido da reversa</span><b>Arrastrar</b><span>mover la cámara</span><b>Entrar</b><span>el botón dorado: subir, entrar, comprar, aceptar encargos</span><b>Correr · Saltar · Golpe</b><span>a pie; en el carro: Bocina, Radio y Cámara (cerca, lejos o por dentro)</span><b>Transporte</b><span>pedir buseta, mototaxi o taxi</span><b>Celular</b><span>Nequi, banco, Uber, DiDi, Lugares, Mensajes (trucos) y mapa</span><b>Minimapa</b><span>tócalo para el mapa (pellizca para acercar)</span>';return}
   pauseEl.querySelector('.pkeys').innerHTML='<b>Mouse</b><span>mover la cámara (clic en el juego para capturarlo)</span><b>W A S D</b><span>caminar o manejar</span><b>F</b><span>entrar, subir, aceptar encargos, comprar</span><b>T</b><span>pedir transporte: buseta, mototaxi o taxi</span><b>M</b><span>mapa de Cartagena</span><b>B · X</b><span>tomar de la mochila · devolver la canasta</span><b>Shift · C</b><span>correr (o freno de mano) · caminar despacio</span><b>Espacio · G</b><span>saltar · golpear</span><b>R · H</b><span>cambiar emisora · bocina</span><b>V</b><span>en un vehículo: cámara cerca, lejos o por dentro</span><b>P</b><span>celular: Nequi, banco, Uber, DiDi, Lugares y Mensajes (escríbele a Trucos)</span><b>ESC</b><span>este menú</span>'}
-function openPause(){if(!started||PAUSE.open)return;PAUSE.open=true;PAUSE.at=performance.now();driveRelease();renderPause();pauseEl.classList.add('on');syncLock();for(const k in keys)keys[k]=false}
-function closePause(noLock){if(!PAUSE.open)return;PAUSE.open=false;pauseEl.classList.remove('on');if(!noLock)lockMouse()}
+function openPause(auto){if(!started||PAUSE.open)return;PAUSE.open=true;PAUSE.auto=auto||'';PAUSE.at=performance.now();driveRelease();renderPause();pauseEl.classList.add('on');syncLock();for(const k in keys)keys[k]=false;stickId=null;stick.x=stick.y=0;knob.style.transform='';runHeld=false;bRun.classList.remove('down');drag=null;if(auto)callaTodo()}
+function closePause(noLock){if(!PAUSE.open)return;PAUSE.open=false;PAUSE.auto='';pauseEl.classList.remove('on');goLandscape();despierta();if(!noLock)lockMouse()}
 function saveGame(){const P=EX.P;const d={v:1,t:Date.now(),x:player.x,z:player.z,yaw:player.yaw,money,h:gameH,en:P.en,max:P.max,inv:P.inv,spec:P.spec,uni:P.uni,cel:CEL.save()};
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(d));toast('Partida guardada',1500);return true}catch(e){toast('No se pudo guardar: el navegador no permite guardar datos',2600);return false}}
 function loadGame(){const d=savedInfo();if(!d){toast('No hay partida guardada',1400);return false}
@@ -5023,7 +5031,7 @@ function engKind(v){const t=v.type;if(t==='bici'||t==='coche')return null;if(t==
 // qué tan movida está la hora: picos a la mañana, al mediodía y a la salida del trabajo; de noche casi nada
 function rushK(){const h=gameH;const pk=c=>Math.exp(-Math.pow((h-c)/1.1,2));const night=h<5||h>22.5?.25:h<6||h>21?.55:1;return night*(1+1.1*Math.max(pk(7.3),pk(12.4)*.7,pk(18))) }
 window.__trafico=TS;   // para probar: cuántos pitos van (n), el último, la densidad del tráfico y a qué vehículo suena cada motor
-function trafficPause(){hornUp();if(amb)amb.sgn.gain.setTargetAtTime(0,AC.currentTime,.05);if(TS.bus)TS.bus.gain.setTargetAtTime(0,AC.currentTime,.05)}
+function trafficPause(){hornUp();if(eng)eng.g.gain.value=0;if(amb)amb.sgn.gain.setTargetAtTime(0,AC.currentTime,.05);if(TS.bus)TS.bus.gain.setTargetAtTime(0,AC.currentTime,.05)}
 function updateTrafficSnd(dt){updateSiren();if(!TS.bus)return;const now=AC.currentTime,inside=!!EX.inside;
   TS.bus.gain.setTargetAtTime(muted?0:inside?.35:1,now,.15);TS.lpf.frequency.setTargetAtTime(inside?320:carShut()?2200:16000,now,.2);
   const lis=player.car||player.ride,lvx=lis?Math.sin(lis.yaw)*lis.speed:0,lvz=lis?Math.cos(lis.yaw)*lis.speed:0;
@@ -5259,10 +5267,24 @@ if(GPU.soft)$('go').addEventListener('click',()=>setTimeout(()=>toast('Tu navega
   $('bMenu').addEventListener('click',()=>{if(!started)return;PAUSE.open?closePause():openPause()});
   if(isTouch())$('miniTag').textContent='Toca · mapa'}
 // en el celular: pantalla completa y, donde el navegador lo permite, fijar la pantalla en horizontal
-function goLandscape(){if(!isTouch())return;const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f||document.fullscreenElement||document.webkitFullscreenElement)return;
-  try{const r=f.call(d,{navigationUI:'hide'});if(r&&r.then)r.then(()=>{const o=screen.orientation;if(o&&o.lock)o.lock('landscape').catch(()=>{})}).catch(()=>{})}catch(e){}}
+// pantalla completa y en horizontal. El navegador solo deja entrar a pantalla completa con un toque de la persona, y la suelta cuando el
+// celular se bloquea o se cambia de app: por eso se vuelve a pedir en cada toque de Continuar. Devuelve si quedó fijo en horizontal
+const enPantalla=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+async function goLandscape(){if(!isTouch())return false;const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;
+  try{if(f&&!enPantalla())await f.call(d,{navigationUI:'hide'})}catch(e){}
+  try{await screen.orientation.lock('landscape');return true}catch(e){return false}}
+const DEPIE=window.matchMedia('(orientation:portrait) and (max-width:700px)'),faltaGirar=()=>isTouch()&&DEPIE.matches;
+// al salir (otra app, otra pestaña, celular bloqueado) se pausa todo y se calla
+function alSalir(){if(!started)return;if(PAUSE.open){PAUSE.auto='salida';callaTodo()}else openPause('salida')}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)alSalir();else if(started&&enPantalla())goLandscape()});
+window.addEventListener('pagehide',alSalir);
+for(const n of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,()=>{if(!enPantalla()&&isTouch())openPause('salida')});
+DEPIE.addEventListener('change',()=>{if(faltaGirar())openPause('giro');else if(PAUSE.auto==='giro')closePause()});
+$('rotGo').parentNode.addEventListener('click',async()=>{if(PAUSE.auto)PAUSE.auto='giro';
+  if(!await goLandscape()&&faltaGirar())$('rotGo').textContent='Quita el bloqueo de giro del celular y ponlo de lado'});
+window.addEventListener('beforeinstallprompt',e=>{if(isTouch()){e.preventDefault();INSTALAR=e}});
 $('go').disabled=false;$('go').textContent='Jugar';$('start').classList.add('ready');
-$('go').addEventListener('click',()=>{document.documentElement.classList.add('playing');goLandscape();initAudio();initAmbient();initTrafficSnd();if(AC&&AC.state==='suspended')AC.resume();started=true;camFrom=camera.position.clone();camBlend=1;{const st=$('start');st.classList.add('gone');setTimeout(()=>{st.style.display='none'},750)}$('hud').hidden=false;initOffers();toast('Bienvenido a Cartagena',2200);lockMouse()});
+$('go').addEventListener('click',()=>{document.documentElement.classList.add('playing');goLandscape();initAudio();initAmbient();initTrafficSnd();if(AC&&AC.state==='suspended')AC.resume();started=true;camFrom=camera.position.clone();camBlend=1;{const st=$('start');st.classList.add('gone');setTimeout(()=>{st.style.display='none'},750)}$('hud').hidden=false;initOffers();toast('Bienvenido a Cartagena',2200);lockMouse();if(faltaGirar())openPause('giro')});
 {const sv=savedInfo();if(sv){const b=document.createElement('button');b.id='goLoad';b.textContent='Continuar partida guardada';b.style.cssText='margin:8px 0 0 10px;font:400 20px var(--display);background:#1f9aa6;color:#fff;border:0;border-radius:6px;padding:12px 22px;cursor:pointer';$('go').after(b);
   b.addEventListener('click',()=>{$('go').click();setTimeout(()=>loadGame(),50)})}}
 window.__TORRE=TORRE;window.__city={CHK,GSEGS,lotsOf,segStyle,roadSegs,MAPICONS,SPECIAL,chunkBuild,LM,MALL_SHOPS,CHURCH_NAMES,solidAt,onLand,isWater,roadClear,inSpecial,onCarriage};window.__tc=TCW;window.__tcb=TC;window.__hl=HAILERS;window.__offers=OFFERS;window.__EX=EX;window.__CEL=CEL;window.__ANI=ANI;window.__M=M;window.__tcDoor=tcDoor;window.__dbg={jam:()=>{const n=nodeNear(30,80);const N=GRAPH.nodes[n];TRA.J={x:N.x,z:N.z};TRA.cd=0;const ok=traSpawn(TRA.J);if(ok){TRA.state='coming';TRA.t=0;TRA.arrived=false}return[ok,N.x,N.z]},tp:(x,z,cy)=>{const r=nearestRoad(x,z,400,s=>!s.walk);player.x=r?r.x+2:x;player.z=r?r.z+2:z;if(cy!==undefined)player.cy=cy;camTy=null;camBlend=0;updateTiles(player.x,player.z);updateChunks(player.x,player.z,1e9);PISO.update(1,1e9);return[player.x,player.z,zoneName(player.x,player.z)]},setH:h=>{gameH=h},setW:n=>{W=n;renderStars()},cops:()=>cops.length,state:()=>({W,arrestT,money,hp:player.car?player.car.hp:null,gameH})};window.__gy=ground;window.__piso=PISO;window.__baseY=baseY;window.__gyRaw=groundRaw;window.__hilly=hilly;window.__isW=isWater;window.__TL=TL;window.__r=renderer;window.__scene=scene;window.__cam=camera;window.__game={findRoute,TRA,CR,player,vehicles,LM,GRAPH,solids,tiles,STAY,peds,RES,DRV,EX,SV,hail,act,cops,get W(){return W}};
