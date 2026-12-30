@@ -201,7 +201,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
 <script src="intro.js?v=20261228a"></script>
-<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261228d", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "ultra.js?v=20261228a"])</script>
+<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261228d", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "centro.js?v=20261230a", "ultra.js?v=20261228a"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -388,7 +388,8 @@ const MATS={
 antiTile(MATS.asphalt,.06,.14);antiTile(MATS.cobble,.08,.12);antiTile(MATS.walk,.07,.12);antiTile(MATS.plaza,.06,.12);antiTile(MATS.grass,.05,.22);
 // piedra coralina y molduras que de noche doran los reflectores (fachada y torre de Santo Domingo)
 MATS.coralLit=lam(TX.coral_stone);MATS.plainLit=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
-for(const m of [MATS.coralLit,MATS.plainLit])m.onBeforeCompile=s=>{s.uniforms.uNight=U_NIGHT;s.fragmentShader='uniform float uNight;\n'+s.fragmentShader.replace('#include <output_fragment>','#include <output_fragment>\ngl_FragColor.rgb+=uNight*diffuseColor.rgb*vec3(1.0,.64,.28)*.95;')};
+MATS.stoneLit=lam(TX.stone_tile);   // sillares de San Pedro Claver (centro.js)
+for(const m of [MATS.coralLit,MATS.plainLit,MATS.stoneLit])m.onBeforeCompile=s=>{s.uniforms.uNight=U_NIGHT;s.fragmentShader='uniform float uNight;\n'+s.fragmentShader.replace('#include <output_fragment>','#include <output_fragment>\ngl_FragColor.rgb+=uNight*diffuseColor.rgb*vec3(1.0,.64,.28)*.95;')};
 const NOSHADOW=new Set(['asphalt','cobble','paint','plaza','grass','walk']);
 function flushBatches(){for(const b of batches.values()){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));
@@ -898,6 +899,8 @@ const SIT_SKIP=[];for(const s of SIT){if(s.p&&/^(fuerte|hospital|toros|futbol|cl
     CHURCH_NAMES['Iglesia de Santo Domingo']=[-347.8,-185.1,ground(-347.8,-185.1)+40]}}
 // Iglesia de la Santísima Trinidad (Getsemaní): su planta de mapa.js, frente a la Plaza de la Trinidad; el modelo (y el de la plaza) está en construirSitios
 {const b=MAP.buildings.find(b=>b[2]==='Iglesia de la Trinidad');if(b){SIT.push({n:'Iglesia de la Trinidad',k:'trinidad',x:394,z:234,p:b[3]});SIT_SKIP.push(b[3])}}
+// Las Bóvedas, la Catedral y San Pedro Claver (centro.js)
+if(window.CENTRO)CENTRO.preparar(MAP,SIT,SIT_SKIP,CHURCH_NAMES,ground);
 // La Serrezuela (San Diego): su manzana de mapa.js, entre la Calle de la Serrezuela y la Reculada del Ovejo, contra la muralla; el tambor,
 // la portada, el espejo de agua y el hotel (modelo en construirSitios) reemplazan el bloque genérico; el interior redondo está en extra.js
 {const b=MAP.buildings.find(b=>inPoly(b[3],356,-645)&&Math.abs(signedArea(b[3]))>3000);if(b){SIT.push({n:'Centro Comercial La Serrezuela',k:'serrezuela',x:353,z:-648,p:b[3]});SIT_SKIP.push(b[3])}}
@@ -2881,6 +2884,7 @@ function construirSitios(){
     if(k==='castellana'){castellana(s,P);continue}
     if(k==='exito'){exito(s,P);continue}
     if(k==='huc'){hospitalCaribe(s,P);continue}
+    if(k==='centro'){CENTRO.construir({THREE,fr,fP,fM,fsolid,fmesh,flatPoly,ctex,smat,ccw,minG,edges,box,band,ring,flatRoof,geoInto,place,colObj,ground,solidAt,addSolidPoly,addSpecial,rectPts,signAt,icon,hash,scene,stayAt,MALL_SHOPS,LATER,XGLOW,WHITE},s,P);continue}
     if(k==='santodomingo'){plazaSantoDomingo(s,P);continue}
     if(k==='trinidad'){trinidad(s,P);continue}
     if(k==='serrezuela'){serrezuela(s,P);continue}
@@ -4833,7 +4837,7 @@ const UL=ULTRA.crear({THREE,renderer,scene,camera,sun,hemi,cielo:skyDome});
 // relieve de cada material en metros (solo en Ultra)
 {const k=(m,d)=>UL.marcar(MATS[m],d);
   k('asphalt',{U_RELIEVE:'.010',U_ANTI:'.06'});k('cobble',{U_RELIEVE:'.030',U_ANTI:'.08'});k('walk',{U_RELIEVE:'.010',U_ANTI:'.07'});k('plaza',{U_RELIEVE:'.014',U_ANTI:'.06'});k('grass',{U_RELIEVE:'.045',U_ANTI:'.05'});
-  k('stone',{U_RELIEVE:'.020',U_MANCHA:'.18'});k('coral',{U_RELIEVE:'.070',U_MANCHA:'.30',U_GRIS:'.24'});k('coralS',{U_RELIEVE:'.060',U_MANCHA:'.25',U_GRIS:'.24'});k('coralLit',{U_RELIEVE:'.060',U_MANCHA:'.25',U_GRIS:'.35'});k('roof_tile',{U_RELIEVE:'.040',U_MANCHA:'.28'});k('roof_flat',{U_RELIEVE:'.015',U_MANCHA:'.25'});
+  k('stone',{U_RELIEVE:'.020',U_MANCHA:'.18'});k('stoneLit',{U_RELIEVE:'.020',U_MANCHA:'.18'});k('coral',{U_RELIEVE:'.070',U_MANCHA:'.30',U_GRIS:'.24'});k('coralS',{U_RELIEVE:'.060',U_MANCHA:'.25',U_GRIS:'.24'});k('coralLit',{U_RELIEVE:'.060',U_MANCHA:'.25',U_GRIS:'.35'});k('roof_tile',{U_RELIEVE:'.040',U_MANCHA:'.28'});k('roof_flat',{U_RELIEVE:'.015',U_MANCHA:'.25'});
   for(const m of ['col_up','col_gf','col2_up','col2_gf','worn_up','worn_gf'])k(m,{U_RELIEVE:'.035',U_MANCHA:'.20'});
   for(const m of ['mod_up','mod_gf'])k(m,{U_RELIEVE:'.020',U_MANCHA:'.14',U_VIDRIO:1});for(const m of ['tow_a','tow_b','tow_c'])k(m,{U_VIDRIO:2,U_MANCHA:'.08'});
   k('plain',{U_PARED:'.55'});k('plainLit',{U_PARED:'.6'});k('trim',{U_PARED:'.4'});
