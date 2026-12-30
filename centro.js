@@ -1,4 +1,5 @@
-/* Centro Histórico: Las Bóvedas, la Catedral de Santa Catalina y la Iglesia de San Pedro Claver, y la Plaza de los Coches con el Portal de los Dulces,
+/* Centro Histórico: Las Bóvedas, la Catedral de Santa Catalina y la Iglesia de San Pedro Claver, la Plaza de los Coches con el Portal de
+   los Dulces, y la Inquisición con la Plaza de Bolívar,
    modeladas a partir de fotos sobre su planta real de OpenStreetMap (mapa.js). index.html llama a preparar() antes de construir los edificios y la muralla, y a construir()
    desde construirSitios con sus herramientas (H). En cada fachada: s va de izquierda a derecha para quien la mira, o hacia afuera. */
 window.CENTRO=(function(){
@@ -6,7 +7,7 @@ const TAU=Math.PI*2,PI=Math.PI;
 // el borde de la muralla hacia la ciudad que en OpenStreetMap son Las Bóvedas: 23 tramos de unos 6 m, uno por bóveda
 const BOV={a:[323.2,-856.5],b:[210.3,-782.2],D:4.1};
 
-function preparar(MAP,SIT,SIT_SKIP,CHURCH_NAMES,ground){prepararCoches(MAP,SIT,SIT_SKIP);
+function preparar(MAP,SIT,SIT_SKIP,CHURCH_NAMES,ground){prepararCoches(MAP,SIT,SIT_SKIP);prepararInquisicion(MAP,SIT,SIT_SKIP);
   // la muralla se retira para dejar el portal de Las Bóvedas en su línea real
   const [ax,az]=BOV.a,[bx,bz]=BOV.b,L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,nx=uz,nz=-ux;let k=0;
   for(const w of MAP.walls)for(let i=0;i<w.length;i+=2){const dx=w[i]-ax,dz=w[i+1]-az,t=dx*ux+dz*uz,o=dx*nx+dz*nz;if(t>-.5&&t<L+.5&&Math.abs(o)<1){w[i]-=nx*BOV.D;w[i+1]-=nz*BOV.D;k++}}
@@ -240,6 +241,8 @@ const FONDO=[{m:[-25,-109],a:[-21.1,-102.7],b:[-29.5,-103.1],fl:4,col:'#ece3cc',
 const PUERTAS=[[-62.4,-48.2],[-60.1,-60.2],[-58.5,-67.4],[-61.8,-52.5],[-54,-87.8],[-65.7,-31],[-64.2,-37.4],[-67,-24.9]];
 const DULCES=[];   // puestos del portal: [x, z] del comprador (los usa ventas)
 
+// que el juego no construya la casa genérica: busca el promedio de los vértices, que en plantas en C cae por fuera de la planta
+function saltar(SIT_SKIP,p){let x=0,z=0;const n=p.length/2;for(let i=0;i<p.length;i+=2){x+=p[i]/n;z+=p[i+1]/n}SIT_SKIP.push(p);if(!dentro(p,x,z))SIT_SKIP.push([x-.3,z-.3,x+.3,z-.3,x+.3,z+.3,x-.3,z+.3])}
 function dentro(p,x,z){let c=false;for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)if((p[i+1]>z)!==(p[j+1]>z)&&x<(p[j]-p[i])*(z-p[i+1])/(p[j+1]-p[i+1])+p[i])c=!c;return c}
 function prepararCoches(MAP,SIT,SIT_SKIP){const casas=[],busca=m=>MAP.buildings.find(b=>dentro(b[3],m[0],m[1]));
   CASAS.forEach((c,i)=>{const bd=busca(c.m);if(!bd)return;const a=FRENTE[i],b=FRENTE[i+1],P=[],en=(x,z,q)=>Math.hypot(x-q[0],z-q[1])<.3;
@@ -249,13 +252,14 @@ function prepararCoches(MAP,SIT,SIT_SKIP){const casas=[],busca=m=>MAP.buildings.
     // planta baja: el frente se corre hacia adentro por las medianeras
     const L=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=(b[1]-a[1])/L,nz=-(b[0]-a[0])/L,R=P.slice();
     for(const [k,o] of [[ia,ib],[ib,ia]]){const j=(k+1)%n===o?(k+n-1)%n:(k+1)%n;let dx=P[j*2]-P[k*2],dz=P[j*2+1]-P[k*2+1];const l=Math.hypot(dx,dz);dx/=l;dz/=l;const t=HONDO/Math.max(.5,Math.abs(dx*nx+dz*nz));R[k*2]+=dx*t;R[k*2+1]+=dz*t}
-    casas.push(Object.assign({P,R,a,b},c));SIT_SKIP.push(P);bd[3]=R});   // en el mapa queda la planta baja: así las puertas de los locales dan a la galería
-  const fondo=[];for(const f of FONDO){const bd=busca(f.m);if(bd){fondo.push(Object.assign({P:bd[3]},f));SIT_SKIP.push(bd[3])}}
+    casas.push(Object.assign({P,R,a,b},c));saltar(SIT_SKIP,P);saltar(SIT_SKIP,R);bd[3]=R});   // en el mapa queda la planta baja: así las puertas de los locales dan a la galería
+  const fondo=[];for(const f of FONDO){const bd=busca(f.m);if(bd){fondo.push(Object.assign({P:bd[3]},f));saltar(SIT_SKIP,bd[3])}}
   const sq=MAP.squares.find(p=>dentro(p,-30,-88));if(sq)sq.propia=1;   // sus árboles van puestos a mano
   if(casas.length)SIT.push({n:'Portal de los Dulces',k:'centro',m:'coches',x:-55,z:-60,casas,fondo,plaza:sq})}
 
-function coches(H,s){const {THREE,fr,fP,fM,ccw,band,ring,flatRoof,flatPoly,geoInto,place,colObj,ground,solidAt,addSolidPoly,addSpecial,fsolid,rectPts,XTREES,XGLOW,LATER,stayAt,WHITE,GF,FL,box,ctex,smat,signAt,icon,hash,roadClear,nearestRoad}=H;
-  const claro=(c,k)=>colObj(c).multiplyScalar(k),PV=(e,s0,o)=>fP(e,s0,o);
+// techos de teja, puertas-ventana y balcones coloniales
+function herrajes(H){const {THREE,geoInto,colObj,WHITE,fM}=H;
+  const claro=(c,k)=>colObj(c).multiplyScalar(k);
   // techo de teja inclinado: de (o0,y0) a (o1,y1)
   const teja=(e,gy,s0,s1,o0,y0,o1,y1)=>{const k=2.2,sl=Math.hypot(o1-o0,y1-y0)/k,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([s0,y0,o0,s1,y0,o0,s1,y1,o1,s0,y0,o0,s1,y1,o1,s0,y1,o1],3));
     g.setAttribute('uv',new THREE.Float32BufferAttribute([s0/k,0,s1/k,0,s1/k,sl,s0/k,0,s1/k,sl,s0/k,sl],2));geoInto('roof_tile',g,WHITE,fM(e,gy))};
@@ -269,6 +273,10 @@ function coches(H,s){const {THREE,fr,fP,fM,ccw,band,ring,flatRoof,flatPoly,geoIn
       if(techo){K.kb(s0,s1,y+2.5,y+2.62,V-.14,V+.02,mad);teja(K.e,K.gy,s0-.15,s1+.15,V+.3,y+2.52,f,y+3.1)}}
     else{K.kb(s0,s1,y-.22,y,f,V,BLANCO);K.kb(s0+.15,s1-.15,y-.42,y-.22,f,V-.25,BLANCO);K.kb(s0,s1,y+.85,y+1,V-.17,V+.02,BLANCO);for(const q of [s0,s1-.16]){K.kb(q,q+.16,y+.85,y+1,f,V,BLANCO);K.kb(q,q+.16,y,y+1.05,V-.17,V,BLANCO)}
       for(let q=s0+.3;q<s1-.2;q+=.27)K.cuerpo(q,V-.08)(new THREE.CylinderGeometry(.06,.09,.85,6),BLANCO,0,y+.43,0);for(const q of [s0+.08,s1-.08])for(let o=.3;o<V-.2;o+=.27)K.cuerpo(q,o)(new THREE.CylinderGeometry(.06,.09,.85,6),BLANCO,0,y+.43,0)}};
+  return{claro,teja,puerta,balcon}}
+
+function coches(H,s){const {THREE,fr,fP,fM,ccw,band,ring,flatRoof,flatPoly,geoInto,place,colObj,ground,solidAt,addSolidPoly,addSpecial,fsolid,rectPts,XTREES,XGLOW,LATER,stayAt,WHITE,GF,FL,box,ctex,smat,signAt,icon,hash,roadClear,nearestRoad}=H;
+  const {claro,teja,puerta,balcon}=herrajes(H);
   const puestos=[];
   s.casas.forEach((h,i)=>{const P=ccw(h.P),R=ccw(h.R),e=fr(...h.b,...h.a,null),L=e.L,C=colObj(h.col);let gy=1e9;for(let t=0;t<=1;t+=.1)for(const o of [0,-HONDO])gy=Math.min(gy,ground(...fP(e,t*L,o)));
     const K=kit(H,e,gy),{kb,kx}=K,top=GF+(h.fl-1)*FL,n=Math.max(1,Math.round(L/3.3)),p=L/n,AW=Math.min(2.5,p*.74),SP=2.45,alto=h.mad===null;
@@ -329,5 +337,103 @@ function coches(H,s){const {THREE,fr,fP,fM,ccw,band,ring,flatRoof,flatPoly,geoIn
 // comprar en los puestos de dulces (se llama cuando ya existe EX)
 function ventas({EX,isTouch}){DULCES.forEach(([x,z],i)=>EX.SPOTS.push({x,z,r:1.15,prompt:()=>(isTouch()?'Toca Entrar':'F')+' · dulces típicos',act:()=>EX.openMenuAt({label:'Portal de los Dulces',menu:'dulces'})}))}
 
-const M={bovedas,catedral,claver,coches};
+/* Palacio de la Inquisición y Plaza de Bolívar: el palacio blanco con la portada barroca de piedra coralina, las rejas y los balcones largos de
+   madera; el parque con su verja de pilares amarillos, los jardines con setos, árboles altos, fuentes, bancas y el Bolívar a caballo */
+const PARQUE=[[-267.8,-99.4],[-226.8,-103.6],[-221.2,-59.2],[-270,-65.6]];   // esquinas de la verja: NO, NE, SE, SO
+function prepararInquisicion(MAP,SIT,SIT_SKIP){const b=MAP.buildings.find(b=>dentro(b[3],-284,-68));if(!b)return;saltar(SIT_SKIP,b[3]);
+  const pq=MAP.parks.find(p=>dentro(p,-246,-82));if(pq)pq.propia=1;
+  for(const [n,x,z] of [['Plaza de Bolívar',-245.5,-72.5],['Palacio de la Inquisición',-272.6,-74]]){const l=MAP.landmarks.find(l=>l[0]===n);if(l){l[1]=x;l[2]=z}}
+  SIT.push({n:'Palacio de la Inquisición',k:'centro',m:'inquisicion',x:-277,z:-74,p:b[3]})}
+
+function inquisicion(H,s,P){const {THREE,fr,fP,fM,ccw,minG,band,ring,flatRoof,flatPoly,geoInto,place,colObj,ground,solidAt,addSolidPoly,addSpecial,fsolid,rectPts,XTREES,XPALMS,XGLOW,LATER,stayAt,WHITE,GF,FL,box,cyl,ctex,smat,fmesh,hash}=H;
+  const {teja,puerta,balcon}=herrajes(H),BL='#e4e0d6',MAD='#4a2c1c',PI1=cl('#e9d8b4',1.5),PI2='#dcc9a0',PI3='#b7a37c',top=GF+FL,gy=Math.max(...[-62,-68,-74,-80,-86,-94,-102].map(z=>ground(-275.6,z)))+.04;   // a ras de la calle de la portada
+  band(P,minG(P)-1.5,gy+GF,'col_gf',colObj(BL),gy,GF,8,true);band(P,gy+GF,gy+top,'col_up',colObj(BL),gy+GF,FL,8,true);ring(P,gy+top-.05,gy+top+.3,.25,colObj('#efe9da'),'plain');ring(P,gy+top+.3,gy+top+.8,0,colObj(BL),'plain');flatRoof(P,gy+top+.6,'roof_tile',WHITE,2.2);addSolidPoly(P);addSpecial(P);
+  const reja=(K,c,y,w,h)=>{const {kb}=K;kb(c-w/2,c+w/2,y,y+h,.05,.08,'#241a14','plain');kb(c-w/2-.12,c+w/2+.12,y-.2,y,.05,.5,MAD);kb(c-w/2-.12,c+w/2+.12,y+h,y+h+.18,.05,.5,MAD);kb(c-w/2-.04,c+w/2+.04,y-.36,y-.2,.05,.34,MAD);
+    for(const yy of [.33,.66])kb(c-w/2,c+w/2,y+h*yy-.04,y+h*yy+.04,.36,.44,MAD);const m=Math.round(w/.2);for(let i=0;i<=m;i++){const q=c-w/2+w*i/m;kb(q-.03,q+.03,y,y+h,.37,.43,MAD)}for(const k of [-1,1])for(const o of [.15,.28])kb(c+k*w/2-.03,c+k*w/2+.03,y,y+h,o-.025,o+.025,MAD)};
+  // óvalo de ventilación con su marco de yeso
+  const ovalo=(K,c,y)=>{const t=K.cuerpo(c,0),g=new THREE.TorusGeometry(.3,.07,6,20);t(g,'#efebe0',0,y,.07,0,null,[1.3,.85,1]);t(new THREE.CircleGeometry(.29,20),'#2a211b',0,y,.075,0,'plain',[1.3,.85,1]);for(const k of [-1,1])t(new THREE.TorusGeometry(.13,.045,5,10),'#efebe0',k*.52,y+.06,.06);t(new THREE.ConeGeometry(.14,.34,4),'#efebe0',0,y-.45,.04)};
+  const muro=(K,L)=>{K.kb(0,L,0,top,-.1,.05,BL);K.kb(0,L,0,.85,.05,.14,'#efebe0');K.kb(0,L,.85,.95,.05,.2,'#efe9da');K.kb(0,L,top-.1,top+.12,.05,.3,'#efe9da');K.kb(0,L,top+.7,top+.85,-.25,.12,'#efe9da')};
+  const pinac=(K,c)=>{const t=K.cuerpo(c,-.08);t(new THREE.BoxGeometry(.3,.3,.3),'#efe9da',0,top+1,0);t(new THREE.ConeGeometry(.15,.7,8),'#5d6a5a',0,top+1.5,0);t(new THREE.SphereGeometry(.09,8,6),'#5d6a5a',0,top+1.25,0)};
+  // frente principal (de sur a norte): rejas y balcón, la portada, rejas y balcón
+  const e=fr(-277.2,-87.2,-279.1,-60.3,null),K=kit(H,e,gy),{kb,kx,cuerpo}=K,L=e.L,c=13.4;muro(K,L);
+  for(const q of [2.6,7.4,18.8,23.4]){reja(K,q,2,1.55,1.95);ovalo(K,q,1.38)}
+  for(const [a,b] of [[.3,9.6],[17.2,L-.2]]){balcon(K,a,b,GF+.2,MAD,1);const m=3;for(let i=0;i<m;i++)puerta(K,a+(b-a)*(i+.5)/m,GF+.2,1.15,2.35,MAD,'#efe9da')}
+  for(let q=1;q<L;q+=3.1)pinac(K,q);
+  // la portada
+  {const HW=3.35,arc=()=>{const h=poli(THREE,[c-HW,0,c+HW,0,c+HW,5.3,c-HW,5.3]);h.holes.push(arco(THREE,c,2.5,.02,3.1));return h};
+    kx(arc(),.05,.42,PI1,'coralLit');kx(arco(THREE,c,2.5,0,3.1),.06,.14,'#5b2f1c');kx(marco(THREE,c,2.5,0,3.1,.3),.42,.56,PI2);kb(c-.03,c+.03,0,4.3,.14,.18,'#2c160d','plain');
+    for(let y=.4;y<4;y+=.42)for(let d=-1.05;d<=1.06;d+=.3)if(y<3.1||Math.hypot(d,y-3.1)<1.1)kb(c+d-.045,c+d+.045,y-.045,y+.045,.14,.2,'#2a2320','plain');
+    for(const k of [-1,1]){const q=c+k*2.15,cj=(a,b,y0,y1,o0,o1,col)=>kb(Math.min(q+k*a,q+k*b),Math.max(q+k*a,q+k*b),y0,y1,o0,o1,col);
+      cj(-.5,.5,0,.35,.42,.72,PI2);cj(-.42,.42,.35,1.45,.42,.62,PI2);cuerpo(q,.63)(new THREE.TorusGeometry(.2,.06,6,14),PI3,0,.92,.02);cj(-.5,.5,1.45,1.62,.42,.72,PI2);cj(-.38,.38,1.62,4.05,.42,.6,PI2);cj(-.2,.2,1.95,3.75,.6,.63,PI3);cj(-.52,.52,4.05,4.2,.42,.72,PI2);cj(-.6,.6,4.2,4.4,.42,.82,PI2);
+      // la orla de volutas por fuera
+      for(const y of [1.6,2.9,4.1]){cuerpo(q+k*.88,.44)(new THREE.TorusGeometry(.17,.06,6,12),PI2,0,y,.03);cj(.98,1.08,y-1,y-.2,.42,.52,PI2)}}
+    kb(c-HW+.1,c+HW-.1,4.75,5.35,.4,.7,PI2);for(let q=-2.6;q<=2.6;q+=.26)kb(c+q-.05,c+q+.05,4.85,5.25,.7,.74,PI3);kb(c-HW-.1,c+HW+.1,5.35,5.55,.05,.95,PI2);kb(c-HW-.25,c+HW+.25,5.55,5.75,.05,1.1,PI2);
+    // segundo cuerpo acampanado con el escudo y las volutas, y el remate con la cruz
+    const camp=(d)=>{const h=new THREE.Shape(),y=5.75;h.moveTo(c-3-d,y);h.quadraticCurveTo(c-2-d,y+.35,c-1.9-d,y+1.5);h.quadraticCurveTo(c-1.75-d,y+2.9+d,c,y+3.1+d);h.quadraticCurveTo(c+1.75+d,y+2.9+d,c+1.9+d,y+1.5);h.quadraticCurveTo(c+2+d,y+.35,c+3+d,y);h.lineTo(c-3-d,y);return h};
+    kb(c-HW,c+HW,5.75,8.35,.02,.2,PI1,'coralLit');kx(camp(.22),.2,.75,PI2);kx(camp(0),.75,.8,PI1,'coralLit');
+    const t=cuerpo(c,.8);kx((()=>{const h=new THREE.Shape();h.moveTo(c-.5,7.75);h.lineTo(c+.5,7.75);h.lineTo(c+.5,6.9);h.quadraticCurveTo(c+.45,6.45,c,6.25);h.quadraticCurveTo(c-.45,6.45,c-.5,6.9);h.lineTo(c-.5,7.75);return h})(),.8,.98,PI2);
+    kb(c-.05,c+.05,6.5,7.55,.98,1.03,PI3);kb(c-.28,c+.28,7.1,7.2,.98,1.03,PI3);for(let i=-2;i<=2;i++)t(new THREE.ConeGeometry(.09,.3,5),PI2,i*.2,7.98,.08);kb(c-.5,c+.5,7.76,7.86,.8,1,PI2);
+    for(const k of [-1,1])for(const [x,y,R] of [[1.05,6.35,.3],[1.0,7.1,.24],[.92,7.75,.18]]){t(new THREE.TorusGeometry(R,.075,6,16),PI2,k*x,y,.04);t(new THREE.SphereGeometry(.1,8,6),PI2,k*x,y,.05)}
+    kb(c-.9,c+.9,8.75,8.95,.05,.7,PI2);for(const k of [-1,1])cuerpo(c+k*2.9,.35)(new THREE.ConeGeometry(.2,.9,6),PI2,0,8.8,0);kb(c-.05,c+.05,8.95,9.9,.3,.4,'#3b3024','plain');kb(c-.32,c+.32,9.45,9.55,.3,.4,'#3b3024','plain');
+    kb(c-2.5,c+2.5,0,.17,.05,1.15,PI1,'coralLit');kb(c-1.9,c+1.9,.17,.3,.05,.85,PI1,'coralLit');
+    const tx=ctex(256,160,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#2a2522';g.textBaseline='top';[['PALACIO',22],['DE LA',22],['INQUISICIÓN',22],['Museo Histórico',27],['de Cartagena',27]].reduce((y,[a,z])=>{g.font=`700 ${z}px Georgia,serif`;g.fillText(a,6,y);return y+z+5},8)});
+    fmesh(e,gy,9.35,2.35,.09,1.25,.78,smat(tx,{transparent:true,alphaTest:.35}));
+    for(const q of [c-2.2,c+2.2])XGLOW.push([...(v=>[v[0],gy+.4,v[1]])(fP(e,q,1.6)),0xffd08a,.55])}
+  // la casa siguiente, hacia el norte
+  {const e2=fr(-275.3,-102.3,-277.2,-87.2,null),J=kit(H,e2,gy),l=e2.L;muro(J,l);for(const q of [2.2,5.6,12.9]){reja(J,q,2,1.45,1.95);ovalo(J,q,1.38)}
+    J.kb(8.2,10.2,.02,3.35,.05,.2,'#efe9da');J.kb(8.5,9.9,.02,3.05,.2,.24,'#5b2f1c');J.kb(8,10.4,3.35,3.6,.05,.4,'#efe9da');J.kx(poli(THREE,[8,3.6,10.4,3.6,9.2,4.05]),.05,.3,'#efe9da');
+    balcon(J,.4,l-.4,GF+.2,MAD,1);for(let i=0;i<4;i++)puerta(J,.4+(l-.8)*(i+.5)/4,GF+.2,1.1,2.35,MAD,'#efe9da');for(let q=1.5;q<l;q+=3.1)pinac(J,q);
+    const e3=fr(-275.7,-109.2,-275.3,-102.3,null),N=kit(H,e3,gy);muro(N,e3.L);reja(N,3.4,1.75,1.5,2);puerta(N,3.4,GF+.2,1.1,2.3,MAD,'#efe9da')}
+
+  /* el parque: (u,v) de 0 a 1 entre las esquinas, u hacia el oriente y v hacia el sur */
+  const Q=(u,v)=>{const [a,b,d,f]=PARQUE,k=i=>(a[i]*(1-u)+b[i]*u)*(1-v)+(f[i]*(1-u)+d[i]*u)*v;return[k(0),k(1)]},AM='#e3b75c',FE='#26231f',red=p=>p.map(v=>Math.round(v*100)/100);
+  flatPoly(red(ccw(PARQUE.flat())),'walk',.1,3,colObj('#c9c0b2'));addSpecial(ccw(PARQUE.flat()));
+  // verja: murete amarillo con reja de hierro, pilares con jarrones y una entrada en la mitad de cada lado
+  const pilar=(x,z,yaw)=>{const y=ground(x,z);box(.85,2.3,.85,AM,x,y+1.15,z,yaw,'plainLit');box(1.05,.3,1.05,'#d3a549',x,y+.15,z,yaw,'plainLit');box(1.1,.2,1.1,'#ecc676',x,y+2.35,z,yaw,'plainLit');cyl(.34,.18,.5,'#ecc676',x,y+2.7,z,10);geoInto('plain',new THREE.SphereGeometry(.42,8,6),colObj('#4f8a3a'),place(x,y+3.1,z,0,0,0,1,.7,1));addSolidPoly(rectPts(x,z,.9,.9,yaw))};
+  for(let i=0;i<4;i++){const a=PARQUE[i],b=PARQUE[(i+1)%4],f=fr(...a,...b,null),R=kit(H,f,0),l=f.L,g0=2.6;pilar(...a,f.yaw);
+    for(const [s0,s1] of [[.45,l/2-g0],[l/2+g0,l-.45]]){pilar(...fP(f,s0<1?s1:s0,0),f.yaw);const n=Math.round((s1-s0)/3),p=(s1-s0)/n;
+      for(let j=0;j<n;j++){const a0=s0+j*p,a1=a0+p,m=fP(f,(a0+a1)/2,0),y=ground(...m);R.kb(a0,a1,y-.2,y+.5,-.18,.18,AM);R.kb(a0,a1,y+.5,y+.56,-.24,.24,'#ecc676');for(const yy of [.72,1.42])R.kb(a0,a1,y+yy,y+yy+.05,-.025,.025,FE,'plain');
+        for(let q=a0+.15;q<a1;q+=.3){R.kb(q-.02,q+.02,y+.56,y+1.62,-.02,.02,FE,'plain');R.cuerpo(q,0)(new THREE.ConeGeometry(.05,.16,4),FE,0,y+1.7,0,0,'plain')}}
+      fsolid(f,s0,s1,-.2,.2)}
+    // las hojas de la entrada, abiertas hacia adentro
+    for(const k of [-1,1]){const o=fP(f,l/2+k*(g0-.45),0),o2=fP(f,l/2+k*(g0-.45),1),din=dentro(PARQUE.flat(),o2[0],o2[1])?1:-1;for(let t=.5;t<2.4;t+=.24){const q=fP(f,l/2+k*(g0-.45),din*t),y=ground(...q);box(.04,1.9+Math.sin(t)*.35,.04,FE,q[0],y+1.05,q[1],f.yaw)}for(const yy of [.3,1.2,1.95]){const q=fP(f,l/2+k*(g0-.45),din*1.4),y=ground(...q);box(.05,.05,1.9,FE,q[0],y+yy,q[1],f.yaw)}}}
+  // cuatro jardines con seto, fuente, árboles y palmas
+  const C0=Q(.5,.5),BAN=[];let nt=0,np=0;
+  const seto=(a,b)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(l/3));for(let i=0;i<n;i++){const t=(i+.5)/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,yw=Math.atan2(-(b[1]-a[1]),b[0]-a[0]),y=ground(x,z);box(l/n+.05,.75,.6,'#7fae5c',x,y+.4,z,yw,'grass');addSolidPoly(rectPts(x,z,l/n,.6,yw))}};
+  for(const su of [0,1])for(const sv of [0,1]){const U=u=>su?1-u:u,V=v=>sv?1-v:v,q=(u,v)=>Q(U(u),V(v)),E=[q(.085,.095),q(.42,.095),q(.42,.27),q(.27,.42),q(.085,.42)];
+    flatPoly(red(ccw(E.flat())),'grass',.14,5,colObj('#b9d49a'));for(let i=0;i<5;i++)seto(E[i],E[(i+1)%5]);
+    // fuente de piedra
+    const [x,z]=q(.24,.25),y=ground(x,z);geoInto('coralS',new THREE.CylinderGeometry(1.75,1.85,.7,20,1,true),colObj('#eadcbc'),place(x,y+.35,z));geoInto('plain',new THREE.RingGeometry(1.45,1.9,20).rotateX(-PI/2),colObj('#dccfae'),place(x,y+.7,z));geoInto('plain',new THREE.CircleGeometry(1.5,20).rotateX(-PI/2),colObj('#5fa7ac'),place(x,y+.58,z));
+    cyl(.18,.26,1.2,'#dccfae',x,y+1,z,10);cyl(.75,.25,.28,'#dccfae',x,y+1.65,z,16);geoInto('plain',new THREE.CircleGeometry(.66,16).rotateX(-PI/2),colObj('#7cc0c4'),place(x,y+1.8,z));cyl(.03,.09,.7,'#d8eef0',x,y+2.1,z,6);for(let i=0;i<8;i++){const a=i/8*TAU;cyl(.025,.025,1.1,'#cfe8ea',x+Math.sin(a)*.78,y+1.2,z+Math.cos(a)*.78,4)}addSolidPoly(rectPts(x,z,3.4,3.4,0));
+    for(const [u,v] of [[.13,.14],[.37,.14],[.13,.37]]){XTREES.push(q(u,v));addSolidPoly(rectPts(...q(u,v),.6,.6,0));nt++}for(const [u,v] of [[.25,.13],[.12,.25],[.31,.31]]){XPALMS.push(q(u,v));np++}
+    // bancas de madera y hierro de espaldas al seto, mirando a los senderos y a la glorieta
+    const ban=(a,b,t)=>{const x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t,l=Math.hypot(b[0]-a[0],b[1]-a[1]);let nx=(b[1]-a[1])/l,nz=-(b[0]-a[0])/l;if(dentro(E.flat(),x+nx,z+nz)){nx=-nx;nz=-nz}BAN.push([x+nx*.95,z+nz*.95,Math.atan2(nx,nz)])};
+    ban(E[1],E[2],.5);ban(E[2],E[3],.28);ban(E[2],E[3],.72);ban(E[3],E[4],.5)}
+  let ng=0;for(const [x,z,yw] of BAN){const y=ground(x,z)+.1,fx=Math.sin(yw),fz=Math.cos(yw),dx=Math.cos(yw),dz=-Math.sin(yw);for(const o of [-.16,0,.16])box(1.9,.05,.13,'#8a5430',x+fx*o,y+.45,z+fz*o,yw);for(const h of [.62,.78,.92])box(1.9,.11,.04,'#8a5430',x-fx*.25,y+h,z-fz*.25,yw);
+    for(const k of [-.85,.85]){box(.06,.45,.5,FE,x+dx*k,y+.22,z+dz*k,yw);box(.06,.5,.06,FE,x+dx*k-fx*.27,y+.7,z+dz*k-fz*.27,yw)}
+    if(hash(Math.round(x*3),Math.round(z*3))<.6){const k=hash(Math.round(z*5),Math.round(x*5))-.5,px=x+dx*k+fx*.05,pz=z+dz*k+fz*.05;ng++;LATER.push(()=>{const p=stayAt(k<0?'local':'tourist',px,pz,yw,'sit');if(p){p.seat=.5;p.noFace=true}})}}
+  // las bancas no son macizas para que la gente pueda quedar sentada encima
+  for(let i=0;i<8;i++){const a=(i+.5)*PI/4,x=C0[0]+Math.sin(a)*8.4,z=C0[1]+Math.cos(a)*7.8,y=ground(x,z);if(solidAt(x,z))continue;cyl(.16,.22,.5,FE,x,y+.3,z,10);cyl(.06,.09,3.2,FE,x,y+2,z,8);cyl(.2,.13,.5,'#fff1c8',x,y+3.85,z,6);cyl(.03,.27,.25,FE,x,y+4.22,z,6);XGLOW.push([x,y+3.85,z,0xffe2a0,.3])}
+
+  // Bolívar a caballo, con el sombrero en la mano, sobre su pedestal escalonado
+  {const [x,z]=C0,y=ground(x,z)+.08,yaw=-PI/2,ca=Math.cos(yaw),sa=Math.sin(yaw),G='#a89a8c',B=colObj('#46403a'),base=place(x,y,z,0,yaw,0);
+    const pz=(w,h,d,yy,col)=>box(w,h,d,col||G,x,y+yy+h/2,z,yaw);pz(4.6,.22,6,0,'#94877a');pz(3.9,.22,5.2,.22);pz(3.2,.22,4.5,.44,'#94877a');pz(2.5,.55,3.8,.66);pz(2.2,.25,3.5,1.21,'#b5a798');pz(1.8,2.2,3.1,1.46);pz(2.1,.18,3.4,3.66,'#b5a798');pz(2.4,.2,3.7,3.84);addSolidPoly(rectPts(x,z,4.6,6,yaw));
+    for(const k of [-1,1]){const p=[x+ca*k*.92,z-sa*k*.92];geoInto('plain',new THREE.SphereGeometry(.5,12,8),B,place(p[0],y+2.7,p[1],0,yaw,0,.12,1.1,1))}
+    const Y=4.1,m=(g,lx,ly,lz,rx,rz,sc)=>geoInto('plain',g,B,base.clone().multiply(place(lx,Y+ly,lz,rx||0,0,rz||0,...(sc||[1,1,1])))),S=()=>new THREE.SphereGeometry(1,14,10),tubo=(r0,r1,a,b)=>{const A=new THREE.Vector3(...a),D=new THREE.Vector3(...b),d=D.clone().sub(A),g=new THREE.CylinderGeometry(r0,r1,d.length(),8),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize()),M=new THREE.Matrix4().compose(A.add(D).multiplyScalar(.5).add(new THREE.Vector3(0,Y,0)),q,new THREE.Vector3(1,1,1));geoInto('plain',g,B,base.clone().multiply(M))};   // tubo: r0 en b, r1 en a
+    m(new THREE.BoxGeometry(1.5,.1,3.2),0,.05,0);
+    // caballo: +z es adelante
+    m(S(),0,1.75,-.05,0,0,[.44,.5,1.05]);m(S(),0,1.78,.72,0,0,[.42,.55,.5]);m(S(),0,1.85,-.8,0,0,[.46,.55,.52]);tubo(.2,.4,[0,2,.85],[0,2.75,1.45]);tubo(.17,.25,[0,2.7,1.3],[0,2.72,1.6]);tubo(.1,.2,[0,2.75,1.55],[0,2.15,1.95]);m(S(),0,2.12,1.97,0,0,[.12,.13,.15]);for(const k of [-1,1])m(new THREE.ConeGeometry(.05,.2,5),k*.09,2.95,1.48);
+    for(let i=0;i<5;i++)m(S(),0,2.35+i*.13,.86+i*.12,0,0,[.07,.17,.16]);
+    const pata=(k,p)=>{for(let i=0;i<p.length-1;i++)tubo([.13,.08,.07][i],[.2,.12,.08][i],[k,...p[i]],[k,...p[i+1]]);const f=p[p.length-1];m(new THREE.CylinderGeometry(.08,.12,.14,8),k,f[0],f[1])};
+    pata(.24,[[1.6,.85],[.95,.95],[.5,.9],[.16,.95]]);pata(-.24,[[1.6,.85],[1.25,1.4],[.8,1.25],[.62,1.05]]);pata(.26,[[1.6,-.85],[.95,-.95],[.55,-1.15],[.16,-1.05]]);pata(-.26,[[1.6,-.85],[.95,-.7],[.55,-.85],[.16,-.75]]);
+    tubo(.13,.09,[0,2.05,-1.25],[0,1.75,-1.6]);tubo(.05,.15,[0,1.8,-1.58],[0,.75,-1.75]);
+    // jinete: silla, piernas con botas, casaca, brazo con las riendas y el otro saludando con el sombrero
+    m(S(),0,2.2,-.05,0,0,[.42,.13,.5]);for(const k of [-1,1]){tubo(.13,.17,[k*.2,2.35,0],[k*.5,1.95,.35]);tubo(.08,.13,[k*.5,1.95,.35],[k*.52,1.3,.2]);m(new THREE.BoxGeometry(.13,.1,.36),k*.52,1.24,.3)}
+    m(new THREE.CylinderGeometry(.25,.27,.5,10),0,2.5,-.03);m(new THREE.CylinderGeometry(.33,.24,.55,10),0,2.95,-.02,0,0,[1,1,.75]);m(S(),0,3.2,-.02,0,0,[.36,.14,.22]);for(const k of [-1,1])m(new THREE.SphereGeometry(.12,8,6),k*.36,3.18,-.02);
+    m(new THREE.CylinderGeometry(.08,.1,.18,8),0,3.38,0);m(S(),0,3.6,.03,0,0,[.16,.21,.19]);tubo(.08,.1,[.38,3.15,0],[.48,2.75,.15]);tubo(.06,.08,[.48,2.75,.15],[.12,2.6,.55]);tubo(.08,.1,[-.38,3.15,0],[-.8,3.05,.15]);tubo(.06,.08,[-.8,3.05,.15],[-1.2,3.2,.35]);
+    m(new THREE.CylinderGeometry(.27,.27,.04,14),-1.32,3.24,.38,0,.4,[1.3,1,.8]);m(new THREE.CylinderGeometry(.13,.15,.16,10),-1.35,3.32,.38,0,.4);tubo(.1,.24,[0,3.1,-.18],[0,2.1,-.5]);
+    for(const a of [.8,3.95])XGLOW.push([x+Math.sin(a)*3.6,y+.4,z+Math.cos(a)*3.6,0xffd08a,.28])}
+  window.__inq={gy,e:[e.lx,e.lz,e.yaw],parque:C0,bancas:BAN.length,sentados:ng,arboles:nt,palmas:np}}
+
+const M={bovedas,catedral,claver,coches,inquisicion};
 return{ventas,preparar,construir:(H,s,P)=>M[s.m](H,s,P)}})();
