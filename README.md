@@ -2,7 +2,7 @@
 
 Juego 3D de mundo abierto ambientado en Cartagena, hecho con three.js. Funciona directo en el navegador, sin instalar nada.
 
-**Jugar:** https://alejodv2904.github.io/welcome-to-cartagena/
+**Jugar:** https://alejodv2904.github.io/Welcome-to-Cartagena/
 
 Controles: WASD para moverse; P para el celular; el mouse mueve la cámara (clic en el juego para capturarlo); F para entrar o salir de vehículos y locales, V para cambiar la cámara del vehículo (cerca, lejos o por dentro), aceptar encargos y subir al Transcaribe en sus estaciones; T para pedir transporte (sale un menú para escoger buseta, mototaxi o taxi con 1, 2 o 3); M para el mapa de Cartagena; ESC para el menú (guardar y cargar partida).
 
