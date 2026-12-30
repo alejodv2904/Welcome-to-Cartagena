@@ -1,0 +1,225 @@
+/* Centro Histórico: Las Bóvedas, la Catedral de Santa Catalina y la Iglesia de San Pedro Claver, modeladas a partir de fotos sobre su
+   planta real de OpenStreetMap (mapa.js). index.html llama a preparar() antes de construir los edificios y la muralla, y a construir()
+   desde construirSitios con sus herramientas (H). En cada fachada: s va de izquierda a derecha para quien la mira, o hacia afuera. */
+window.CENTRO=(function(){
+const TAU=Math.PI*2,PI=Math.PI;
+// el borde de la muralla hacia la ciudad que en OpenStreetMap son Las Bóvedas: 23 tramos de unos 6 m, uno por bóveda
+const BOV={a:[323.2,-856.5],b:[210.3,-782.2],D:4.1};
+
+function preparar(MAP,SIT,SIT_SKIP,CHURCH_NAMES,ground){
+  // la muralla se retira para dejar el portal de Las Bóvedas en su línea real
+  const [ax,az]=BOV.a,[bx,bz]=BOV.b,L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,nx=uz,nz=-ux;let k=0;
+  for(const w of MAP.walls)for(let i=0;i<w.length;i+=2){const dx=w[i]-ax,dz=w[i+1]-az,t=dx*ux+dz*uz,o=dx*nx+dz*nz;if(t>-.5&&t<L+.5&&Math.abs(o)<1){w[i]-=nx*BOV.D;w[i+1]-=nz*BOV.D;k++}}
+  if(k>=20){SIT.push({n:'Las Bóvedas',k:'centro',m:'bovedas',x:(ax+bx)/2,z:(az+bz)/2});
+    const l=MAP.landmarks.find(l=>l[0]==='Las Bóvedas');if(l){l[1]=(ax+bx)/2+nx*3;l[2]=(az+bz)/2+nz*3}}
+  for(const [re,m,n,alto,lm,fx,fz] of [[/^Catedral de Santa Catalina/,'catedral','Catedral de Santa Catalina de Alejandría',46,/^Catedral/,-222,-124],[/^Iglesia de San Pedro Claver/,'claver','Iglesia de San Pedro Claver',35,/San Pedro Claver/,-206,80]]){
+    const b=MAP.buildings.find(b=>re.test(b[2]||''));if(!b)continue;let x=0,z=0;const p=b[3],c=p.length/2;for(let i=0;i<p.length;i+=2){x+=p[i]/c;z+=p[i+1]/c}
+    SIT.push({n,k:'centro',m,x,z,p});SIT_SKIP.push(p);CHURCH_NAMES[n]=[x,z,ground(x,z)+alto];
+    const l=MAP.landmarks.find(l=>lm.test(l[0]));if(l){l[1]=fx;l[2]=fz}}}   // el punto del mapa y de los encargos, frente a la puerta
+
+// herramientas de una fachada: macizos de piedra, molduras, siluetas extruidas y cuerpos centrados (torres y cúpulas)
+function kit(H,e,gy){const {THREE,geoInto,place,colObj,fP,fM,band,flatRoof,ccw}=H;
+  const C=c=>typeof c==='string'?colObj(c):c.k?colObj(c.c).multiplyScalar(c.k):c,V=(g,k)=>{const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*k,uv.getY(i)*k);return g};
+  const rp=(s0,s1,o0,o1)=>ccw([...fP(e,s0,o0),...fP(e,s1,o0),...fP(e,s1,o1),...fP(e,s0,o1)]);
+  const mass=(s0,s1,o0,o1,y0,y1,col,mk)=>{const q=rp(s0,s1,o0,o1);band(q,gy+y0,gy+y1,mk||'coralLit',C(col),gy,5,5,false);flatRoof(q,gy+y1,mk||'coralLit',C(col),5)};
+  const kb=(s0,s1,y0,y1,o0,o1,col,mk)=>{const g=new THREE.BoxGeometry(s1-s0,y1-y0,o1-o0);g.translate((s0+s1)/2,(y0+y1)/2,(o0+o1)/2);geoInto(mk||'plainLit',g,C(col),fM(e,gy))};
+  const kx=(sh,o0,o1,col,mk)=>{const g=V(new THREE.ExtrudeGeometry(sh,{depth:o1-o0,bevelEnabled:false,curveSegments:10}),.2);g.translate(0,0,o0);geoInto(mk||'plainLit',g,C(col),fM(e,gy))};
+  // cuerpo centrado en (s,o): x a lo largo de la fachada, z hacia afuera
+  const cuerpo=(s,o)=>{const q=fP(e,s,o),base=place(q[0],gy,q[1],0,e.yaw,0);
+    return(g,col,x,y,z,ry,mk,esc)=>geoInto(mk||'plainLit',g,C(col),base.clone().multiply(place(x,y,z,0,ry||0,0,...(esc||[1,1,1]))))};
+  return{C,V,rp,mass,kb,kx,cuerpo}}
+// color de piedra aclarado: la textura coralina es oscura
+const cl=(c,k)=>({c,k});
+const poli=(THREE,p)=>{const h=new THREE.Shape();h.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)h.lineTo(p[i],p[i+1]);h.lineTo(p[0],p[1]);return h};
+const arco=(THREE,c,w,y0,sp)=>{const h=new THREE.Shape();h.moveTo(c-w/2,y0);h.lineTo(c+w/2,y0);h.lineTo(c+w/2,sp);h.absarc(c,sp,w/2,0,PI,false);h.lineTo(c-w/2,y0);return h};
+// marco de arco: jambas desde y0 y la rosca encima
+const marco=(THREE,c,w,y0,sp,t)=>{const h=new THREE.Shape(),r=w/2,R=r+t;h.moveTo(c-R,y0);h.lineTo(c-r,y0);h.lineTo(c-r,sp);h.absarc(c,sp,r,PI,0,true);h.lineTo(c+r,y0);h.lineTo(c+R,y0);h.lineTo(c+R,sp);h.absarc(c,sp,R,0,PI,false);h.lineTo(c-R,y0);return h};
+const disco=(THREE,c,y,r)=>{const h=new THREE.Shape();h.absarc(c,y,r,0,TAU,false);return h};
+// pared de una torre (de -w a w) con arcos calados: [[centro, ancho, base, arranque]]
+const calada=(THREE,w,h,ar)=>{const sh=poli(THREE,[-w,0,w,0,w,h,-w,h]);for(const a of ar)sh.holes.push(arco(THREE,...a));return sh};
+const cruz=(THREE,put,y,k,col)=>{put(new THREE.BoxGeometry(.13*k,1.6*k,.13*k),col,0,y+.8*k,0,0,'plain');put(new THREE.BoxGeometry(.9*k,.13*k,.13*k),col,0,y+1.1*k,0,0,'plain')};
+const costillas=(THREE,put,R,y,ky,n,t,col)=>{for(let i=0;i<n;i++)put(new THREE.TorusGeometry(R,t,5,10,PI/2),col,0,y,0,i/n*TAU,null,[1,ky,1])};
+
+/* Las Bóvedas: el portal amarillo de 47 arcos con sus molduras blancas, el frontón con el escudo en la mitad, los remates sobre cada pilar
+   y, adentro, la galería con los 23 locales de artesanías (se entra a todos) */
+function bovedas(H){const {THREE,fr,fP,ground,colObj,addSpecial,fsolid,flatPoly,MALL_SHOPS,LATER,stayAt,XGLOW,ctex,smat,scene,icon,signAt,hash}=H;
+  const e=fr(...BOV.a,...BOV.b,null),L=e.L;let gy=1e9;for(let s=0;s<=L;s+=5)for(const o of [-3.6,0,1])gy=Math.min(gy,ground(...fP(e,s,o)));
+  const K=kit(H,e,gy),{kb,kx,cuerpo}=K,Y='#e2b860',YS='#d1a34a',W='#f6f1e4',ST='#cfc8b8',MAD='#6d2c1f',N=47,p=L/N,AW=2.1,SP=3.5,HT=5.9,PB=-3.7,CIE=5.1;
+  // un paño por arco: muro, rosca blanca, clave, impostas y zócalo del pilar
+  for(let i=0;i<N;i++){const c=(i+.5)*p,a=i*p,b=a+p,sh=new THREE.Shape();sh.moveTo(a,0);sh.lineTo(c-AW/2,0);sh.lineTo(c-AW/2,SP);sh.absarc(c,SP,AW/2,PI,0,true);sh.lineTo(c+AW/2,0);sh.lineTo(b,0);sh.lineTo(b,HT);sh.lineTo(a,HT);sh.lineTo(a,0);
+    kx(sh,-.8,0,Y);kx(marco(THREE,c,AW,SP,SP,.17),0,.07,W);kb(c-.1,c+.1,SP+AW/2+.1,SP+AW/2+.62,0,.12,W)}
+  for(let i=0;i<=N;i++){const a=Math.max(0,i*p-(p-AW)/2),b=Math.min(L,i*p+(p-AW)/2);kb(a-.07,b+.07,SP-.2,SP,-.87,.1,W);kb(a-.05,b+.05,0,.5,-.85,.06,YS);fsolid(e,a,b,-.8,0);
+    kb(i*p-.17,i*p+.17,6.55,7.45,-.42,-.06,W);cuerpo(i*p,-.24)(new THREE.ConeGeometry(.3,.42,4),W,0,7.66,0,PI/4)}
+  // costados: un arco en cada punta de la galería
+  for(const [s0,s1] of [[-.35,0],[L,L+.35]]){
+    const g=new THREE.ExtrudeGeometry((()=>{const h=poli(THREE,[PB-.4,0,0,0,0,HT,PB-.4,HT]);h.holes.push(arco(THREE,-1.9,2.1,.02,SP));return h})(),{depth:.35,bevelEnabled:false,curveSegments:10});
+    g.rotateY(-PI/2);g.translate(s1,0,0);H.geoInto('plainLit',g,colObj(Y),H.fM(e,gy));   // el dibujo queda en el plano o–y
+    fsolid(e,s0,s1,-.85,0);fsolid(e,s0,s1,PB-.4,-2.95)}
+  // cornisa doble, antepecho y cubierta
+  kb(-.5,L+.5,HT-.05,HT+.2,-.9,.22,W);kb(-.62,L+.62,HT+.2,HT+.42,-.9,.38,W);kb(-.4,L+.4,HT+.42,6.95,-.4,-.06,Y);kb(-.45,L+.45,6.95,7.05,-.45,0,W);
+  for(const s of [-.35,L])kb(s,s+.35,HT,6.95,PB-2.6,0,Y);
+  kb(-.3,L+.3,HT-.1,HT+.3,PB-2.8,-.4,'#b98f6c');kb(0,L,CIE,CIE+.12,PB,-.8,'#efe3c4');
+  // muro del fondo y piso de ladrillo
+  kb(0,L,0,CIE,PB-.35,PB,Y);kb(0,L,0,.45,PB,PB+.05,YS);fsolid(e,0,L,PB-1,PB);
+  for(let s=0;s<L;s+=15){const t=Math.min(L,s+15);flatPoly([...fP(e,s,PB),...fP(e,t,PB),...fP(e,t,.45),...fP(e,s,.45)],'plaza',.09,2.2,colObj('#f0b896'))}
+  for(let s=-2;s<L+2;s+=12)flatPoly([...fP(e,s,.45),...fP(e,Math.min(L+2,s+12),.45),...fP(e,Math.min(L+2,s+12),21),...fP(e,s,21)],'plaza',.035,3,colObj('#c9c2b8'));   // la calle enladrillada de enfrente
+  addSpecial(K.rp(-.8,L+.8,PB-1,.6));
+  // el frontón de la mitad, de lados curvos, con el escudo de piedra y su remate
+  {const c=L/2,w=8.6,h=4.3,y=HT+.42,f=t=>h*Math.pow(1-t,1.7),lado=(d)=>{const P=[];for(let i=0;i<=12;i++)P.push([c-w+w*i/12,y+.35+f(1-i/12)+d]);for(let i=11;i>=0;i--)P.push([c+w-w*i/12,y+.35+f(1-i/12)+d]);return P};
+    const P=lado(0),up=lado(.26);kx(poli(THREE,[c-w,y,...P.flat(),c+w,y]),-.55,.02,Y);kx(poli(THREE,[...P.flat(),...up.reverse().flat()]),-.65,.2,W);
+    kb(c-.75,c+.75,y+.1,y+2.75,.02,.14,W);kb(c-.55,c+.55,y+.75,y+2.3,.14,.22,ST);kx(disco(THREE,c,y+1.5,.38),.22,.28,'#aaa292');kb(c-.05,c+.05,y+1.2,y+1.85,.28,.32,'#7f786a');kb(c-.2,c+.2,y+1.55,y+1.64,.28,.32,'#7f786a');kb(c-.9,c+.9,y+2.75,y+2.95,.02,.3,W);
+    const t=cuerpo(c,-.25),y1=y+.35+h+.2;t(new THREE.BoxGeometry(.9,.35,.75),ST,0,y1+.1,0);t(new THREE.CylinderGeometry(.18,.38,.9,8),ST,0,y1+.7,0);t(new THREE.SphereGeometry(.24,10,8),ST,0,y1+1.3,0)}
+  // los 23 locales: vano oscuro con la mercancía, hojas de madera abiertas, ropa y mochilas colgadas, número y farol
+  const VAR=4,merc=ctex(1024,320,(g,w,h)=>{let sd=11;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;const COL=['#f5f0e2','#d9443a','#f2c230','#1f9aa6','#c2185b','#2e8b57','#e98a2b','#7b3fa0','#2f6db5'];
+    for(let v=0;v<VAR;v++){const x0=v*w/VAR,W0=w/VAR;g.fillStyle='#2a1a12';g.fillRect(x0,0,W0,h);const gr=g.createRadialGradient(x0+W0/2,h*.4,8,x0+W0/2,h*.45,W0*.8);gr.addColorStop(0,'rgba(255,205,130,.55)');gr.addColorStop(1,'rgba(255,190,110,0)');g.fillStyle=gr;g.fillRect(x0,0,W0,h);
+      for(let k=0;k<3;k++){g.fillStyle='#6b4a2b';g.fillRect(x0+14,h*(.34+k*.2),W0-28,5);for(let x=x0+18;x<x0+W0-40;x+=24+R()*14){const c=COL[R()*COL.length|0],hh=20+R()*26;g.fillStyle=c;g.fillRect(x,h*(.34+k*.2)-hh,16+R()*10,hh);g.fillStyle='rgba(0,0,0,.22)';g.fillRect(x,h*(.34+k*.2)-hh*.5,18,4)}}
+      for(let k=0;k<4;k++){const x=x0+40+k*56,y=34+R()*12;g.fillStyle='#efe6cc';g.beginPath();g.ellipse(x,y,25,9,0,0,TAU);g.fill();g.fillStyle='#2a2420';g.beginPath();g.ellipse(x,y-1,16,5,0,0,TAU);g.fill();g.fillStyle='#efe6cc';g.fillRect(x-9,y-13,18,11)}
+      for(let k=0;k<5;k++){g.fillStyle=COL[R()*COL.length|0];g.fillRect(x0+16+k*46,h*.79,38,h*.21)}}});
+  const pos=[],uv=[],nor=[],COL=['#f7f3e8','#f7f3e8','#d9443a','#f2c230','#1f9aa6','#c2185b','#f7f3e8','#2f6db5','#2e8b57'],n=[e.nx,0,e.nz],DW=1.8,DH=2.9;
+  for(let i=0;i<23;i++){const c=(i+.5)*L/23,o=PB,q=(ds,y,oo)=>{const r=fP(e,c+ds,oo);return[r[0],gy+y,r[1]]};
+    const A=q(-DW/2,.05,o+.04),B=q(DW/2,.05,o+.04),C=q(DW/2,DH,o+.04),D=q(-DW/2,DH,o+.04),u0=(i%VAR)/VAR,u1=u0+1/VAR;pos.push(...A,...B,...C,...A,...C,...D);uv.push(u0,0,u1,0,u1,1,u0,0,u1,1,u0,1);for(let k=0;k<6;k++)nor.push(...n);
+    kb(c-DW/2-.16,c-DW/2,0,DH+.16,o,o+.12,MAD);kb(c+DW/2,c+DW/2+.16,0,DH+.16,o,o+.12,MAD);kb(c-DW/2,c+DW/2,DH,DH+.16,o,o+.12,MAD);
+    // hojas abiertas contra el muro, con barrotes arriba
+    for(const k of [-1,1]){const a=c+k*(DW/2+.62);kb(a-.42,a+.42,.1,1.35,o+.03,o+.12,MAD);kb(a-.42,a+.42,DH-.2,DH,o+.03,o+.12,MAD);for(const d of [-.38,-.19,0,.19,.38])kb(a+d-.03,a+d+.03,1.35,DH-.2,o+.05,o+.11,MAD);
+      // vestidos, camisas y mochilas colgados
+      const h1=hash(i,k+3),y0=3.15;for(let j=0;j<2;j++){const x=a+k*(.62+j*.42),cc=COL[(h1*97+j*5|0)%COL.length],al=.8+hash(i*3+j,k+9)*.6;if(x<.3||x>L-.3)continue;kb(x-.17,x+.17,y0-al*.5,y0,o+.08,o+.18,cc,'plain');kb(x-.21,x+.21,y0-al-.35,y0-al*.5,o+.07,o+.2,cc,'plain')}}
+    kb(c-.24,c+.24,DH+.35,DH+.75,o,o+.05,'#24457f','plain');kb(c-.19,c+.19,DH+.4,DH+.7,o+.05,o+.06,'#f4efe0','plain');
+    // farol colgado del techo de la galería
+    const f=fP(e,c,-2);kb(c-.02,c+.02,4.35,CIE,-2.02,-1.98,'#24211e','plain');kb(c-.17,c+.17,4.28,4.36,-2.17,-1.83,'#24211e','plain');kb(c-.12,c+.12,3.85,4.28,-2.12,-1.88,'#ffeec2','plain');kb(c-.15,c+.15,3.78,3.85,-2.15,-1.85,'#24211e','plain');if(i%2===0)XGLOW.push([f[0],gy+4.05,f[1],0xffd79a,.55]);
+    const dr=fP(e,c,o+1.5),wl=fP(e,c,o);MALL_SHOPS.push({x:dr[0],z:dr[1],wx:wl[0],wz:wl[1],nx:e.nx,nz:e.nz,len:DW,yaw:e.yaw,gy,type:'recuerdos',name:'Las Bóvedas · Local '+(i+1),custom:true});
+    if(i%4===1){const v=fP(e,c+1.9,o+1);LATER.push(()=>stayAt('vendor',v[0],v[1],e.yaw,''))}
+    if(i%5===3){const v=fP(e,c-2.2,o+1.5);LATER.push(()=>stayAt('tourist',v[0],v[1],e.yaw+PI,'hips'))}}
+  {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+    const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:merc,emissive:'#3a2a18'}));m.receiveShadow=true;scene.add(m)}
+  // la placa de azulejos con el nombre de la calle, en los dos extremos del portal
+  const placa=ctex(384,256,(g,w,h)=>{g.fillStyle='#27356f';g.fillRect(0,0,w,h);g.fillStyle='#f3ead0';g.fillRect(22,22,w-44,h-44);g.strokeStyle='#27356f';g.lineWidth=4;g.strokeRect(34,34,w-68,h-68);g.fillStyle='#e9b23a';g.fillRect(44,44,w-88,h-88);
+    g.strokeStyle='#27356f';g.lineWidth=5;g.fillStyle='#f3ead0';g.beginPath();g.ellipse(106,h/2,42,60,0,0,TAU);g.fill();g.stroke();g.fillStyle='#b5402c';g.fillRect(100,h/2-34,12,72);g.fillRect(84,h/2-14,44,12);
+    g.fillStyle='#1d1b18';g.textAlign='center';g.textBaseline='middle';g.font='700 34px Georgia,serif';['PLAYA','DE LAS','BÓVEDAS'].forEach((t,i)=>g.fillText(t,250,h/2-44+i*44,170))});
+  for(const s of [p*.5,L-p*.5]){const q=fP(e,s,.12);signAt(placa,q[0],gy+5.25,q[1],e.yaw,.93,.62)}
+  for(let s=p*4;s<L;s+=p*6)XGLOW.push([...(q=>[q[0],gy+.3,q[1]])(fP(e,s,1)),0xffc870,.45]);
+  icon('star',...fP(e,L/2,2),'Las Bóvedas');
+  window.__bovedas={gy,L,arcos:N,e:[e.lx,e.lz,e.yaw]}}
+
+/* Catedral de Santa Catalina: fachada ocre a dos aguas con la portada de piedra coralina y sus cuatro santos, los costados de piedra con la
+   galería de arcos arriba, y en la esquina norte la torre de Gastón Lelarge: ocre y terracota, campanario, cúpula rosada y aguja */
+function catedral(H,s,P){const {THREE,fr,fP,minG,band,ring,flatRoof,addSolidPoly,addSpecial,geoInto,fM,XGLOW,icon,WHITE,colObj,edges}=H;
+  const e=fr(-218,-113.5,-219.8,-139.9,null),gy=minG(P),K=kit(H,e,gy),{kb,kx,mass,cuerpo}=K;
+  const YEL='#d9ac55',PI3='#cfbd98',PI1=cl('#e6d6b4',1.6),PI2='#e6d9bb',W='#f6eedc',OC='#e2a552',TE='#c06a50',RO='#dc9a83',OS='#2b2320',PU='#7a2a20',c=15.2,TL=e.L,EA=15.2,CU=20.2,FO=-62.4;
+  // costados de piedra, el piso alto ocre y el techo de teja a dos aguas a todo lo largo
+  band(P,gy-2,gy+11,'coralS',K.C(cl('#dccfb2',1.45)),gy,5,5,false);ring(P,gy+10.9,gy+11.25,.3,colObj(PI2),'plain');band(P,gy+11.2,gy+EA,'plainLit',colObj(YEL),gy,5,5,false);flatRoof(P,gy+EA-.1,'roof_flat',WHITE,6);addSolidPoly(P);addSpecial(P);
+  {const Pp=[],U=[],k=2.2,T=(a,b,d,ua,ub,ud)=>{Pp.push(...a,...b,...d);U.push(...ua,...ub,...ud)};
+    for(const [s0,y0] of [[-.5,EA-.1],[TL+.6,EA-.1]]){const sl=Math.hypot(c-s0,CU-y0)/k,A=[s0,y0,-.55],B=[s0,y0,FO],D=[c,CU,FO],F=[c,CU,-.55],u=-FO/k;T(A,B,D,[0,0],[u,0],[u,sl]);T(A,D,F,[0,0],[u,sl],[0,sl])}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Pp,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geoInto('roof_tile',g,WHITE,fM(e,gy));
+    kx(poli(THREE,[.3,EA-.2,TL-.3,EA-.2,c,CU-.15]),FO+.2,FO+.5,YEL)}
+  // galería de arcos del costado sur, hacia la Plaza de la Proclamación, y las ventanas de reja del muro de piedra
+  const sur=edges(P).filter(q=>q.L>40&&q.nz>.8)[0];if(sur){const f=fr(sur.ax,sur.az,sur.bx,sur.bz,P),J=kit(H,f,gy);
+    for(let q=2.6;q<f.L-2;q+=4.1){J.kx(arco(THREE,q,2,11.9,13.1),.02,.06,OS);J.kx(marco(THREE,q,2,11.9,13.1,.16),.02,.16,W);J.kb(q-1.25,q+1.25,11.62,11.86,.02,.3,W)}
+    for(let q=6;q<f.L-4;q+=9.5){J.kb(q-.85,q+.85,4.2,7,.02,.12,PI2);J.kb(q-.65,q+.65,4.4,6.8,.12,.15,OS,'plain');for(let d=-.5;d<=.5;d+=.25)J.kb(q+d-.03,q+d+.03,4.4,6.8,.15,.2,'#5a2a20','plain')}
+    J.kb(-.1,f.L+.1,EA-.2,EA+.05,0,.4,W)}
+  // fachada
+  kx(poli(THREE,[7.4,0,TL,0,TL,EA,c,CU,7.4,EA+(CU-EA)*7.4/c]),-.6,.05,YEL);
+  for(const [a,ya,b,yb] of [[TL+.5,EA-.05,c,CU+.1],[7.4,EA+(CU-EA)*7.4/c+.1,c,CU+.1]])kx(poli(THREE,[a,ya,b,yb,b,yb+.28,a,ya+.28]),-.6,.4,'#b4583c','plain');
+  mass(TL-.9,TL+.05,-.5,.22,0,11,PI1);
+  // ventana cuadrada y arco del hombro derecho
+  kb(20.1,21.6,12.3,13.9,.05,.14,W);kb(20.3,21.4,12.5,13.7,.14,.17,OS,'plain');kx(arco(THREE,24.2,1.9,11.9,13.1),.05,.1,OS);kx(marco(THREE,24.2,1.9,11.9,13.1,.16),.05,.2,W);kb(22.7,TL+.1,11.1,11.4,.05,.35,W);
+  // portada: dos pares de columnas estriadas con los santos entre ellas, puerta de arco, entablamento, ventana con frontón y volutas
+  {const PH=9;mass(c-5.6,c-2,.05,.45,0,PH,PI1);mass(c+2,c+5.6,.05,.45,0,PH,PI1);kx((()=>{const h=poli(THREE,[c-2.1,0,c+2.1,0,c+2.1,PH,c-2.1,PH]);h.holes.push(arco(THREE,c,3.4,.02,5.1));return h})(),.05,.42,PI1,'coralLit');
+    kx(arco(THREE,c,3.4,0,5.1),.06,.16,PU);kx(marco(THREE,c,3.4,0,5.1,.28),.42,.56,PI2);kb(c-.04,c+.04,0,6.7,.16,.2,'#4a1812','plain');for(let y=.8;y<5.2;y+=.75)for(const d of [-1.3,-.9,-.45,.45,.9,1.3])kb(c+d-.05,c+d+.05,y,y+.1,.16,.22,'#c9a45a','plain');
+    for(const k of [-1,1]){for(const d of [2.35,4.95]){const q=c+k*d;kb(q-.52,q+.52,0,1.7,.42,1.15,PI2);const t=cuerpo(q,.78);t(new THREE.CylinderGeometry(.3,.35,6,14),PI3,0,4.75,0);for(let i=0;i<7;i++){const a=(i-3)*.42;t(new THREE.BoxGeometry(.05,5.7,.05),'#b3a382',Math.sin(a)*.33,4.75,Math.cos(a)*.33)}
+          t(new THREE.CylinderGeometry(.46,.32,.55,10),PI2,0,7.95,0);t(new THREE.BoxGeometry(.95,.2,.8),PI2,0,8.3,0)}
+      const m=c+k*3.65;for(const y of [2,5.1]){kx(arco(THREE,m,1.05,y,y+1.7),.45,.48,'#6e6350');kx(marco(THREE,m,1.05,y,y+1.7,.12),.45,.56,PI2);kb(m-.6,m+.6,y-.2,y,.45,.85,PI2);const t=cuerpo(m,.62);t(new THREE.CylinderGeometry(.16,.27,1.35,10),'#efece4',0,y+.72,0,0,null,[1,1,.7]);t(new THREE.SphereGeometry(.16,10,8),'#efece4',0,y+1.55,0)}}
+    kb(c-5.8,c+5.8,8.4,9.2,.05,1.15,PI3);kb(c-6,c+6,9.2,9.55,.05,1.35,PI2);
+    // segundo cuerpo
+    kb(c-2.5,c+2.5,9.55,13.1,.05,.45,PI3);for(const d of [-2.05,-1.45,1.45,2.05]){kb(c+d-.24,c+d+.24,9.55,10.2,.4,.85,PI2);cuerpo(c+d,.62)(new THREE.CylinderGeometry(.17,.2,2.7,10),PI2,0,11.5,0)}
+    kb(c-.85,c+.85,10.3,12.5,.45,.5,OS,'plain');for(let d=-.7;d<=.7;d+=.2)kb(c+d-.03,c+d+.03,10.3,11,.5,.55,'#7a2a20','plain');kb(c-2.6,c+2.6,12.85,13.3,.05,.95,PI2);kx(poli(THREE,[c-2.8,13.3,c+2.8,13.3,c,14.5]),.05,.95,PI2);
+    for(const k of [-1,1]){const h=new THREE.Shape(),x=q=>c+k*q;h.moveTo(x(2.5),9.55);h.lineTo(x(5.2),9.55);h.quadraticCurveTo(x(2.9),10,x(2.5),12.4);h.lineTo(x(2.5),9.55);kx(h,.05,.4,PI2);kb(c+k*5.45-.4,c+k*5.45+.4,9.55,10.9,.15,.95,PI2);cuerpo(c+k*5.45,.55)(new THREE.ConeGeometry(.45,.9,4),PI2,0,11.35,0,PI/4)}}
+  // puertas laterales de marco blanco y frontón
+  for(const q of [8.75,22.6]){kx(arco(THREE,q,1.7,0,2.9),.06,.14,q<c?PU:OS);kx(marco(THREE,q,1.7,0,2.9,.2),.06,.3,W);for(const k of [-1,1]){kb(q+k*1.25-.2,q+k*1.25+.2,0,4.1,.06,.42,W);kb(q+k*1.25-.27,q+k*1.25+.27,0,.7,.06,.5,W)}kb(q-1.65,q+1.65,4.1,4.45,.06,.55,W);kx(poli(THREE,[q-1.75,4.45,q+1.75,4.45,q,5.45]),.06,.5,W)}
+  // la torre
+  {const hw=3.75,ts=hw+.05,to=-hw+.35,T=cuerpo(ts,to),B=(w,h,d,col,x,y,z,mk)=>T(new THREE.BoxGeometry(w,h,d),col,x,y+h/2,z,0,mk);
+    const cor=(y,out,h)=>{B(2*hw+out*2,h,2*hw+out*2,W,0,y,0);B(2*hw+out,h*.6,2*hw+out,W,0,y-h*.6,0)};
+    const cara=(g,col,x,y,z,mk)=>{for(let i=0;i<4;i++){const a=i*PI/2;T(g.clone(),col,x*Math.cos(a)+z*Math.sin(a),y,-x*Math.sin(a)+z*Math.cos(a),a,mk)}};
+    const ext=(sh,d)=>new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false,curveSegments:10}),bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+    B(2*hw,20.5,2*hw,OC,0,0,0);cor(10,.35,.4);cor(20,.45,.5);cara(bx(2*hw+.3,1.1,.2),W,0,.55,hw+.05);
+    for(const [y0,y1] of [[1.1,9.7],[10.5,19.6]]){for(const k of [-1,1]){cara(bx(1,y1-y0,.22),OC,k*(hw-.5),(y0+y1)/2,hw+.08);cara(bx(.55,y1-y0-1.2,.06),TE,k*(hw-.5),(y0+y1)/2,hw+.21);cara(bx(1.15,.3,.34),W,k*(hw-.5),y1-.15,hw+.1)}
+      cara(bx(4.9,y1-y0-.8,.06),TE,0,(y0+y1)/2,hw+.02);cara(bx(4.2,.18,.14),W,0,(y0+y1)/2+1.9,hw+.06)}
+    for(const y of [2.4,12]){cara(ext(arco(THREE,0,1.5,0,2.6),.05),'#40586a',0,y,hw+.06);cara(ext(marco(THREE,0,1.5,0,2.6,.3),.2),W,0,y,hw+.05);cara(bx(2.5,.22,.4),W,0,y-.1,hw+.15);cara(bx(.07,3.2,.04),W,0,y+1.6,hw+.13);cara(bx(1.5,.07,.04),W,0,y+1.5,hw+.13)}
+    for(const y of [7.9,17.6]){cara(ext(disco(THREE,0,0,.62),.08),W,0,y,hw+.05);cara(ext(disco(THREE,0,0,.42),.1),'#40586a',0,y,hw+.05)}
+    // campanario calado
+    const b=3.3,y0=20.5,h=6.2;for(let i=0;i<4;i++){const g=ext(calada(THREE,b,h,[[0,2.3,1,3.9]]),.6),a=i*PI/2;g.translate(0,0,b-.6);T(g,OC,0,y0,0,a);const m=ext(marco(THREE,0,2.3,1,3.9,.25),.14);m.translate(0,0,b);T(m,W,0,y0,0,a);for(const k of [-1,1]){const q=bx(.9,h,.25);q.translate(k*(b-.45),h/2,b+.06);T(q,TE,0,y0,0,a);const r=bx(1.05,.3,.4);r.translate(k*(b-.45),h-.5,b+.06);T(r,W,0,y0,0,a)}
+      const l=bx(2.3,.6,.12);l.translate(0,1.3,b-.3);T(l,W,0,y0,0,a)}
+    T(new THREE.CylinderGeometry(.35,.8,1.2,12,1,true),'#6b5631',0,y0+3.6,0,0,'plain');B(6.4,.1,6.4,'#8a6a45',0,y0,0);B(2*b+1,.5,2*b+1,W,0,y0+h,0);B(2*b+.5,.35,2*b+.5,W,0,y0+h-.35,0);
+    // remates de las esquinas y tambor ochavado con ventanas
+    const y2=y0+h+.5;for(const i of [-1,1])for(const j of [-1,1]){B(.8,1.3,.8,W,i*(b-.1),y2,j*(b-.1));T(new THREE.ConeGeometry(.5,2,4),RO,i*(b-.1),y2+2.3,j*(b-.1),PI/4);T(new THREE.SphereGeometry(.16,8,6),W,i*(b-.1),y2+3.4,j*(b-.1))}
+    T(new THREE.CylinderGeometry(2.85,3,4,8),OC,0,y2+2,0,PI/8);for(let i=0;i<8;i++){const a=i*PI/4,R=2.72,pt=(g,col,z)=>{g.translate(0,0,z);T(g,col,0,y2,0,a)};pt(ext(arco(THREE,0,1.15,.6,2.4),.05),OS,R);pt(ext(marco(THREE,0,1.15,.6,2.4,.22),.14),W,R);const q=bx(.45,4,.3);q.translate(0,2,3);T(q,W,0,y2,0,a+PI/8)}
+    T(new THREE.CylinderGeometry(3.4,3.2,.45,8),W,0,y2+4.1,0,PI/8);
+    // cúpula rosada con costillas blancas y óvalos calados, linterna y aguja
+    const y3=y2+4.3;T(new THREE.SphereGeometry(2.95,20,10,0,TAU,0,PI/2),RO,0,y3,0,0,null,[1,1.35,1]);costillas(THREE,T,2.97,y3,1.35,8,.13,W);
+    for(let i=0;i<8;i++){const a=(i+.5)*PI/4,g=new THREE.TorusGeometry(.45,.09,5,14);g.rotateX(-.35);g.translate(0,1.7,2.78);T(g,W,0,y3,0,a)}
+    const y4=y3+3.8;T(new THREE.CylinderGeometry(1.1,1.25,.4,12),W,0,y4+.1,0);T(new THREE.CylinderGeometry(.5,.5,1.9,8),OS,0,y4+1.2,0,0,'plain');for(let i=0;i<8;i++){const a=i*PI/4;T(new THREE.CylinderGeometry(.11,.11,1.9,6),W,Math.sin(a)*.78,y4+1.2,Math.cos(a)*.78)}
+    T(new THREE.CylinderGeometry(1.05,1.05,.3,12),W,0,y4+2.25,0);T(new THREE.ConeGeometry(.8,3.7,8),RO,0,y4+4.2,0);T(new THREE.SphereGeometry(.17,8,6),'#d9b24a',0,y4+6.1,0,0,'plain');cruz(THREE,T,y4+6.2,.9,'#3b3024');
+    const q=fP(e,ts,to);XGLOW.push([q[0],gy+y0+2.5,q[1],0xffd79a,.7]);H.addSolidPoly(K.rp(0,2*hw+.1,-6,.4))}
+  for(const q of [3.8,9.5,15.2,21,25])XGLOW.push([...(r=>[r[0],gy+.3,r[1]])(fP(e,q,1.6)),0xffd08a,.5]);
+  icon('church',...fP(e,c,-20),s.n);window.__catedral={gy,e:[e.lx,e.lz,e.yaw]}}
+
+/* San Pedro Claver: fachada de piedra dorada de dos cuerpos entre dos torres con campanario y cupulín oscuro, rosetón, frontón curvo con el
+   reloj; atrás la nave abovedada, el crucero y la gran cúpula de Lelarge con sus costillas y la linterna */
+function claver(H,s,P){const {THREE,fr,fP,minG,band,ring,flatRoof,addSolidPoly,addSpecial,XGLOW,icon,WHITE,colObj,edges,ground,geoInto,place,solidAt}=H;
+  const e=fr(-213.5,65.7,-213.5,94,null),gy=minG(P),K=kit(H,e,gy),{kb,kx,mass,cuerpo}=K,L=e.L,c=L/2;
+  const OR=cl('#e8bd7c',1.3),OR2='#dcba84',OR3='#c79f63',GR=cl('#d6c6a2',1.35),W='#f7f1e2',CR='#efd9a6',RJ='#6e1f1a',OS='#2a2320',CUP='#6a6050',BO='#d6ccb4',TW=8.2,H1=12,H2=19.6;
+  band(P,gy-2,gy+13,'coralS',K.C(GR),gy,5,5,false);ring(P,gy+12.8,gy+13.3,.3,colObj('#d8caa8'),'plain');flatRoof(P,gy+13.1,'roof_flat',colObj('#d9d0ba'),6);addSolidPoly(P);addSpecial(P);
+  // ventanas de los costados
+  for(const q of edges(P)){if(Math.abs(q.nz)<.9||q.L<9)continue;const f=fr(q.ax,q.az,q.bx,q.bz,P),J=kit(H,f,gy);for(let t=4;t<f.L-2;t+=6.5){const w=fP(f,t,1);if(solidAt(w[0],w[1]))continue;J.kb(t-.95,t+.95,7.4,9.9,.02,.14,OR2);J.kb(t-.7,t+.7,7.65,9.65,.14,.17,RJ,'plain')}}
+  // bóveda de la nave, brazos del crucero y la cúpula
+  const med=(r,l,s0,o0,ry,ky,col)=>{const g=new THREE.CylinderGeometry(r,r,l,20,1,false,PI/2,PI);g.rotateX(PI/2);return cuerpo(s0,o0)(g,col,0,13,0,ry,null,[1,ky,1])},CO=-41;
+  med(6,54,c,-28,0,.8,BO);med(5.6,L-1,c,CO,PI/2,.86,BO);for(const k of [-1,1]){const T=cuerpo(c+k*(L/2-.4),CO);T(new THREE.BoxGeometry(.2,1.6,1.2),OS,k*.05,15.1,0,0,'plain')}
+  {const T=cuerpo(c,CO),ex=(sh,d)=>new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false,curveSegments:10}),y0=17.6;T(new THREE.BoxGeometry(11.4,5,11.4),W,0,15.3,0);T(new THREE.CylinderGeometry(5.9,6.1,.7,24),W,0,y0+.3,0);T(new THREE.CylinderGeometry(4.7,4.7,5,24),CR,0,y0+3,0);
+    for(let i=0;i<8;i++){const a=i*PI/4,g=ex(arco(THREE,0,1.5,.9,3),.1);g.translate(0,0,4.68);T(g,'#33424c',0,y0,0,a);const m=ex(marco(THREE,0,1.5,.9,3,.24),.2);m.translate(0,0,4.66);T(m,W,0,y0,0,a);
+      for(const d of [-.42,.42]){T(new THREE.CylinderGeometry(.24,.26,4,8),W,Math.sin(a+PI/8)*5.25+Math.cos(a+PI/8)*d,y0+2.6,Math.cos(a+PI/8)*5.25-Math.sin(a+PI/8)*d)}const q=new THREE.BoxGeometry(1.7,.4,1.4);q.translate(0,4.8,5.1);T(q,W,0,y0,0,a+PI/8);
+      const v=ex(disco(THREE,0,0,.55),.5);v.translate(0,5.5,4.9);T(v,W,0,y0,0,a+PI/8)}
+    T(new THREE.CylinderGeometry(5.35,5.2,.5,24),W,0,y0+5.6,0);const y1=y0+5.8;T(new THREE.SphereGeometry(4.95,28,12,0,TAU,0,PI/2),'#dfb583',0,y1,0,0,null,[1,1.28,1]);costillas(THREE,T,4.98,y1,1.28,8,.22,W);
+    for(let i=0;i<8;i++){const a=(i+.5)*PI/4,g=new THREE.TorusGeometry(.5,.14,6,14);g.rotateX(-.42);g.translate(0,2.9,4.55);T(g,W,0,y1,0,a);const d=new THREE.CircleGeometry(.45,14);d.rotateX(-.42);d.translate(0,2.9,4.6);T(d,'#4a4038',0,y1,0,a,'plain')}
+    const y2=y1+6.2;T(new THREE.CylinderGeometry(1.35,1.5,.5,12),W,0,y2+.1,0);T(new THREE.CylinderGeometry(.65,.65,2.1,8),OS,0,y2+1.3,0,0,'plain');for(let i=0;i<8;i++){const a=i*PI/4;T(new THREE.CylinderGeometry(.14,.14,2.1,6),W,Math.sin(a)*.95,y2+1.3,Math.cos(a)*.95)}
+    T(new THREE.CylinderGeometry(1.25,1.25,.3,12),W,0,y2+2.45,0);T(new THREE.ConeGeometry(1.05,2.6,8),'#dfb583',0,y2+3.9,0);cruz(THREE,T,y2+5.1,1,'#3b3024')}
+  // fachada: dos cuerpos con pilastras pareadas y cornisas que se quiebran; las torres salen un poco
+  mass(TW-.2,L-TW+.2,-1.4,.1,0,H2,OR,'stoneLit');for(const a of [0,L-TW])mass(a,a+TW,-TW,.5,0,H2,OR,'stoneLit');
+  const cor=(y,h)=>{for(const [a,b,o] of [[TW,L-TW,.1],[0,TW,.5],[L-TW,L,.5]]){kb(a-.25,b+.25,y,y+h*.55,o-.4,o+.35,OR3);kb(a-.4,b+.4,y+h*.55,y+h,o-.4,o+.6,OR2)}};
+  cor(H1-.6,.9);cor(H2-.5,.9);for(const a of [0,L-TW])for(const y of [H1-.6,H2-.5])kb(a-.35,a+TW+.35,y+.5,y+.9,-TW-.3,.1,OR2);kb(-.15,L+.15,0,1.1,0,.75,OR3);
+  for(const [y0,y1] of [[1.1,H1-.6],[H1+.3,H2-.5]])for(const [q,o] of [[.7,.5],[1.75,.5],[TW-1.75,.5],[TW-.7,.5],[TW+.75,.1],[L-TW-.75,.1],[L-TW+.7,.5],[L-TW+1.75,.5],[L-1.75,.5],[L-.7,.5]]){mass(q-.4,q+.4,o-.1,o+.3,y0,y1,OR,'stoneLit');kb(q-.5,q+.5,y1-.5,y1,o,o+.42,OR2)}
+  for(const m of [TW/2,L-TW/2]){
+    for(const [y,h] of [[2.4,2.1],[16.4,1.7]]){kb(m-.85,m+.85,y-.2,y+h+.2,.5,.62,OR2);kb(m-.62,m+.62,y,y+h,.62,.65,RJ,'plain');kb(m-.03,m+.03,y,y+h,.65,.68,'#3d110e','plain')}
+    for(const [y,r] of [[8.2,.95],[14.2,.8]]){kx(disco(THREE,m,y,r),.5,.68,OR2);kx(disco(THREE,m,y,r*.72),.68,.71,RJ);kb(m-.04,m+.04,y-r*.7,y+r*.7,.71,.74,'#3d110e','plain');kb(m-r*.7,m+r*.7,y-.04,y+.04,.71,.74,'#3d110e','plain')}
+    // campanario de dos arcos por cara con barandilla blanca, cupulín oscuro y linterna
+    const T=cuerpo(m,.5-TW/2),b=3.65,y0=H2+.4,h=5.4;for(let i=0;i<4;i++){const a=i*PI/2,g=K.V(new THREE.ExtrudeGeometry(calada(THREE,b,h,[[-1.25,1.45,.9,3.1],[1.25,1.45,.9,3.1]]),{depth:.7,bevelEnabled:false,curveSegments:10}),.2);g.translate(0,0,b-.7);T(g,OR,0,y0,0,a,'stoneLit');
+      for(const k of [-1.25,1.25]){for(let j=-2;j<=2;j++){const q=new THREE.CylinderGeometry(.08,.08,.65,6);q.translate(k+j*.28,1.25,b-.3);T(q,W,0,y0,0,a)}const r=new THREE.BoxGeometry(1.5,.12,.3);r.translate(k,1.64,b-.3);T(r,W,0,y0,0,a);T(new THREE.CylinderGeometry(.22,.48,.7,10,1,true),'#5b4a2e',Math.sin(a)*(b-1.2)+Math.cos(a)*k,y0+2.9,Math.cos(a)*(b-1.2)-Math.sin(a)*k,0,'plain')}
+      for(const k of [-1,1]){const q=new THREE.BoxGeometry(.6,h,.25);q.translate(k*(b-.3),h/2,b+.05);T(q,OR2,0,y0,0,a)}}
+    T(new THREE.BoxGeometry(2*b,.1,2*b),'#7d6c4e',0,y0+.05,0);T(new THREE.BoxGeometry(2*b+.5,.35,2*b+.5),OR2,0,y0+h,0);T(new THREE.BoxGeometry(2*b+1,.35,2*b+1),OR2,0,y0+h+.35,0);const y1=y0+h+.5;
+    for(const i of [-1,1])for(const j of [-1,1])T(new THREE.ConeGeometry(.35,1,4),OR2,i*(b+.05),y1+.5,j*(b+.05),PI/4);
+    T(new THREE.CylinderGeometry(3.3,3.5,.4,8),CUP,0,y1+.2,0,PI/8);T(new THREE.SphereGeometry(3.25,16,8,0,TAU,0,PI/2),CUP,0,y1+.4,0,0,null,[1,.8,1]);T(new THREE.CylinderGeometry(.85,1,.4,8),OR2,0,y1+3,0);
+    for(let i=0;i<6;i++){const a=i*PI/3;T(new THREE.CylinderGeometry(.12,.12,1.3,6),OR2,Math.sin(a)*.6,y1+3.8,Math.cos(a)*.6)}T(new THREE.CylinderGeometry(.85,.85,.2,8),OR2,0,y1+4.5,0);T(new THREE.ConeGeometry(.75,1.3,8),CUP,0,y1+5.2,0);
+    const g=fP(e,m,.5-TW/2);XGLOW.push([g[0],gy+y0+2.5,g[1],0xffd08a,.6])}
+  // portada: puerta roja de arco, columnas, frontón partido y la hornacina con el santo
+  kx((()=>{const h=poli(THREE,[c-3.4,0,c+3.4,0,c+3.4,8,c-3.4,8]);h.holes.push(arco(THREE,c,3.5,.02,4.9));return h})(),.1,.5,OR,'stoneLit');kx(arco(THREE,c,3.5,0,4.9),.12,.22,RJ);kx(marco(THREE,c,3.5,0,4.9,.35),.5,.68,OR2);kb(c-.05,c+.05,0,6.6,.22,.27,'#3d110e','plain');
+  for(let y=.9;y<5;y+=.8)for(const d of [-1.35,-.9,-.45,.45,.9,1.35])kb(c+d-.05,c+d+.05,y,y+.1,.22,.28,'#b98f4a','plain');kb(c-1.7,c+1.7,4.85,5,.22,.3,'#3d110e','plain');
+  for(const k of [-1,1])for(const d of [2.55,3.3]){const q=c+k*d;kb(q-.36,q+.36,0,1.4,.45,1.15,OR2);cuerpo(q,.8)(new THREE.CylinderGeometry(.24,.28,5.6,10),OR2,0,4.2,0,0,null);kb(q-.36,q+.36,7,7.35,.45,1.15,OR2)}
+  kb(c-3.9,c+3.9,7.35,8.1,.1,1.2,OR3);kb(c-4.1,c+4.1,8.1,8.4,.1,1.4,OR2);
+  for(const k of [-1,1]){kx(poli(THREE,k<0?[c-4,8.4,c-1.5,8.4,c-1.5,9.7]:[c+1.5,8.4,c+4,8.4,c+1.5,9.7]),.1,.9,OR2);cuerpo(c+k*3.7,.5)(new THREE.ConeGeometry(.35,1.4,6),OR2,0,9.3,0)}
+  kb(c-1.3,c+1.3,8.4,11,.1,.45,OR3);kx(arco(THREE,c,1.3,8.7,10),.45,.48,'#6e5c3e');kx(marco(THREE,c,1.3,8.7,10,.16),.45,.6,OR2);{const T=cuerpo(c,.62);T(new THREE.CylinderGeometry(.17,.3,1.3,10),'#f1ede2',0,9.35,0);T(new THREE.SphereGeometry(.17,10,8),'#f1ede2',0,10.15,0)}
+  // rosetón con su reja
+  {const y=15.6,r=1.9;kx(disco(THREE,c,y,r+.4),.1,.3,OR2);kx(disco(THREE,c,y,r),.3,.33,'#46545e');for(let i=-2;i<=2;i++){const d=i*.62,q=Math.sqrt(r*r-d*d);kb(c+d-.05,c+d+.05,y-q,y+q,.33,.4,'#d8c79c');kb(c-q,c+q,y+d-.05,y+d+.05,.33,.4,'#d8c79c')}}
+  // el frontón curvo crema y blanco con el reloj
+  {const y=H2+.4,f=(x)=>x<1.9?4.6:x<2.3?3.4:.7+2.4*Math.pow(1-(x-2.3)/3.6,2),R=[];for(let i=-24;i<=24;i++){const x=i/24*5.9;R.push([c+x,y+f(Math.abs(x))])}
+    kx(poli(THREE,[c-5.9,y,...R.flat(),c+5.9,y]),-.7,-.1,CR);const up=R.map(([a,b])=>[a,b+.3]);kx(poli(THREE,[...R.flat(),...up.slice().reverse().flat()]),-.85,.12,W);
+    kb(c-5.9,c+5.9,y,y+.3,-.1,.1,W);for(const k of [-1,1]){kb(c+k*1.75-.2,c+k*1.75+.2,y+.3,y+4.5,-.1,.12,W);cuerpo(c+k*5.6,-.4)(new THREE.ConeGeometry(.4,1.5,6),W,0,y+1.7,0)}
+    const rel=H.ctex(256,256,(g,w)=>{const m=w/2;g.clearRect(0,0,w,w);g.fillStyle='#24344a';g.beginPath();g.arc(m,m,m-2,0,TAU);g.fill();g.fillStyle='#fbf8ef';g.beginPath();g.arc(m,m,m-16,0,TAU);g.fill();g.fillStyle='#1d1b18';g.textAlign='center';g.textBaseline='middle';g.font='700 26px Georgia,serif';
+      ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'].forEach((t,i)=>{const a=i/12*TAU;g.fillText(t,m+Math.sin(a)*88,m-Math.cos(a)*88)});g.strokeStyle='#1d1b18';g.lineCap='round';for(const [a,l,q] of [[-1.05,48,9],[.95,72,6]]){g.lineWidth=q;g.beginPath();g.moveTo(m,m);g.lineTo(m+Math.sin(a)*l,m-Math.cos(a)*l);g.stroke()}},false);
+    H.fmesh(e,gy,c,y+2.5,-.05,2.7,2.7,H.smat(rel,{transparent:true,alphaTest:.4}));cruz(THREE,cuerpo(c,-.4),y+4.9,1.1,'#3b3024')}
+  for(const q of [2.5,7,14.1,21,26])XGLOW.push([...(r=>[r[0],gy+.3,r[1]])(fP(e,q,2.4)),0xffd08a,.55]);
+  // en la plaza: el bronce de San Pedro Claver con un esclavizado
+  {const q=fP(e,22.5,8),y=ground(...q);if(!solidAt(...q)){const B=colObj('#4a3d2c'),put=(g,x,yy,z,ry,sc)=>geoInto('plain',g,B,place(q[0]+x,y+yy,q[1]+z,0,ry||0,0,...(sc||[1,1,1])));H.box(2.4,.35,1.5,'#cdbf9f',q[0],y+.17,q[1],0,'coralS');
+    put(new THREE.CylinderGeometry(.17,.38,1.45,12),0,1.07,.3);put(new THREE.SphereGeometry(.16,10,8),0,1.98,.3);put(new THREE.CylinderGeometry(.13,.16,.3,8),0,1.78,.3);put(new THREE.BoxGeometry(.12,.12,.75),.12,1.6,0);
+    put(new THREE.CylinderGeometry(.2,.17,.65,10),.05,1.35,-.42);put(new THREE.SphereGeometry(.15,10,8),.05,1.86,-.42);for(const k of [-.1,.1])put(new THREE.CylinderGeometry(.085,.075,.75,8),.05+k,.72,-.42);addSolidPoly(H.rectPts(q[0],q[1],2.4,1.5,0))}}
+  icon('church',...fP(e,c,-12),s.n);window.__claver={gy,e:[e.lx,e.lz,e.yaw]}}
+
+const M={bovedas,catedral,claver};
+return{preparar,construir:(H,s,P)=>M[s.m](H,s,P)}})();
