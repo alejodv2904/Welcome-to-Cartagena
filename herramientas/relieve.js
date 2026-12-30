@@ -1,13 +1,13 @@
 /* Genera relieve.js: el relieve real de toda Cartagena (La Popa, Albornoz, Loma de Marion, Los Cerros / El Bosque,
    San Pedro Mártir, Henequén, las lomas hacia Turbaco, Tierra Bomba…) como una cuadrícula de alturas de 20 m sobre CIUDAD.WORLD.
-   Fuente: FABDEM V1-2 (Hawker et al. 2022, Universidad de Bristol, licencia CC BY-NC-SA 4.0): el modelo Copernicus GLO-30
-   (2011-2015, 1″ ≈ 30 m) con los edificios y los árboles quitados, es decir, el suelo desnudo.
-   https://data.bris.ac.uk/data/dataset/s5hqmjcdj8yo2ibzi9b4ew3sn — sin clave. Del zip de 360 MB solo se baja, por rangos,
-   el mosaico N10W076 (~9 MB), que cubre toda la ciudad.
-   Uso:   node herramientas/relieve.js [carpeta-cache]      (descarga a la carpeta el mosaico si falta)
-   Antes se usaba el SRTM (un modelo de superficie, con edificios y árboles) y se le quitaban las protuberancias angostas con una
-   apertura de 100 m: eso también se comía las lomas angostas (Sucre, Henequén, El Country, El Rodeo…). Con el suelo desnudo no hace
-   falta: solo se suaviza el ruido, se descuenta el «piso» de la ciudad plana y la orilla baja a nivel del mar.
+   Fuente: Copernicus DEM GLO-30 (1″ ≈ 30 m, misión TanDEM-X 2011-2015), en AWS Open Data, sin clave y de uso libre (también comercial)
+   citando: «produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under
+   COPERNICUS by the European Union and ESA; all rights reserved». https://registry.opendata.aws/copernicus-dem/
+   Uso:   node herramientas/relieve.js [carpeta-cache]      (descarga a la carpeta el mosaico N10W076 si falta, ~20 MB)
+   Es un modelo de superficie (incluye techos y copas): se quitan con una apertura de 100 m y un metro de descuento. Calibrado contra
+   FABDEM (el mismo modelo sin edificios ni árboles, que no se usa por su licencia no comercial): error medio de 1-2 m en las lomas.
+   Antes se usaba el SRTM con la misma apertura y 6 m de descuento, que dejaba bajas las lomas angostas (Henequén, El Country…).
+   Luego se descuenta el «piso» de la ciudad plana, la orilla baja a nivel del mar y las represas de las lomas quedan a su altura.
    El Castillo de San Felipe se levanta sobre su propio cerro modelado a mano: ahí se conserva el relieve anterior. */
 'use strict';
 const fs=require('fs'),path=require('path'),zlib=require('zlib');
@@ -20,25 +20,11 @@ const WORLD=CD.WORLD,G=20,NX=Math.round((WORLD[2]-WORLD[0])/G)+1,NZ=Math.round((
 const CACHE=process.argv[2]||path.join(__dirname,'.relieve-cache');
 fs.mkdirSync(CACHE,{recursive:true});
 
-// ---- FABDEM: el mosaico de 1°×1° que contiene a Cartagena, sacado del zip por rangos HTTP ----
-const ZIP='https://data.bris.ac.uk/datasets/s5hqmjcdj8yo2ibzi9b4ew3sn/N10W080-N20W070_FABDEM_V1-2.zip',TILE='N10W076_FABDEM_V1-2.tif';
-async function range(a,b){const r=await fetch(ZIP,{headers:{Range:`bytes=${a}-${b}`}});if(r.status!==206)throw Error('HTTP '+r.status);return Buffer.from(await r.arrayBuffer())}
-async function fabdem(){const f=path.join(CACHE,TILE);if(fs.existsSync(f))return fs.readFileSync(f);
-  const h=await fetch(ZIP,{method:'HEAD'});const size=+h.headers.get('content-length');
-  const tail=await range(size-65536,size-1);let i=tail.lastIndexOf(Buffer.from('PK\x05\x06','latin1'));if(i<0)throw Error('zip sin directorio');
-  let cdSize=tail.readUInt32LE(i+12),cdOff=tail.readUInt32LE(i+16);const j=tail.lastIndexOf(Buffer.from('PK\x06\x06','latin1'));
-  if(j>=0){cdSize=Number(tail.readBigUInt64LE(j+40));cdOff=Number(tail.readBigUInt64LE(j+48))}
-  const cd=await range(cdOff,cdOff+cdSize-1);
-  for(let p=0;p<cd.length&&cd.readUInt32LE(p)===0x02014b50;){const meth=cd.readUInt16LE(p+10),nl=cd.readUInt16LE(p+28),el=cd.readUInt16LE(p+30),cl=cd.readUInt16LE(p+32);
-    let csz=cd.readUInt32LE(p+20),off=cd.readUInt32LE(p+42);const name=cd.toString('utf8',p+46,p+46+nl);
-    // zip64: los campos en 0xFFFFFFFF van en el extra 0x0001 (tamaño descomprimido, comprimido, desplazamiento, en ese orden)
-    for(let e=p+46+nl;e<p+46+nl+el;){const id=cd.readUInt16LE(e),n=cd.readUInt16LE(e+2);if(id===1){let q=e+4;if(cd.readUInt32LE(p+24)===0xffffffff)q+=8;
-        if(csz===0xffffffff){csz=Number(cd.readBigUInt64LE(q));q+=8}if(off===0xffffffff)off=Number(cd.readBigUInt64LE(q))}e+=4+n}
-    if(name.endsWith(TILE)){const lh=await range(off,off+29),d0=off+30+lh.readUInt16LE(26)+lh.readUInt16LE(28);
-      let d=await range(d0,d0+csz-1);if(meth===8)d=zlib.inflateRawSync(d);else if(meth!==0)throw Error('método zip '+meth);fs.writeFileSync(f,d);return d}
-    p+=46+nl+el+cl}
-  throw Error(TILE+' no está en el zip')}
-// ---- GeoTIFF mínimo: float32 en mosaicos, deflate, predictor horizontal (así viene FABDEM) ----
+// ---- Copernicus GLO-30: el mosaico de 1°×1° que contiene a Cartagena ----
+const TILE='Copernicus_DSM_COG_10_N10_00_W076_00_DEM',URL=`https://copernicus-dem-30m.s3.amazonaws.com/${TILE}/${TILE}.tif`;
+async function copernicus(){const f=path.join(CACHE,TILE+'.tif');if(fs.existsSync(f))return fs.readFileSync(f);
+  const r=await fetch(URL);if(!r.ok)throw Error('HTTP '+r.status);const d=Buffer.from(await r.arrayBuffer());fs.writeFileSync(f,d);return d}
+// ---- GeoTIFF mínimo: float32 en mosaicos, deflate, predictor horizontal o de punto flotante (así viene Copernicus) ----
 function tiff(buf){if(buf.toString('latin1',0,2)!=='II')throw Error('TIFF big-endian no soportado');const ifd=buf.readUInt32LE(4),n=buf.readUInt16LE(ifd),T={};
   const SZ={3:2,4:4,12:8,16:8};
   for(let k=0;k<n;k++){const e=ifd+2+k*12,tag=buf.readUInt16LE(e),ty=buf.readUInt16LE(e+2),cnt=buf.readUInt32LE(e+4),sz=SZ[ty]||1,at=cnt*sz<=4?e+8:buf.readUInt32LE(e+8),v=[];
@@ -48,6 +34,9 @@ function tiff(buf){if(buf.toString('latin1',0,2)!=='II')throw Error('TIFF big-en
   const out=new Float32Array(W*H),ta=Math.ceil(W/tw);
   offs.forEach((o,k)=>{let d=buf.subarray(o,o+cnts[k]);if(comp!==1)d=zlib.inflateSync(d);const u=new Uint32Array(d.buffer.slice(d.byteOffset,d.byteOffset+tw*th*4));
     if(pred===2)for(let y=0;y<th;y++)for(let x=1;x<tw;x++)u[y*tw+x]=(u[y*tw+x]+u[y*tw+x-1])>>>0;
+    if(pred===3){const B=new Uint8Array(u.buffer),R=tw*4,row=new Uint8Array(R);   // bytes por planos (el más alto primero) con diferencias
+      for(let y=0;y<th;y++){const o=y*R;for(let x=1;x<R;x++)B[o+x]=(B[o+x]+B[o+x-1])&255;row.set(B.subarray(o,o+R));
+        for(let x=0;x<tw;x++)for(let k=0;k<4;k++)B[o+x*4+k]=row[(3-k)*tw+x]}}
     const f=new Float32Array(u.buffer),X0=(k%ta)*tw,Y0=Math.floor(k/ta)*th;
     for(let y=0;y<th&&Y0+y<H;y++)for(let x=0;x<tw&&X0+x<W;x++)out[(Y0+y)*W+X0+x]=f[y*tw+x]});
   return{W,H,d:out,lon0:tp[3],lat0:tp[4],dl:sc[0],dt:sc[1]}}
@@ -60,20 +49,20 @@ function inPoly(p,x,z){let c=false;for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)
 function polyDist(p,x,z){if(inPoly(p,x,z))return 0;let d=1e9;for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){const ax=p[j],az=p[j+1],dx=p[i]-ax,dz=p[i+1]-az,l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l2));d=Math.min(d,Math.hypot(ax+dx*t-x,az+dz*t-z))}return d}
 
 (async()=>{
-  const F=tiff(await fabdem());console.log(`FABDEM ${F.W}×${F.H}, ${F.lat0}°N ${F.lon0}°E`);
+  const F=tiff(await copernicus());console.log(`Copernicus GLO-30 ${F.W}×${F.H}, ${F.lat0}°N ${F.lon0}°E`);
   const px=(la,lo)=>[(lo-F.lon0)/F.dl-.5,(F.lat0-la)/F.dt-.5];
   function elev(la,lo){const [x,y]=px(la,lo),x0=Math.floor(x),y0=Math.floor(y),fx=x-x0,fy=y-y0,A=(a,b)=>{const v=F.d[b*F.W+a];return v>-1000?v:0};
     return(A(x0,y0)*(1-fx)+A(x0+1,y0)*fx)*(1-fy)+(A(x0,y0+1)*(1-fx)+A(x0+1,y0+1)*fx)*fy}
   const N=NX*NZ,E=new Float32Array(N),L=new Uint8Array(N);
   for(let b=0;b<NZ;b++)for(let a=0;a<NX;a++){const x=WORLD[0]+a*G,z=WORLD[1]+b*G,[la,lo]=toLL(x,z);E[b*NX+a]=Math.max(0,elev(la,lo));L[b*NX+a]=isWater(x,z)?0:1}
   const at=(A,a,b)=>A[Math.min(NZ-1,Math.max(0,b))*NX+Math.min(NX-1,Math.max(0,a))];
-  const avg=(A,r)=>{const T=new Float32Array(N),O=new Float32Array(N);   // promedio separable
-    for(let b=0;b<NZ;b++)for(let a=0;a<NX;a++){let v=0;for(let k=-r;k<=r;k++)v+=at(A,a+k,b);T[b*NX+a]=v/(2*r+1)}
-    for(let b=0;b<NZ;b++)for(let a=0;a<NX;a++){let v=0;for(let k=-r;k<=r;k++)v+=at(T,a,b+k);O[b*NX+a]=v/(2*r+1)}
+  const filt=(A,r,f)=>{const T=new Float32Array(N),O=new Float32Array(N);   // filtro separable (mín, máx o promedio)
+    for(let b=0;b<NZ;b++)for(let a=0;a<NX;a++){let v=f==='avg'?0:A[b*NX+a];for(let k=-r;k<=r;k++){const w=at(A,a+k,b);v=f==='min'?Math.min(v,w):f==='max'?Math.max(v,w):v+w}T[b*NX+a]=f==='avg'?v/(2*r+1):v}
+    for(let b=0;b<NZ;b++)for(let a=0;a<NX;a++){let v=f==='avg'?0:T[b*NX+a];for(let k=-r;k<=r;k++){const w=at(T,a,b+k);v=f==='min'?Math.min(v,w):f==='max'?Math.max(v,w):v+w}O[b*NX+a]=f==='avg'?v/(2*r+1):v}
     return O};
   const probe=(n,A)=>{const P={'Torre del Reloj':[0,0],'Cima de La Popa':[2568,369],'Bocagrande':[-1100,2200],'Manga':[800,1300]};
     console.log(n,Object.entries(P).map(([k,[x,z]])=>k+' '+at(A,Math.round((x-WORLD[0])/G),Math.round((z-WORLD[1])/G)).toFixed(1)).join(' · '))};
-  probe('FABDEM:',E);
+  probe('Copernicus:',E);
   // represas, estanques y lagunas en lo alto (Turbaco, Albornoz, Sucre…): agua que no toca el mar y cuya superficie está a más de 3 m.
   // No bajan al nivel del mar como la orilla (dejaban un cráter): su fondo queda 0.8 m bajo su nivel real y el juego dibuja el agua ahí
   const PONDS=[];{const C=new Int32Array(N).fill(-1);
@@ -83,10 +72,10 @@ function polyDist(p,x,z){if(inPoly(p,x,z))return 0;let d=1e9;for(let i=0,j=p.len
       if(borde||q.length>5000)continue;const v=q.map(i=>E[i]).sort((a,b)=>a-b),lv=v[v.length>>1];if(lv<=3)continue;
       for(const i of q)L[i]=1;PONDS.push({cells:q,lv})}
     console.log(`${PONDS.length} represas y estanques en alto (${PONDS.reduce((n,p)=>n+p.cells.length,0)} nodos)`)}
-  // 1) suavizado del ruido del modelo (60 m); en lo alto (> 25 m) vuelve a la forma original para no limar las cimas
-  let H=avg(E,1);
-  for(let i=0;i<N;i++){const t=Math.min(1,Math.max(0,(H[i]-25)/35)),s=t*t*(3-2*t);H[i]+=(Math.max(H[i],E[i])-H[i])*s}
-  probe('suave:',H);
+  // 1) techos y copas fuera: apertura (mín y luego máx, ventana de 100 m), suavizado de 60 m y un metro menos (en lo bajo, proporcional)
+  let H=filt(filt(filt(E,2,'min'),2,'max'),1,'avg');
+  for(let i=0;i<N;i++)H[i]=Math.max(0,H[i]-Math.min(1,H[i]/4));
+  probe('sin techos:',H);
   // 2) la ciudad baja (1-3 m reales) queda plana, a nivel 0 como en el juego: se descuenta un piso de 3 m con transición suave
   //    (4 m menos a los 5 m); más arriba el descuento baja a 2 m, la altura real de la ciudad sobre el mar, para que las lomas
   //    conserven su altura sobre ella (con el SRTM se descontaban 6 m, que compensaban casas y árboles)
@@ -112,7 +101,8 @@ function polyDist(p,x,z){if(inPoly(p,x,z))return 0;let d=1e9;for(let i=0,j=p.len
   console.log(`altura máxima ${HMAX} m · ${(100*nz/N).toFixed(1)}% de la cuadrícula con relieve`);
   const out=`/* Relieve real de Cartagena (generado con herramientas/relieve.js; no editar a mano).
    Cuadrícula de ${NX}×${NZ} nodos cada ${G} m sobre CIUDAD.WORLD; altura = (byte/255)² × ${HMAX} m.
-   Datos de elevación: FABDEM V1-2 (Hawker et al. 2022, Universidad de Bristol, CC BY-NC-SA 4.0), el Copernicus GLO-30 sin edificios ni árboles. */
+   Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS
+   by the European Union and ESA; all rights reserved. */
 window.RELIEVE={x0:${WORLD[0]},z0:${WORLD[1]},cell:${G},nx:${NX},nz:${NZ},hmax:${HMAX},d:'${Buffer.from(V).toString('base64')}',
   // represas y estanques en alto: [nivel del agua, nodos de la cuadrícula]
   represas:${JSON.stringify(PO)}};
