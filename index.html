@@ -201,7 +201,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
 <script src="intro.js?v=20261228a"></script>
-<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261230g", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "teatro.js?v=20261230a", "getsemani.js?v=20261230a", "muelle.js?v=20261230b", "camellon.js?v=20261230a", "centro.js?v=20261230l", "ultra.js?v=20261228a"])</script>
+<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261230g", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "teatro.js?v=20261230a", "getsemani.js?v=20261230a", "muelle.js?v=20261230b", "camellon.js?v=20261230a", "castillo.js?v=20261230a", "centro.js?v=20261230l", "ultra.js?v=20261228a"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -562,7 +562,7 @@ function surfLift(x,z){const k=Math.round(x*2)*1e6+Math.round(z*2);let v=SLC.get
   if(!v&&walk)v=walk;for(const st of TC_ST){const dx=x-st.x,dz=z-st.z;const al=dx*st.tx+dz*st.tz,pp=Math.abs(-dx*st.tz+dz*st.tx);if(pp>=st.hw)continue;if(Math.abs(al)<st.hl)v=Math.max(v,st.top);else if(st.rl){const e=-al-st.hl;if(e>=0&&e<st.rl)v=Math.max(v,st.base+(st.top-st.base)*(1-e/st.rl))}}
   if(SLC.size>80000)SLC.clear();SLC.set(k,v);return v}
 // ALTO: pisos altos a los que se sube caminando (la rampa y el Baluarte de Santo Domingo, en centro.js); null fuera de ellos
-const ALTO=window.CENTRO?CENTRO.alto:()=>null;
+const ALTO=(x,z)=>{const a=window.CENTRO?CENTRO.alto(x,z):null;return a===null&&window.CASTILLO?CASTILLO.alto(x,z):a};
 // TECHOS: pasos cubiertos (arcos, túneles de la muralla, galerías) para que la cámara no se meta en el techo ni mire a través del muro.
 // centro (x,z), eje de lado a lado (ax,az), medio ancho, medio largo, altura del arranque y flecha de la bóveda (0: techo plano)
 const TECHOS=[],techo=(x,z,ax,az,hw,hl,y,f)=>TECHOS.push({x,z,ax,az,hw,hl,y,f:f||0,r:Math.hypot(hw,hl)+2});
@@ -1329,12 +1329,12 @@ function castle(pts){const n0=pts.length/2;let cx=0,cz=0;for(let i=0;i<pts.lengt
   const edgesOf=p=>{const n=p.length/2,E=[];for(let i=0;i<n;i++){const j=(i+1)%n;E.push([p[i*2],p[i*2+1],p[j*2],p[j*2+1],i,j])}return E};
   const triC=(b,P,U,C)=>{for(let i=0;i<3;i++){b.p.push(P[i][0],P[i][1],P[i][2]);b.u.push(U[i][0],U[i][1]);b.c.push(C[i].r,C[i].g,C[i].b)}};
   const shade=(c,k)=>({r:c.r*k,g:c.g*k,b:c.b*k});
-  const STB=colObj('#625e57'),STT=colObj('#bcb6ab'),CORD=colObj('#d2cbbd'),PAR=colObj('#c3bcae'),FLO=colObj('#bdb9b0'),BRK=colObj('#a3634e');
+  const STB=colObj('#8d8270').multiplyScalar(1.25),STT=colObj('#d9ccb4').multiplyScalar(1.35),CORD=colObj('#e2d8c3'),PAR=colObj('#d9cfba').multiplyScalar(1.4),FLO=colObj('#d0c5b0'),BRK=colObj('#a3634e');
   let g0=1e9;for(let i=0;i<pts.length;i+=2)g0=Math.min(g0,groundRaw(pts[i],pts[i+1]));g0-=.8;
   // muro: tramo recto de y0 a yb y talud de yb a y1 (arriba queda metido bat·(y1-yb)); manchas oscuras por tramos de ~5 m
   const wall=(p,y0,yb,y1,bat)=>{const top=bat>0?inset(p,bat*(y1-yb)):p.slice();let uAcc=0;
     for(const [ax,az,bx,bz,i,j] of edgesOf(p)){const L=Math.hypot(bx-ax,bz-az);const m=Math.max(1,Math.round(L/5));const tx0=top[i*2],tz0=top[i*2+1],tx1=top[j*2],tz1=top[j*2+1];
-      for(let s=0;s<m;s++){const t0=s/m,t1=(s+1)/m,k=.78+.3*hash(Math.round(ax*7+s*13),Math.round(az*5+s*3)),kb=k*(.85+.25*hash(Math.round(az+s),Math.round(ax-s)));
+      for(let s=0;s<m;s++){const t0=s/m,t1=(s+1)/m,k=.95+.07*hash(Math.round(ax*7+s*13),Math.round(az*5+s*3)),kb=k*(.94+.1*hash(Math.round(az+s),Math.round(ax-s)));
         const A0=[ax+(bx-ax)*t0,0,az+(bz-az)*t0],B0=[ax+(bx-ax)*t1,0,az+(bz-az)*t1],A1=[tx0+(tx1-tx0)*t0,y1,tz0+(tz1-tz0)*t0],B1=[tx0+(tx1-tx0)*t1,y1,tz0+(tz1-tz0)*t1];
         const b=bucket('stone',(A0[0]+B0[0])/2,(A0[2]+B0[2])/2),u0=(uAcc+L*t0)/4,u1=(uAcc+L*t1)/4,cB=shade(STB,kb),cM=shade(STB,(kb+k)*.62),cT=shade(STT,k);
         if(yb>y0){const a=[A0[0],y0,A0[2]],bb=[B0[0],y0,B0[2]],a1=[A0[0],yb,A0[2]],b1=[B0[0],yb,B0[2]],v0=y0/4,v1=yb/4;
@@ -1346,6 +1346,9 @@ function castle(pts){const n0=pts.length/2;let cx=0,cz=0;for(let i=0;i<pts.lengt
   const parapet=(p,y,h,th,bay)=>{const q=inset(p,th);for(const [ax,az,bx,bz,i,j] of edgesOf(p)){const L=Math.hypot(bx-ax,bz-az),ix0=q[i*2],iz0=q[i*2+1],ix1=q[j*2],iz1=q[j*2+1];
     const m=L>bay*1.2?Math.round(L/bay):0,b=bucket('coral',(ax+bx)/2,(az+bz)/2),gw=Math.min(.45,1.1/Math.max(L,1)*m);const parts=[];
     if(!m)parts.push([0,1,h]);else for(let s=0;s<m;s++){const t0=s/m,t1=(s+1)/m,tc=t1-gw/m;parts.push([t0,tc,h],[tc,t1,.55])}
+    // donde pasa un camino de castillo.js se abre el pretil
+    if(window.CASTILLO){const ab=t=>[0,.5,1].some(v=>CASTILLO.hueco((ax+(bx-ax)*t)*(1-v)+(ix0+(ix1-ix0)*t)*v,(az+(bz-az)*t)*(1-v)+(iz0+(iz1-iz0)*t)*v)),N=Math.ceil(L/.25);let toca=false;for(let k=0;k<=N;k++)if(ab(k/N)){toca=true;break}
+      if(toca){const R=[];for(const [a,c,hh] of parts){const M=Math.max(1,Math.ceil((c-a)*L/.25));let ini=null;for(let k=0;k<=M;k++){const lib=k<M&&!ab(a+(c-a)*(k+.5)/M);if(lib&&ini===null)ini=a+(c-a)*k/M;if(!lib&&ini!==null){R.push([ini,a+(c-a)*k/M,hh]);ini=null}}}parts.length=0;parts.push(...R)}}
     for(const [t0,t1,hh] of parts){const O0=[ax+(bx-ax)*t0,az+(bz-az)*t0],O1=[ax+(bx-ax)*t1,az+(bz-az)*t1],I0=[ix0+(ix1-ix0)*t0,iz0+(iz1-iz0)*t0],I1=[ix0+(ix1-ix0)*t1,iz0+(iz1-iz0)*t1];
       const u0=L*t0/4,u1=L*t1/4,v1=hh/4,y1=y+hh;
       quad(b,[O0[0],y,O0[1]],[O0[0],y1,O0[1]],[O1[0],y1,O1[1]],[O1[0],y,O1[1]],[[u0,0],[u0,v1],[u1,v1],[u1,0]],PAR);
@@ -1374,31 +1377,32 @@ function castle(pts){const n0=pts.length/2;let cx=0,cz=0;for(let i=0;i<pts.lengt
     const l1=Math.hypot(...d1),l2=Math.hypot(...d2);if(l1<minL||l2<minL)continue;if(d1[0]*d2[1]-d1[1]*d2[0]<=0)continue;if((d1[0]*d2[0]+d1[1]*d2[1])/(l1*l2)>maxCos)continue;
     let ox=d1[0]/l1-d2[0]/l2,oz=d1[1]/l1-d2[1]/l2;const ol=Math.hypot(ox,oz)||1;garita(p[i*2]+ox/ol*.5,p[i*2+1]+oz/ol*.5,y+.3)}};
   // caseta con techo de cuatro aguas en teja de barro
-  const caseta=(x,z,w,d,yaw,y,h)=>{h=h||2.8;geoInto('coral',new THREE.BoxGeometry(w,h,d),colObj('#d8ccb2'),place(x,y+h/2,z,0,yaw,0));
+  const caseta=(x,z,w,d,yaw,y,h)=>{h=h||2.8;geoInto('coral',new THREE.BoxGeometry(w,h,d),colObj('#e6d6b0').multiplyScalar(1.5),place(x,y+h/2,z,0,yaw,0));
     const r=new THREE.ConeGeometry(Math.SQRT1_2,1,4,1);r.rotateY(Math.PI/4);geoInto('roof_tile',r,colObj('#c4643f'),place(x,y+h+.7,z,0,yaw,0,w+.9,1.4,d+.9));
     const fx=Math.sin(yaw),fz=Math.cos(yaw);geoInto('plain',new THREE.PlaneGeometry(1,2),colObj('#3a2a1e'),place(x+fx*(d/2+.02),y+1,z+fz*(d/2+.02),0,yaw,0))};
   const terrace=(p,y0,yb,y1,bat,opt)=>{opt=opt||{};const top=wall(p,y0,yb,y1,bat);ring(top,y1-.75,y1-.35,.32,CORD,'coralS');
-    floor(top,opt.holes||[],y1,opt.grass?'grass':'coralS',opt.grass?colObj('#ffffff'):FLO,5);const q=parapet(top,y1,opt.ph||1.5,1,opt.bay||6.5);if(!opt.grass)brick(q,y1+.04,1.2);if(opt.garitas!==false)puntas(top,y1,opt.minL||7,opt.maxCos==null?.25:opt.maxCos);return top};
+    floor(top,opt.holes||[],y1,opt.grass?'grass':'coralS',opt.grass?colObj('#ffffff'):FLO,5);const q=parapet(top,y1,opt.ph||1.5,1,opt.bay||6.5);if(!opt.grass)brick(q,y1+.04,1.2);if(window.CASTILLO&&opt.n)CASTILLO.terraza(opt.n,p,q,y1,addSolidPoly);if(opt.garitas!==false)puntas(top,y1,opt.minL||7,opt.maxCos==null?.25:opt.maxCos);return top};
   // patio hundido: piso abajo y muros mirando hacia adentro
   const hundido=(p,yf,yt)=>{const r=[];for(let i=p.length/2-1;i>=0;i--)r.push(p[i*2],p[i*2+1]);wall(r,yf,yf,yt,0);floor(p,[],yf,'coralS',colObj('#b7af9d'),4)};
   const H1=8,H2=22,H3=27,H4=34;
   // 1) recinto de afuera: muro bajo y adentro el talud de pasto (sin la rampa de la entrada, que va aparte)
   const F=prep(pts.filter((_,k)=>{const i=k-(k&1),x=pts[i],z=pts[i+1];return!(x<1010.5&&z>29&&z<40)}));
-  terrace(F,g0,g0,H1,.15,{grass:true,garitas:false,ph:1.1,bay:60});
+  terrace(F,g0,g0,H1,.15,{grass:true,garitas:false,ph:1.1,bay:60,n:'F'});
   // 2) segundo recinto: cola hacia el norte, brazo al oriente y los cuartos sin techo del sur
   const R2=prep(CASTLE_W.r2),CU=prep(CASTLE_W.cuartos);
-  terrace(R2,g0,H1-1,H2,.16,{holes:[CU]});hundido(CU,H2-4.5,H2);
+  terrace(R2,g0,H1-1,H2,.16,{holes:[CU],n:'R2'});hundido(CU,H2-4.5,H2);addSolidPoly(CU);
   {const [a,b,c,d]=[[1064.9,98.3],[1081.8,101.3],[1079.2,117.4],[1062.1,114.2]],y=H2-4.5;
     for(const t of [.36,.68]){const p0=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],p1=[d[0]+(c[0]-d[0])*t,d[1]+(c[1]-d[1])*t],L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]);
       geoInto('coral',new THREE.BoxGeometry(.8,3.2,L),colObj('#8f897e'),place((p0[0]+p1[0])/2,y+1.6,(p0[1]+p1[1])/2,0,Math.atan2(p1[0]-p0[0],p1[1]-p0[1]),0))}}
   // 3) terraza del sur con la plaza hundida
   const SU=prep(CASTLE_W.sur),PL=prep(CASTLE_W.plaza);
-  terrace(SU,g0,H2-1,H3,.18,{holes:[PL],maxCos:.15});hundido(PL,H3-3.2,H3);
+  terrace(SU,g0,H2-1,H3,.18,{holes:[PL],maxCos:.15,n:'SU'});hundido(PL,H3-3.2,H3);addSolidPoly(PL);
+  for(const [ax,az,bx,bz] of edgesOf(PL).concat(edgesOf(CU))){const L=Math.hypot(bx-ax,bz-az),y=Math.abs(az-107)<14&&ax<1085&&az>95?H2:H3;geoInto('coral',new THREE.BoxGeometry(.5,.5,L+.5),CORD,place((ax+bx)/2,y+.25,(az+bz)/2,0,Math.atan2(bx-ax,bz-az),0))}
   // 4) plataforma alta
-  const AL=prep(CASTLE_W.alto);const ALt=terrace(AL,g0,H2-1,H4,.2,{minL:6});
+  const AL=prep(CASTLE_W.alto);const ALt=terrace(AL,g0,H2-1,H4,.2,{minL:6,n:'AL'});
   // caballero de la cima: bloque con dos garitas mirando a la ciudad y su escalera roja
-  {const bx=1082.5,bz=-13,w=11,d=11,y=H4,h=5.5;const P=[bx-w/2,bz-d/2,bx-w/2,bz+d/2,bx+w/2,bz+d/2,bx+w/2,bz-d/2];const top=wall(prep(P),y-.5,y-.5,y+h,.12);
-    ring(top,y+h-.6,y+h-.25,.25,CORD,'coralS');floor(top,[],y+h,'coralS',FLO,5);parapet(top,y+h,1.3,.8,5);
+  {const bx=1083.5,bz=-13,w=8,d=11,y=H4,h=5.5;const P=[bx-w/2,bz-d/2,bx-w/2,bz+d/2,bx+w/2,bz+d/2,bx+w/2,bz-d/2];const top=wall(prep(P),y-.5,y-.5,y+h,.12);
+    ring(top,y+h-.6,y+h-.25,.25,CORD,'coralS');floor(top,[],y+h,'coralS',FLO,5);{const q=parapet(top,y+h,1.3,.8,5);if(window.CASTILLO)CASTILLO.terraza('CB',prep(P),q,y+h,addSolidPoly)}
     garita(top[0]-.4,top[1]-.4,y+h+.2,1.15);garita(top[2]-.4,top[3]+.4,y+h+.2,1.15);
     const RED=colObj('#a8302a'),sx=bx-w/2-1.4;
     for(let s=0;s<10;s++){const t=s/10;geoInto('plain',new THREE.BoxGeometry(1.6,.12,.7),RED,place(sx,y+.3+t*(h+.3),bz+3.6-t*7.2))}
@@ -1411,10 +1415,7 @@ function castle(pts){const n0=pts.length/2;let cx=0,cz=0;for(let i=0;i<pts.lengt
     for(const [c,h,yc] of [['#fcd116',2,11.6],['#003893',1,10.1],['#ce1126',1,9.1]])geoInto('plain',new THREE.BoxGeometry(6,h,.06),colObj(c),place(fx+3.1,y+yc,fz));
     geoInto('plain',new THREE.BoxGeometry(2.4,.9,1.6),colObj('#cfc6b4'),place(fx,y+.45,fz))}
   // casetas de teja: en la punta de la cola, en la plataforma alta, junto a la plaza y en el baluarte del oriente
-  caseta(1117,-148,6,5,-.32,H2);caseta(1111,-134,5,4.5,-.32,H2);caseta(1080,-42,6,5,.15,H4);caseta(1081,17,10,5,0,H3);caseta(1113,28.6,14,4.2,-.255,H3);caseta(1182,-15,4.5,4.5,.5,H2);
-  // cañones asomados por las troneras de la plataforma alta
-  for(const [x,z,a] of [[1062,-30,-Math.PI/2],[1063,-42,-Math.PI/2],[1080,-4,0],[1090,-56.5,Math.PI]]){const IRON=colObj('#2b2b2b'),cg=new THREE.CylinderGeometry(.2,.3,2.6,8);cg.rotateX(Math.PI/2);
-    geoInto('plain',cg,IRON,place(x,H4+.9,z,0,a,0));geoInto('plain',new THREE.BoxGeometry(1,.6,1.5),colObj('#5a3d24'),place(x,H4+.3,z,0,a,0))}
+  caseta(1117,-148,6,5,-.32,H2);caseta(1111,-134,5,4.5,-.32,H2);caseta(1080,-42,6,5,.15,H4);caseta(1085,17,6,5,0,H3);caseta(1113,28.6,14,4.2,-.255,H3);caseta(1182,-15,4.5,4.5,.5,H2);
   // rampas: la de la entrada sube desde la calle entre pilares de piedra y cadenas; la otra sube por el foso en V hasta la puerta; ambas con pretiles
   const rampa=(A,B,yA,yB,W,pil)=>{const L=Math.hypot(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/L,uz=(B[1]-A[1])/L,nx=-uz,nz=ux,yaw=Math.atan2(ux,uz);
     const at=(t,s,dy)=>[A[0]+ux*L*t+nx*s,yA+(yB-yA)*t+(dy||0),A[1]+uz*L*t+nz*s];const SURF=colObj('#cbc3b2'),SIDE=colObj('#9d968a');
@@ -1427,6 +1428,7 @@ function castle(pts){const n0=pts.length/2;let cx=0,cz=0;for(let i=0;i<pts.lengt
       geoInto('stone',new THREE.BoxGeometry(1.2,.5,1.2),colObj('#d8ccae'),place(c[0],yA+4.65,c[2],0,yaw,0))}}
     if(pil){const IRON=colObj('#1c1c1c');let prev=null;for(const s of [-2.6,-.9,.9,2.6]){const p=at(0,s);p[0]-=ux*.9;p[2]-=uz*.9;geoInto('plain',new THREE.CylinderGeometry(.11,.15,.95,6),IRON,place(p[0],yA+.47,p[2]));
       geoInto('plain',new THREE.SphereGeometry(.13,6,4),IRON,place(p[0],yA+1,p[2]));if(prev){const L2=Math.hypot(p[0]-prev[0],p[2]-prev[2]);geoInto('plain',new THREE.BoxGeometry(.05,.05,L2),IRON,place((p[0]+prev[0])/2,yA+.72,(p[2]+prev[2])/2,0,yaw+Math.PI/2,0))}prev=p}}
+    if(pil&&window.CASTILLO)return;   // la de la entrada se camina: su puerta y sus barandas están en castillo.js
     {const a=at(0,-W-.3),b=at(0,W+.3),c=at(1,W+.3),d=at(1,-W-.3);addSolidPoly([a[0],a[2],b[0],b[2],c[0],c[2],d[0],d[2]])}
     const G=at(1,0);geoInto('coral',new THREE.BoxGeometry(2*W+2,5,3),PAR,place(G[0]+ux*1.2,yB+2,G[2]+uz*1.2,0,yaw,0));
     const D=colObj('#231c16'),gx=G[0]-ux*.32,gz=G[2]-uz*.32;geoInto('plain',new THREE.PlaneGeometry(3,3.2),D,place(gx,yB+1.6,gz,0,yaw+Math.PI,0));
@@ -1438,7 +1440,11 @@ function castle(pts){const n0=pts.length/2;let cx=0,cz=0;for(let i=0;i<pts.lengt
   {const P=[];for(let i=0;i<FULL.length;i+=2)P.push([FULL[i],FULL[i+1]]);P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],hi=[];
     for(const p of P){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}for(let i=P.length-1;i>=0;i--){const p=P[i];while(hi.length>1&&cr(hi[hi.length-2],hi[hi.length-1],p)<=0)hi.pop();hi.push(p)}
     const hull=lo.slice(0,-1).concat(hi.slice(0,-1)),hp=[];hull.forEach(p=>hp.push(p[0],p[1]));const ex=inset(prep(hp),-14);flatPoly(ex,'grass',.04,5)}
-  addSolidPoly(FULL);return[cx,cz]}
+  if(!window.CASTILLO){addSolidPoly(FULL);return[cx,cz]}
+  for(const [x,z,w,d,a] of [[1117,-148,6,5,-.32],[1111,-134,5,4.5,-.32],[1080,-42,6,5,.15],[1085,17,6,5,0],[1113,28.6,14,4.2,-.255],[1182,-15,4.5,4.5,.5]]){const c=Math.cos(a),s=Math.sin(a);addSolidPoly([[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].flatMap(([u,v])=>[x+c*u+s*v,z-s*u+c*v]))}
+  CASTILLO.construir({THREE,geoInto,place,colObj,addSolidPoly,ground,hash,solidAt,techo,letrero:(x,y,z,yaw)=>{const c=document.createElement('canvas');c.width=512;c.height=80;const g=c.getContext('2d');g.fillStyle='#d9cfba';g.fillRect(0,0,512,80);g.fillStyle='#4a4234';g.font='700 38px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText('SAN FELIPE DE BARAJAS',256,42,490);
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(4.2,.66),new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c)}));m.position.set(x,y,z);m.rotation.y=yaw;scene.add(m)}});
+  return[cx,cz]}
 /* Convento de La Popa (Nuestra Señora de la Candelaria), modelado a partir de fotos: el claustro blanco de dos pisos en la cima, con
    ventanas y balcones de madera verde, techos de teja de barro a cuatro aguas en las alas norte, este y oeste y la azotea blanca del ala
    sur; el patio con arcadas de dos pisos (galerías ocres), jardín y aljibe; el torreón con su techito de teja, la espadaña de la capilla
@@ -1562,7 +1568,7 @@ MAP.landmarks.forEach(l=>{const [name,x,z,mis]=l;if(name==='Cerro de La Popa'){c
   let lx=x,lz=z;if(name.startsWith('Castillo')&&castleC){lx=castleC[0];lz=castleC[1]}
   const ck=Object.keys(CHURCH_NAMES).find(k=>k===name||k.includes(name.replace(/^Iglesia de /,'').replace(/^Catedral /,'')));
   const top=name==='Torre del Reloj'?33:name.startsWith('Castillo')?50:ck?CHURCH_NAMES[ck][2]+4:14;
-  const s=snap(lx,lz);LM.push({name,x:lx,z:lz,mx:s[0],mz:s[1],sprite:label(name,lx,ground(lx,lz)+Math.max(14,top),lz),mission:!!mis})});
+  const s=name.startsWith('Castillo')&&window.CASTILLO?snap(984.6,33.8):snap(lx,lz);LM.push({name,x:lx,z:lz,mx:s[0],mz:s[1],sprite:label(name,lx,ground(lx,lz)+Math.max(14,top),lz),mission:!!mis})});
 LM.byName=n=>LM.find(l=>l.name===n);
 /* Monumento a la India Catalina (el modelo está en centro.js) */
 const INDIA=(function(){const l=LM.byName('India Catalina');if(!l)return null;let x=l.x,z=l.z;if(solidAt(x,z)){x=l.mx;z=l.mz}
@@ -3636,6 +3642,7 @@ function stayAt(kind,x,z,yaw,pose){if(!onLand(x,z)||solidAt(x,z))return;const p=
 [['Plaza Santo Domingo',3],['Plaza de los Coches',2],['Iglesia de San Pedro Claver',2],['Plaza de Bolívar',2],['Plaza de la Trinidad',1],['Plaza de San Diego',1],['Las Bóvedas',2]].forEach(([n,k])=>{const l=LM.byName(n);if(!l)return;
   for(let i=0;i<k;i++)stayAt('palenquera',l.mx+rr(-8,8),l.mz+rr(-8,8),rr(0,TAU),rand()<.5?'bowl':'hips')});
 {const t=LM.byName('Torre del Reloj');if(t)for(let i=0;i<3;i++)stayAt('police',t.mx+rr(-10,10),t.mz+rr(-10,10),rr(0,TAU),'hips')}
+if(window.CASTILLO)CASTILLO.gente(stayAt,solidAt);
 {const c=LM.byName('Castillo de San Felipe de Barajas');if(c){stayAt('police',c.mx+5,c.mz+3,0,'hips');stayAt('police',c.mx+6.2,c.mz+3.4,.6,'')}}
 // little crowds chatting and waiting in every plaza and park (Cartagena is packed)
 LM.forEach(l=>{if(!l.mission&&!/Plaza|Parque|Torre|Bóvedas|Catalina|Muelle|Mercado/i.test(l.name))return;const k=/Plaza|Torre/i.test(l.name)?6:3;
