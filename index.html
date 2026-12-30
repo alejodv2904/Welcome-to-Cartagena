@@ -201,7 +201,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
 <script src="intro.js?v=20261228a"></script>
-<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261230g", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "teatro.js?v=20261230a", "getsemani.js?v=20261230a", "muelle.js?v=20261230b", "camellon.js?v=20261230a", "castillo.js?v=20261230a", "centro.js?v=20261230l", "ultra.js?v=20261228a"])</script>
+<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261230h", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "teatro.js?v=20261230a", "getsemani.js?v=20261230a", "muelle.js?v=20261230b", "camellon.js?v=20261230a", "castillo.js?v=20261230a", "centro.js?v=20261230l", "ultra.js?v=20261228a"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -350,13 +350,27 @@ function triW(b,a,bb,c,s,col){tri(b,a,bb,c,wuv(a,s),wuv(bb,s),wuv(c,s),col)}
 function quadW(b,p0,p1,p2,p3,s,col){triW(b,p0,p1,p2,s,col);triW(b,p0,p2,p3,s,col)}
 // facade material: the grey plaster takes the building's paint colour where the mask is white; wood, trim and glass keep their own colour
 const U_NIGHT={value:0};
-const WIN_GLOW=`float wl=dot(texelColor.rgb,vec3(.333));float wcell=fract(sin(dot(floor(vUv*vec2(6.0,4.0))+floor(vColor.rg*37.0),vec2(12.9898,78.233)))*43758.5453);
-  float wwin=smoothstep(.32,.12,wl)*step(.26,wcell);gl_FragColor.rgb+=uNight*wwin*mix(vec3(1.0,.74,.42),vec3(.95,.95,1.0),step(.85,wcell))*1.65;`;
-function tintMat(map,mask){const m=new THREE.MeshLambertMaterial({map,alphaMap:mask,vertexColors:true});
+// lit windows at night. The facades are textures that repeat along the wall; only the windows light up, never the doors, the wood or the plaster.
+// WIN_RECT: where each window is in its texture (u0,u1,v0,v1, measured on the masks); each window is lit or dark as a whole (by its
+// repeat and the colour of the building), the light coming through the gaps of the shutters and, a little, over the slats
+const WIN_RECT={gf:[[.64,.86,.2,.76]],up:[[.645,.855,.18,.785]],mgf:[],mup:[[.115,.345,.35,.785],[.63,.86,.35,.785]]};
+const WIN_HASH='fract(sin(dot(wid,vec2(12.9898,78.233)))*43758.5453)';
+function winGlow(R){if(!R.length)return'';const win=R.map(q=>`step(${q[0]},wq.x)*step(wq.x,${q[1]})*step(${q[2]},wq.y)*step(wq.y,${q[3]})`).join('+');
+  return `vec2 wq=fract(vUv);float win=${win};if(win>0.){vec2 wid=floor(vUv)*vec2(2.,1.)+vec2(step(.5,wq.x),0.)+floor(vColor.rg*37.0);float wcell=${WIN_HASH};
+  float wl=dot(texelColor.rgb,vec3(.333));float lit=step(.42,wcell)*(.12+.88*smoothstep(.55,.15,wl));
+  gl_FragColor.rgb+=uNight*lit*mix(vec3(1.0,.72,.4),vec3(.8,.86,1.0),step(.92,wcell))*.7;}`}
+function tintMat(map,mask,R){const m=new THREE.MeshLambertMaterial({map,alphaMap:mask,vertexColors:true});
   m.onBeforeCompile=s=>{s.uniforms.uNight=U_NIGHT;s.fragmentShader='uniform float uNight;\n'+s.fragmentShader.replace('#include <color_fragment>','float tintM=texture2D(alphaMap,vUv).g;diffuseColor.rgb*=mix(vec3(1.0),vColor*1.12,tintM);').replace('#include <alphamap_fragment>','')
-    .replace('#include <output_fragment>','#include <output_fragment>\n{'+WIN_GLOW.replace('smoothstep(.32,.12,wl)','smoothstep(.32,.12,wl)*(1.0-tintM)')+'}')};return m}
+    .replace('#include <tonemapping_fragment>','{'+winGlow(R)+'}\n#include <tonemapping_fragment>')};   // (r128: no output_fragment chunk yet)
+  m.customProgramCacheKey=()=>'tint'+JSON.stringify(R);return m}   // three shares one program among materials with the same onBeforeCompile text
 const lam=(map,extra)=>new THREE.MeshLambertMaterial(Object.assign({map,vertexColors:true},extra||{}));
-function litLam(map){const m=lam(map);m.onBeforeCompile=s=>{s.uniforms.uNight=U_NIGHT;s.fragmentShader='uniform float uNight;\n'+s.fragmentShader.replace('#include <output_fragment>','#include <output_fragment>\n{'+WIN_GLOW.replace('vec2(6.0,4.0)','vec2(14.0,18.0)').replace('smoothstep(.32,.12,wl)','smoothstep(.26,.1,wl)').replace('*1.65;','*1.0;').replace('step(.38,wcell)','step(.52,wcell)')+'}')};return m}
+// towers: a grid of windows (columns, rows and where the first frame falls, measured on each texture); each pane lit or dark as a whole,
+// its frame and the spandrels unlit
+function litLam(map,C,R,ou,ov){const m=lam(map);m.onBeforeCompile=s=>{s.uniforms.uNight=U_NIGHT;s.fragmentShader='uniform float uNight;\n'+s.fragmentShader  .replace('#include <tonemapping_fragment>',`
+  {vec2 g=vUv*vec2(${C}.,${R}.)-vec2(${ou},${ov});vec2 wid=floor(g)+floor(vColor.rg*37.0),f=fract(g);float wcell=${WIN_HASH};
+   float pane=step(.12,f.x)*step(f.x,.88)*step(.12,f.y)*step(f.y,.88);float wl=dot(texelColor.rgb,vec3(.333));
+   gl_FragColor.rgb+=uNight*step(.6,wcell)*pane*(.8+.2*smoothstep(.85,.45,wl))*mix(vec3(1.0,.78,.5),vec3(.82,.88,1.0),step(.94,wcell))*.55;}
+#include <tonemapping_fragment>`)};m.customProgramCacheKey=()=>'tow'+[C,R,ou,ov];return m}
 const MACRO=(function(){const S=128,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');const d=g.createImageData(S,S);let sd=3;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
   const oct=[[8,.5],[16,.3],[32,.2]];const grids=oct.map(([n])=>Array.from({length:n*n},R));
   for(let y=0;y<S;y++)for(let x=0;x<S;x++){let v=0;oct.forEach(([n,a],k)=>{const fx=x/S*n,fy=y/S*n,x0=Math.floor(fx),y0=Math.floor(fy),tx=fx-x0,ty=fy-y0,G=grids[k],at=(i,j)=>G[((j%n)*n)+(i%n)];
@@ -369,11 +383,11 @@ function antiTile(m,macro,amt){m.onBeforeCompile=s=>{s.uniforms.macro={value:MAC
   vec4 texelColor=mix(tA,tB,smoothstep(.42,.58,mN2));texelColor.rgb*=${(1-amt).toFixed(3)}+${(2*amt).toFixed(3)}*mN;
   texelColor=mapTexelToLinear(texelColor);diffuseColor*=texelColor;`)}}
 const MATS={
-  col_up:tintMat(TX.colonial_up,TX.colonial_up_m),col_gf:tintMat(TX.colonial_gf,TX.colonial_gf_m),
-  col2_up:tintMat(TX.colonial2_up,TX.colonial2_up_m),col2_gf:tintMat(TX.colonial2_gf,TX.colonial2_gf_m),
-  worn_up:tintMat(TX.worn_up,TX.worn_up_m),worn_gf:tintMat(TX.worn_gf,TX.worn_gf_m),
-  mod_up:tintMat(TX.modern_up,TX.modern_up_m),mod_gf:tintMat(TX.modern_gf,TX.modern_gf_m),
-  tow_a:litLam(TX.tower_a),tow_b:litLam(TX.tower_b),tow_c:litLam(TX.tower_c),
+  col_up:tintMat(TX.colonial_up,TX.colonial_up_m,WIN_RECT.up),col_gf:tintMat(TX.colonial_gf,TX.colonial_gf_m,WIN_RECT.gf),
+  col2_up:tintMat(TX.colonial2_up,TX.colonial2_up_m,WIN_RECT.up),col2_gf:tintMat(TX.colonial2_gf,TX.colonial2_gf_m,WIN_RECT.gf),
+  worn_up:tintMat(TX.worn_up,TX.worn_up_m,WIN_RECT.up),worn_gf:tintMat(TX.worn_gf,TX.worn_gf_m,WIN_RECT.gf),
+  mod_up:tintMat(TX.modern_up,TX.modern_up_m,WIN_RECT.mup),mod_gf:tintMat(TX.modern_gf,TX.modern_gf_m,WIN_RECT.mgf),
+  tow_a:litLam(TX.tower_a,14,8,0,0),tow_b:litLam(TX.tower_b,16,10,0,0),tow_c:litLam(TX.tower_c,6,6,.5,.6),
   roof_tile:lam(TX.roof_tiles),roof_flat:lam(TX.roof_flat),
   stone:lam(TX.stone_tile),coral:lam(TX.coral_wall),coralS:lam(TX.coral_stone),
   plain:new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),
@@ -978,7 +992,7 @@ function building(bd,idx){let [h,flags,name,pts]=bd;if(TCW.skipMap&&TCW.skipMap.
     ring(pts,top,top+1.2,.3,col);flatRoof(pts,top+1.2,'roof_flat',WHITE,6);
     // penthouse block
     if(ar>500){const s=.55,p2=[];for(let i=0;i<pts.length;i+=2)p2.push(cx+(pts[i]-cx)*s,cz+(pts[i+1]-cz)*s);band(p2,top+1.2,top+5,'plain',col,0,1,1,false);flatRoof(p2,top+5,'roof_flat',WHITE,6)}
-    addSolidPoly(pts);return}
+    addSolidPoly(pts).top=top;return}
   let style,col;
   if(centro){style=r2<.5?'col':'col2';col=colA[Math.floor(r*colA.length)]}
   else if(getse){style=r2<.6?'worn':'col2';col=colG[Math.floor(r*colG.length)]}
@@ -996,7 +1010,7 @@ function building(bd,idx){let [h,flags,name,pts]=bd;if(TCW.skipMap&&TCW.skipMap.
   ring(pts,top-.05,top+.35,.22,TRIMC);
   const pitched=colonial&&(centro||getse||r<.4)&&gableRoof(pts,top+.35,'plain',C);
   if(!pitched){ring(pts,top+.35,top+.9,0,C,'plain');flatRoof(pts,top+.5,colonial?'roof_tile':'roof_flat',WHITE,colonial?2.2:6)}
-  addSolidPoly(pts);
+  addSolidPoly(pts).top=top;   // la altura del alero: los faroles de pared se cuelgan por debajo
   // wooden balconies on the upper floors of colonial facades that face a street
   if(colonial&&floors>0&&(centro||getse))for(let i=0;i<n;i++){const j=(i+1)%n,ax=pts[i*2],az=pts[i*2+1],bx=pts[j*2],bz=pts[j*2+1];const L=Math.hypot(bx-ax,bz-az);if(L<3.5)continue;
     const ux=(bx-ax)/L,uz=(bz-az)/L,nx=uz,nz=-ux;const mods=Math.max(.5,Math.round(L/4)/2),scale=L/(mods*8);
@@ -1126,7 +1140,7 @@ const WALL_TOP=9,WALL_RINGS=[],GARITAS=[];
         const c0=shade(TUN,PR[k][1]<gy+1.5?.75:1),c1=shade(TUN,PR[k+1][1]<gy+1.5?.75:1);
         triO(b,[P0,P1,Q1],[[ua,0],[ua+seg,0],[ua+seg,len]],[c0,c1,c1],want);triO(b,[P0,Q1,Q0],[[ua,0],[ua+seg,len],[ua,len]],[c0,c1,c0],want);ua+=seg}
       // que no se pueda atravesar la muralla por los lados del túnel
-      for(const sg of [-1,1]){const l0=sg*hw,l1=sg*(hw+1.6);addSolidPoly([c.x+vx*l0,c.z+vz*l0,qx+vx*l0,qz+vz*l0,qx+vx*l1,qz+vz*l1,c.x+vx*l1,c.z+vz*l1])}}
+      for(const sg of [-1,1]){const l0=sg*hw,l1=sg*(hw+1.6);addSolidPoly([c.x+vx*l0,c.z+vz*l0,qx+vx*l0,qz+vz*l0,qx+vx*l1,qz+vz*l1,c.x+vx*l1,c.z+vz*l1]).muralla=true}}
     // caras
     for(const e of E){const gates=G[e.i].sort((a,b)=>a.lo-b.lo),want=[-e.nx,0,-e.nz],k0=.82+.3*hash(ri*31+e.i,7);
       const solid=[];let s=0;for(const g of gates){if(g.lo>s)solid.push([s,g.lo]);s=g.hi}if(s<e.L)solid.push([s,e.L]);
@@ -1136,7 +1150,7 @@ const WALL_TOP=9,WALL_RINGS=[],GARITAS=[];
         triO(b,[a0,a1,m1],[[u0,y0/4],[u1,y0/4],[u1,ys/4]],[cB,cB,cM],want);triO(b,[a0,m1,m0],[[u0,y0/4],[u1,ys/4],[u0,ys/4]],[cB,cM,cM],want);
         triO(b,[m0,m1,t1],[[u0,ys/4],[u1,ys/4],[u1,y1/4]],[cM,cM,cT],want);triO(b,[m0,t1,t0],[[u0,ys/4],[u1,y1/4],[u0,y1/4]],[cM,cT,cT],want);
         // colisión: franja maciza detrás de la cara (no más que el grueso de la muralla)
-        let dd=Math.min(7,e.th-.2);if(window.CENTRO)dd=CENTRO.franja(mx,mz,dd);if(dd>0)addSolidPoly([a0[0],a0[2],a1[0],a1[2],a1[0]+e.nx*dd,a1[2]+e.nz*dd,a0[0]+e.nx*dd,a0[2]+e.nz*dd]);
+        let dd=Math.min(7,e.th-.2);if(window.CENTRO)dd=CENTRO.franja(mx,mz,dd);if(dd>0)addSolidPoly([a0[0],a0[2],a1[0],a1[2],a1[0]+e.nx*dd,a1[2]+e.nz*dd,a0[0]+e.nx*dd,a0[2]+e.nz*dd]).muralla=true;
         // prado del foso al pie de la cara de afuera, hasta la calle, el agua, un edificio o una plaza
         if(e.out){const ext=[s0,s1].map(sv=>{const fx=e.ax+e.dx*sv,fz=e.az+e.dz*sv;let d=0;for(;d<26;d+=1){const x=fx-e.nx*(d+1),z=fz-e.nz*(d+1);
             if(solidAt(x,z)||isWater(x,z)&&(d>=20||isWater(x-e.nx*14,z-e.nz*14)))break;const r=nearestRoad(x,z,12);if(r&&r.d<(r.s.w||4)/2+1)break;let sq=false;for(const P of SQ)if(inPoly(P,x,z)){sq=true;break}if(sq)break}return d});
@@ -3026,6 +3040,15 @@ function construirSitios(){
   if(items.length)instChunks(sg,new THREE.MeshLambertMaterial({vertexColors:true}),items,'lamp',true);
   for(const st of MAPICONS)if(st.k==='stop'&&hash(Math.round(st.x),Math.round(st.z))<.7)LATER.push(()=>{const n=1+Math.floor(hash(Math.round(st.z),3)*3);for(let i=0;i<n;i++){const q=lc(st.x,st.z,st.yaw,-1+i,-.25);stayAt(rand()<.15?'vendor':'local',q[0],q[1],st.yaw,i===0?'':'hips')}});
 })();
+/* edificios reales de OpenStreetMap en el resto de la ciudad (ciudad-osm.js): cada uno queda asignado a la calle más cercana
+   (así se construye, puede ser local y sirve de casa) y, donde ya hay muchos, no se inventan casas */
+const RB=(function(){const O=CD.OSM;if(!O||!O.bld)return null;const C=50,grid=new Map(),dens=new Map(),all=[];
+  O.bld.forEach((b,i)=>{if(TCW.skipBld&&TCW.skipBld.has(i))return;const pts=b[2];let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9,cx=0,cz=0;const n=pts.length/2;
+    for(let k=0;k<pts.length;k+=2){x0=Math.min(x0,pts[k]);x1=Math.max(x1,pts[k]);z0=Math.min(z0,pts[k+1]);z1=Math.max(z1,pts[k+1]);cx+=pts[k];cz+=pts[k+1]}cx/=n;cz/=n;
+    const o={i,lv:b[0],kind:b[1],pts,x0,z0,x1,z1,cx,cz,ar:Math.abs(signedArea(pts))};all.push(o);
+    for(let a=Math.floor(x0/C);a<=Math.floor(x1/C);a++)for(let c=Math.floor(z0/C);c<=Math.floor(z1/C);c++){const k=a*100000+c;let L=grid.get(k);if(!L){L=[];grid.set(k,L)}L.push(o)}
+    const dk=Math.floor(cx/100)*100000+Math.floor(cz/100);dens.set(dk,(dens.get(dk)||0)+o.ar)});
+  return{all,grid,dens,C,ready:false}})();
 /* ---------- palms and trees (instanced) ---------- */
 const PALMS=XPALMS,TREES=XTREES;let TREEG=null;
 (function(){
@@ -3054,6 +3077,8 @@ const PALMS=XPALMS,TREES=XTREES;let TREEG=null;
     for(let r=1;r<=6&&!q;r+=.5)for(let k=0;k<16;k++){const a=k/16*TAU,px=x+Math.sin(a)*r,pz=z+Math.cos(a)*r;
       if(onLand(px,pz)&&!solidAt(px,pz)&&!onCarriage(px,pz,.8)&&!inSpecial(px,pz)&&!NOPALM.some(p=>inPoly(p,px,pz))&&!(TORRE_FX.plaza&&inPoly(TORRE_FX.plaza,px,pz))&&!PALMS.some(t=>dist2(t[0],t[1],px,pz)<5)&&!TREES.some(t=>dist2(t[0],t[1],px,pz)<5)){q=[px,pz];break}}
     if(q){A[i][0]=q[0];A[i][1]=q[1]}else A.splice(i,1)}
+  // ni dentro de un edificio real de OpenStreetMap (se levantan después, al acercarse, y la palma le saldría por el techo)
+  for(const A of [PALMS,TREES])for(let i=A.length-1;i>=0;i--)if(realBuiltAt(A[i][0],A[i][1]))A.splice(i,1);
   const o=new THREE.Object3D();
   // palm: gently curved trunk + crown of drooping fronds
   const trunk=new THREE.CylinderGeometry(.2,.32,9,5,4,true);trunk.translate(0,4.5,0);{const pa=trunk.attributes.position;for(let i=0;i<pa.count;i++){const y=pa.getY(i);pa.setX(i,pa.getX(i)+Math.pow(y/9,2)*.9)}trunk.computeVertexNormals()}
@@ -3086,16 +3111,28 @@ const PALMS=XPALMS,TREES=XTREES;let TREEG=null;
 })();
 // street lamps along the avenues and colonial lanterns
 (function(){const L=[];MAP.roads.forEach(r=>{const [ty,ow,lanes,,name,p]=r;if(ty>2)return;const rw=roadW(ty,ow,lanes,name);let acc=10;for(let i=0;i<p.length-2;i+=2){const ax=p[i],az=p[i+1],bx=p[i+2],bz=p[i+3],len=Math.hypot(bx-ax,bz-az);if(len<1)continue;const dx=(bx-ax)/len,dz=(bz-az)/len;
-  for(let s=acc;s<len;s+=34){const off=rw/2+.8;const x=ax+dx*s-dz*off,z=az+dz*s+dx*off;if(onLand(x,z)&&!solidAt(x,z)&&!onCarriage(x,z,.45))L.push([x,z,Math.atan2(dz,-dx)])}acc=(acc-len)%34;if(acc<0)acc+=34}});
+  for(let s=acc;s<len;s+=34){const off=rw/2+.8;const x=ax+dx*s-dz*off,z=az+dz*s+dx*off;const yaw=Math.atan2(dz,-dx),hx=x+Math.sin(yaw)*2,hz=z+Math.cos(yaw)*2;
+    if(onLand(x,z)&&!solidAt(x,z)&&!onCarriage(x,z,.45)&&!realBuiltAt(x,z)&&!solidAt(hx,hz)&&!realBuiltAt(hx,hz))L.push([x,z,yaw])}acc=(acc-len)%34;if(acc<0)acc+=34}});
   const g=new THREE.CylinderGeometry(.09,.13,8,6);g.translate(0,4,0);const a=new THREE.BoxGeometry(.12,.12,2.2);a.translate(0,7.9,1);const h=new THREE.BoxGeometry(.5,.18,.8);h.translate(0,7.8,2);
   const P=[];[g,a,h].forEach(q=>P.push(...q.toNonIndexed().attributes.position.array));const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));lg.computeVertexNormals();
   window.__LAMPS=L;instChunks(lg,mat('#5d6266'),L.map(([x,z,yaw])=>({x,z,m:place(x,ground(x,z)+.15,z,0,yaw,0)})),'lamp',false);
-  // wall lanterns every ~14 m on both sides of the streets of the walled city, Getsemaní and San Diego
+  // wall lanterns every ~14 m on both sides of the streets of the walled city, Getsemaní and San Diego, hung from the facades:
+  // from the edge of the street it looks for the first wall (a building, not a tree or a bench) up to 7 m away, on the side it is due
+  // and otherwise on the other one, and hangs 0.5 m in front of it (the arm reaches the wall); with no wall (a plaza, a park, a lot) there is none.
+  // Not on the city walls: their footprint is the foot of the sloped stone, which at 4 m is already a metre further back
+  const wallAt=(x,z)=>{const a=sgrid.get(skey(Math.floor(x/CELL),Math.floor(z/CELL)));if(!a)return false;for(const s of a)if(!s.muralla&&s.x1-s.x0>3&&s.z1-s.z0>3&&x>s.x0&&x<s.x1&&z>s.z0&&z<s.z1&&inPoly(s.pts,x,z))return s;return null};
+  const hang=(mx,mz,nx,nz,e)=>{if(wallAt(mx+nx*e,mz+nz*e))return null;let t0=e,t1=-1;for(let t=e+.25;t<=e+7;t+=.25){if(wallAt(mx+nx*t,mz+nz*t)){t1=t;break}t0=t}if(t1<0)return null;
+    for(let k=0;k<6;k++){const t=(t0+t1)/2;if(wallAt(mx+nx*t,mz+nz*t))t1=t;else t0=t}const t=t1-.5;if(t<e-.5)return null;
+    const x=mx+nx*t,z=mz+nz*t;if(!onLand(x,z)||solidAt(x,z))return null;
+    // under the eaves of a one-storey house it hangs lower (its top half a metre below the eave); on a wall lower than 3.4 m, none
+    const wl=wallAt(mx+nx*t1,mz+nz*t1),gy=ground(x,z),dy=wl&&wl.top!==undefined?Math.min(0,wl.top-.5-(gy+4.38)):0;if(dy<-1.3)return null;
+    return[x,z,Math.atan2(-nx,-nz),dy]};
   const W=[];MAP.roads.forEach(r=>{const [ty,,,,,p]=r;if(ty<3||ty>6)return;let acc=6;for(let i=0;i<p.length-2;i+=2){const ax=p[i],az=p[i+1],bx=p[i+2],bz=p[i+3],len=Math.hypot(bx-ax,bz-az);if(len<1)continue;const dx=(bx-ax)/len,dz=(bz-az)/len;
-    for(let s2=acc;s2<len;s2+=14){const mx=ax+dx*s2,mz=az+dz*s2;if(!inCentro(mx,mz))continue;const sd=(Math.floor(s2/14)%2)?1:-1;const off=RW[ty]/2+2.3;const x=mx-dz*off*sd,z=mz+dx*off*sd;if(onLand(x,z))W.push([x,z,Math.atan2(-dz*sd,dx*sd)])}acc=(acc-len)%14;if(acc<0)acc+=14}});
+    for(let s2=acc;s2<len;s2+=14){const mx=ax+dx*s2,mz=az+dz*s2;if(!inCentro(mx,mz))continue;const sd=(Math.floor(s2/14)%2)?1:-1;
+      const q=hang(mx,mz,-dz*sd,dx*sd,RW[ty]/2)||hang(mx,mz,dz*sd,-dx*sd,RW[ty]/2);if(q&&!W.some(w=>dist2(w[0],w[1],q[0],q[1])<6))W.push(q)}acc=(acc-len)%14;if(acc<0)acc+=14}});
   const lb=new THREE.BoxGeometry(.28,.42,.28);lb.translate(0,4.1,0);const la=new THREE.BoxGeometry(.06,.06,.5);la.translate(0,4.35,-.25);const LP=[];[lb,la].forEach(q=>LP.push(...q.toNonIndexed().attributes.position.array));
   const lgg=new THREE.BufferGeometry();lgg.setAttribute('position',new THREE.Float32BufferAttribute(LP,3));lgg.computeVertexNormals();
-  window.__LANTERNS=W;instChunks(lgg,mat('#1d1b18'),W.map(([x,z,yaw])=>({x,z,m:place(x,ground(x,z),z,0,yaw,0)})),'lamp',false)})();
+  window.__LANTERNS=W;instChunks(lgg,mat('#1d1b18'),W.map(([x,z,yaw,dy])=>({x,z,m:place(x,ground(x,z)+dy,z,0,yaw,0)})),'lamp',false)})();
 /* ---------- la bahía de Cartagena: buques fondeados (todos con la proa al alisio del noreste, como en la realidad) ---------- */
 const ANCHORED=(function(){const out=[];
   const S=(x,z,yaw)=>(a,b,y)=>[x+Math.sin(yaw)*a+Math.cos(yaw)*b,y,z+Math.cos(yaw)*a-Math.sin(yaw)*b];
@@ -3130,16 +3167,10 @@ const OSMD=(function(){const C=100,m=new Map();for(const b of MAP.buildings){con
   return(x,z)=>{const i=Math.floor(x/C),j=Math.floor(z/C);let s=0;for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)s+=m.get(a*100000+b)||0;return s/90000}})();
 const NOFILL=new Set(['Centro Histórico','San Diego','Getsemaní','La Matuna','Bocagrande','El Laguito','Castillogrande','Cerro de La Popa']);
 function osmSolidAt(x,z){const a=sgrid.get(skey(Math.floor(x/CELL),Math.floor(z/CELL)));if(!a)return false;for(const s of a)if(!s.proc&&x>s.x0&&x<s.x1&&z>s.z0&&z<s.z1&&inPoly(s.pts,x,z))return true;return false}
-/* edificios reales de OpenStreetMap en el resto de la ciudad (ciudad-osm.js): cada uno queda asignado a la calle más cercana
-   (así se construye, puede ser local y sirve de casa) y, donde ya hay muchos, no se inventan casas */
-const RB=(function(){const O=CD.OSM;if(!O||!O.bld)return null;const C=50,grid=new Map(),dens=new Map(),all=[];
-  O.bld.forEach((b,i)=>{if(TCW.skipBld&&TCW.skipBld.has(i))return;const pts=b[2];let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9,cx=0,cz=0;const n=pts.length/2;
-    for(let k=0;k<pts.length;k+=2){x0=Math.min(x0,pts[k]);x1=Math.max(x1,pts[k]);z0=Math.min(z0,pts[k+1]);z1=Math.max(z1,pts[k+1]);cx+=pts[k];cz+=pts[k+1]}cx/=n;cz/=n;
-    const o={i,lv:b[0],kind:b[1],pts,x0,z0,x1,z1,cx,cz,ar:Math.abs(signedArea(pts))};all.push(o);
-    for(let a=Math.floor(x0/C);a<=Math.floor(x1/C);a++)for(let c=Math.floor(z0/C);c<=Math.floor(z1/C);c++){const k=a*100000+c;let L=grid.get(k);if(!L){L=[];grid.set(k,L)}L.push(o)}
-    const dk=Math.floor(cx/100)*100000+Math.floor(cz/100);dens.set(dk,(dens.get(dk)||0)+o.ar)});
-  return{all,grid,dens,C,ready:false}})();
 function realSolidAt(x,z){if(!RB)return false;const a=RB.grid.get(Math.floor(x/RB.C)*100000+Math.floor(z/RB.C));if(!a)return false;for(const o of a)if(x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1&&inPoly(o.pts,x,z))return true;return false}
+// is (x,z) inside a real OpenStreetMap building that the barrios will raise (those inside a place built by hand are left out)? Those buildings
+// go up only when the player comes near, so whatever is put along the streets at the start (lamps, palms, trees) has to ask here
+function realBuiltAt(x,z){if(!RB)return false;const a=RB.grid.get(Math.floor(x/RB.C)*100000+Math.floor(z/RB.C));if(!a)return false;for(const o of a)if(x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1&&inPoly(o.pts,x,z)&&!inSpecial(o.cx,o.cz))return true;return false}
 function realDens(x,z){if(!RB)return 0;const i=Math.floor(x/100),j=Math.floor(z/100);let s=0;for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)s+=RB.dens.get(a*100000+b)||0;return s/90000}
 const REALBY=new Map(),REALORPH=new Map();
 function realLot(o,q){const P=o.pts,n=P.length/2,h=CD.hashI(o.i,77),h2=CD.hashI(o.i,78);
@@ -4833,23 +4864,24 @@ skyDome.renderOrder=-10;skyDome.frustumCulled=false;scene.add(skyDome);
 const stars=(function(){const P=[];for(let i=0;i<900;i++){const u=rand()*TAU,v=Math.acos(rand()*.95);P.push(Math.cos(u)*Math.sin(v)*.98,Math.cos(v)*.98,Math.sin(u)*Math.sin(v)*.98)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));const m=new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false});
   const p=new THREE.Points(g,m);p.renderOrder=-9;p.frustumCulled=false;skyDome.add(p);return p})();
-// lit windows at night: dark interiors on colonial/modern facades, random panes on towers
-function nightWindows(m,isTower){const prev=m.onBeforeCompile;m.onBeforeCompile=s=>{if(prev)prev(s);s.uniforms.night=NIGHT;
-  s.fragmentShader='uniform float night;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-  {float lum=dot(texelColor.rgb,vec3(.3,.59,.11));vec2 cl=floor(vUv*vec2(${isTower?'6.0,7.0':'2.0,1.0'}));float rr=fract(sin(dot(cl,vec2(12.9898,78.233)))*43758.5453);
-   ${isTower?'float w=step(rr,.62)*smoothstep(.75,.35,lum);':'float w=step(lum,.125)*step(rr,.62)*(1.0-step(.3,tintM));'}
-   totalEmissiveRadiance+=vec3(1.0,.74,.42)*w*night*1.2;}`)}}
-['col_up','col_gf','col2_up','col2_gf','worn_up','worn_gf','mod_up','mod_gf'].forEach(k=>nightWindows(MATS[k],false));['tow_a','tow_b','tow_c'].forEach(k=>nightWindows(MATS[k],true));
+// (the lit windows of the facades and towers are drawn by their own materials: tintMat and litLam)
 const glowTex=(function(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,240,200,.8)');r.addColorStop(1,'rgba(255,200,120,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 function glowPoints(n,color,size){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(n*3),3));const m=new THREE.PointsMaterial({map:glowTex,color,size,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
   const p=new THREE.Points(g,m);p.frustumCulled=false;scene.add(p);return p}
-const lampGlow=(function(){const L=window.__LAMPS||[];const p=glowPoints(L.length,0xffd9a0,8.5);const a=p.geometry.attributes.position;L.forEach(([x,z,yaw],i)=>a.setXYZ(i,x+Math.sin(yaw)*2,ground(x,z)+7.65,z+Math.cos(yaw)*2));a.needsUpdate=true;return p})();
-const lanternGlow=(function(){const L=window.__LANTERNS||[];const p=glowPoints(L.length,0xffc27a,4.2);const a=p.geometry.attributes.position;L.forEach(([x,z],i)=>a.setXYZ(i,x,ground(x,z)+4.1,z));a.needsUpdate=true;return p})();
+// the glow of the street lamps and lanterns goes in the same 'lamp' tiles as the lamps, so it is hidden with them (no lights floating in the air
+// beyond the distance where the poles are drawn)
+function glowTiles(P,color,size){const m=new THREE.PointsMaterial({map:glowTex,color,size,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});const G=new Map();
+  for(const q of P){const k=Math.floor(q[0]/TILE)+'|'+Math.floor(q[2]/TILE);let a=G.get(k);if(!a){a=[];G.set(k,a)}a.push(q[0],q[1],q[2])}
+  for(const [k,a] of G){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));g.computeBoundingSphere();const p=new THREE.Points(g,m);scene.add(p);
+    const [tx,tz]=k.split('|').map(Number);tiles.push({m:p,x:(tx+.5)*TILE,z:(tz+.5)*TILE,cat:'lamp'})}
+  return{material:m}}
+const lampGlow=glowTiles((window.__LAMPS||[]).map(([x,z,yaw])=>[x+Math.sin(yaw)*2,ground(x,z)+7.65,z+Math.cos(yaw)*2]),0xffd9a0,8.5);
+const lanternGlow=glowTiles((window.__LANTERNS||[]).map(([x,z,,dy])=>[x,ground(x,z)+dy+4.1,z]),0xffc27a,4.2);
 const lightPools=(function(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,214,150,1)');gr.addColorStop(.45,'rgba(255,190,120,.45)');gr.addColorStop(1,'rgba(255,170,100,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);
   const m=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-8,fog:false});
   const geo=new THREE.PlaneGeometry(1,1);geo.rotateX(-Math.PI/2);const items=[];
   for(const [x,z,yaw] of (window.__LAMPS||[])){const px=x+Math.sin(yaw)*2,pz=z+Math.cos(yaw)*2;items.push({x:px,z:pz,m:place(px,standY(px,pz)+.03,pz,0,0,0,13,1,13)})}
-  for(const [x,z,yaw] of (window.__LANTERNS||[])){const px=x+Math.sin(yaw+Math.PI)*1.2,pz=z+Math.cos(yaw+Math.PI)*1.2;items.push({x:px,z:pz,m:place(px,standY(px,pz)+.03,pz,0,0,0,8,1,8)})}
+  for(const [x,z,yaw] of (window.__LANTERNS||[])){const px=x+Math.sin(yaw)*1.2,pz=z+Math.cos(yaw)*1.2;items.push({x:px,z:pz,m:place(px,standY(px,pz)+.03,pz,0,0,0,8,1,8)})}
   const out=instChunks(geo,m,items,'lamp',false);out.forEach(t=>{t.m.receiveShadow=false;t.m.renderOrder=2});return m})();
 const placeGlow=(function(){const n=Math.max(1,XGLOW.length),p=glowPoints(n,0xffffff,9);const col=new Float32Array(n*3),a=p.geometry.attributes.position;XGLOW.forEach((q,i)=>{a.setXYZ(i,q[0],q[1],q[2]);const c=new THREE.Color(q[3]);if(q[4]<.5)c.multiplyScalar(q[4]*2);col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b});
   p.geometry.setAttribute('color',new THREE.Float32BufferAttribute(col,3));p.material.vertexColors=true;a.needsUpdate=true;return p})();
@@ -5070,7 +5102,7 @@ function downPose(p,dt){p.down-=dt;const k=p.down>1?Math.min(1,(5-p.down)*5):Mat
 
 /* ---------- calle viva: locales, interiores, radio, postes, semáforos, grupos de gente ---------- */
 const NIGHTMATS=[];
-const EX=window.EXTRA({VK,camNext,outer:(x,z)=>!(x>CD.OSMR[0]&&x<CD.OSMR[2]&&z>CD.OSMR[1]&&z<CD.OSMR[3]),THREE,scene,camera,renderer,player,PPL,buildCharacter,archetype,animate,ground,onLand,solidAt,inPoly,signedArea,nearestRoad,onCarriage,roadW,GRAPH,RW,RLIFT,MAP,LM,zoneName,inCentro,isBoca,
+const EX=window.EXTRA({VK,camNext,outer:(x,z)=>!(x>CD.OSMR[0]&&x<CD.OSMR[2]&&z>CD.OSMR[1]&&z<CD.OSMR[3]),THREE,scene,camera,renderer,player,PPL,buildCharacter,archetype,animate,ground,onLand,solidAt,realBuiltAt,inPoly,signedArea,nearestRoad,onCarriage,roadW,GRAPH,RW,RLIFT,MAP,LM,zoneName,inCentro,isBoca,
   toast,fmt,chime,crash,tone,crime,policeNear,isTouch,rand,pick,rr,hash,dist2,clamp,lerp,angLerp,instChunks,place,tiles,TILE,ALLP,LOWEND,heroSpec:HERO_SPEC,nightMats:NIGHTMATS,
   get NIGHT(){return NIGHT},get Q(){return Q},standY,getMoney:()=>money,setMoney:n=>{money=Math.max(0,Math.round(n));$('money').textContent=fmt(money)},getH:()=>gameH,setH:h=>{gameH=((h%24)+24)%24},getAC:()=>AC,getOut:()=>COMP,isMuted:()=>muted});
 EX.init();money=60000;$('money').textContent=fmt(money);
