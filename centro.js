@@ -8,7 +8,7 @@ const TAU=Math.PI*2,PI=Math.PI;
 // el borde de la muralla hacia la ciudad que en OpenStreetMap son Las Bóvedas: 23 tramos de unos 6 m, uno por bóveda
 const BOV={a:[323.2,-856.5],b:[210.3,-782.2],D:4.1};
 
-function preparar(MAP,SIT,SIT_SKIP,CHURCH_NAMES,ground){prepararCoches(MAP,SIT,SIT_SKIP);prepararInquisicion(MAP,SIT,SIT_SKIP);prepararBaluarte(MAP,SIT);prepararTeatro(MAP,SIT,SIT_SKIP);prepararAduana(MAP,SIT,SIT_SKIP);SIT.push({n:'Getsemaní',k:'centro',m:'getsemani',x:400,z:280});SIT.push({n:'India Catalina',k:'centro',m:'india',x:0,z:0});
+function preparar(MAP,SIT,SIT_SKIP,CHURCH_NAMES,ground){prepararCoches(MAP,SIT,SIT_SKIP);prepararInquisicion(MAP,SIT,SIT_SKIP);prepararBaluarte(MAP,SIT);prepararTeatro(MAP,SIT,SIT_SKIP);prepararAduana(MAP,SIT,SIT_SKIP);if(window.MUELLE)MUELLE.preparar(MAP,SIT,SIT_SKIP,{dentro,saltar});if(window.CAMELLON)CAMELLON.preparar(MAP,SIT,{dentro});SIT.push({n:'Getsemaní',k:'centro',m:'getsemani',x:400,z:280});SIT.push({n:'India Catalina',k:'centro',m:'india',x:0,z:0});
   // la muralla se retira para dejar el portal de Las Bóvedas en su línea real
   const [ax,az]=BOV.a,[bx,bz]=BOV.b,L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,nx=uz,nz=-ux;let k=0;
   for(const w of MAP.walls)for(let i=0;i<w.length;i+=2){const dx=w[i]-ax,dz=w[i+1]-az,t=dx*ux+dz*uz,o=dx*nx+dz*nz;if(t>-.5&&t<L+.5&&Math.abs(o)<1){w[i]-=nx*BOV.D;w[i+1]-=nz*BOV.D;k++}}
@@ -46,6 +46,8 @@ const calada=(THREE,w,h,ar)=>{const sh=poli(THREE,[-w,0,w,0,w,h,-w,h]);for(const
 const cruz=(THREE,put,y,k,col)=>{put(new THREE.BoxGeometry(.13*k,1.6*k,.13*k),col,0,y+.8*k,0,0,'plain');put(new THREE.BoxGeometry(.9*k,.13*k,.13*k),col,0,y+1.1*k,0,0,'plain')};
 const costillas=(THREE,put,R,y,ky,n,t,col)=>{for(let i=0;i<n;i++)put(new THREE.TorusGeometry(R,t,5,10,PI/2),col,0,y,0,i/n*TAU,null,[1,ky,1])};
 
+// avisa a la cámara que hay techo sobre un tramo del marco e: de s0 a s1 y de o0 a o1, a la altura y
+function cubierto(H,e,s0,s1,o0,o1,y){if(!H.techo)return;const q=H.fP(e,(s0+s1)/2,(o0+o1)/2),a=H.fP(e,0,0),b=H.fP(e,1,0);H.techo(q[0],q[1],b[0]-a[0],b[1]-a[1],Math.abs(s1-s0)/2,Math.abs(o1-o0)/2,y)}
 // tapa de una galería con un arco: ocupa de s0 a s1 y de o=O a 0, con el arco centrado en c (el dibujo queda en el plano o–y)
 function costado(H,K,s0,s1,O,HT,c,w,sp,col){const {THREE}=H,h=poli(THREE,[O,0,0,0,0,HT,O,HT]);h.holes.push(arco(THREE,c,w,.02,sp));
   const g=new THREE.ExtrudeGeometry(h,{depth:s1-s0,bevelEnabled:false,curveSegments:10});g.rotateY(-PI/2);g.translate(s1,0,0);H.geoInto('plainLit',g,K.C(col),H.fM(K.e,K.gy));H.fsolid(K.e,s0,s1,c+w/2,0);H.fsolid(K.e,s0,s1,O,c-w/2)}
@@ -60,6 +62,7 @@ function bovedas(H){const {THREE,fr,fP,ground,colObj,addSpecial,fsolid,flatPoly,
     kx(sh,-.8,0,Y);kx(marco(THREE,c,AW,SP,SP,.17),0,.07,W);kb(c-.1,c+.1,SP+AW/2+.1,SP+AW/2+.62,0,.12,W)}
   for(let i=0;i<=N;i++){const a=Math.max(0,i*p-(p-AW)/2),b=Math.min(L,i*p+(p-AW)/2);kb(a-.07,b+.07,SP-.2,SP,-.87,.1,W);kb(a-.05,b+.05,0,.5,-.85,.06,YS);fsolid(e,a,b,-.8,0);
     kb(i*p-.17,i*p+.17,6.55,7.45,-.42,-.06,W);cuerpo(i*p,-.24)(new THREE.ConeGeometry(.3,.42,4),W,0,7.66,0,PI/4)}
+  cubierto(H,e,0,L,PB,-.4,gy+CIE-1.35);cubierto(H,e,0,L,-.8,0,gy+SP+AW/2);
   // costados: un arco en cada punta de la galería
   for(const [s0,s1] of [[-.35,0],[L,L+.35]])costado(H,K,s0,s1,PB-.4,HT,-1.9,2.1,SP,Y);
   // cornisa doble, antepecho y cubierta
@@ -287,7 +290,7 @@ function coches(H,s){const {THREE,fr,fP,fM,ccw,band,ring,flatRoof,flatPoly,geoIn
     const K=kit(H,e,gy),{kb,kx}=K,top=GF+(h.fl-1)*FL,n=Math.max(1,Math.round(L/3.3)),p=L/n,AW=Math.min(2.5,p*.74),SP=2.45,alto=h.mad===null;
     band(R,gy-1.5,gy+GF,'plainLit',claro(h.col,.96),gy,5,5,false);band(P,gy+GF,gy+top,'col_up',C,gy+GF,FL,8,true);kb(0,L,GF,top,-.1,.05,h.col);addSolidPoly(R);addSpecial(P);
     // la galería: cielo raso con vigas, piso de ladrillo y un farol por tramo
-    kb(0,L,GF-.14,GF+.02,-HONDO-.05,-.3,'#e9dfc6');for(let q=.4;q<L;q+=.8)kb(q-.06,q+.06,GF-.28,GF-.14,-HONDO,-.6,CAFE);
+    cubierto(H,e,0,L,-HONDO,-.3,gy+GF-.8);cubierto(H,e,0,L,-.6,0,gy+SP+AW/2);kb(0,L,GF-.14,GF+.02,-HONDO-.05,-.3,'#e9dfc6');for(let q=.4;q<L;q+=.8)kb(q-.06,q+.06,GF-.28,GF-.14,-HONDO,-.6,CAFE);
     flatPoly([...fP(e,0,-HONDO-.1),...fP(e,L,-HONDO-.1),...fP(e,L,.25),...fP(e,0,.25)],'plaza',.235,2.2,colObj('#f0c0a0'));
     for(let j=0;j<n;j++){const c=(j+.5)*p,a=j*p,b=a+p,sh=new THREE.Shape();sh.moveTo(a,0);sh.lineTo(c-AW/2,0);sh.lineTo(c-AW/2,SP);sh.absarc(c,SP,AW/2,PI,0,true);sh.lineTo(c+AW/2,0);sh.lineTo(b,0);sh.lineTo(b,GF);sh.lineTo(a,GF);sh.lineTo(a,0);
       kx(sh,-.6,.05,h.col);if(alto||h.fl===3)kx(marco(THREE,c,AW,SP,SP,.15),.05,.11,BLANCO);
@@ -486,6 +489,7 @@ function cafe(H,s){const {THREE,fr,fP,geoInto,place,colObj,ground,flatRoof,addSo
     for(const j of [-1,1])T([-ex,ya,j*ez,-ex/k,0],[ex,ya,j*ez,ex/k,0],[xr,yb,0,xr/k,sl],[-ex,ya,j*ez,-ex/k,0],[xr,yb,0,xr/k,sl],[-xr,yb,0,-xr/k,sl]);for(const i of [-1,1])T([i*ex,ya,-ez,-ez/k,0],[i*ex,ya,ez,ez/k,0],[i*xr,yb,0,0,sl]);
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Pp,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geoInto('roof_tile',g,H.WHITE);
     b(2*xr+.4,.25,.35,'#c4562f',cx,5.9,cz);b(2*ex,.12,.1,MA,cx,3.14,cz-ez);b(2*ex,.12,.1,MA,cx,3.14,cz+ez)}
+  if(H.techo)H.techo(cx,cz,1,0,hx+1.2,hz+1.2,y1+3);
   // muro del oriente con el nombre y la cocina; barra en U hacia el mar
   b(.3,2.75,2*hz-1.6,'#f1ead9',cx+hx-.4,0,cz,0,'plainLit');addSolidPoly(rectPts(cx+hx-.4,cz,.4,2*hz-1.6,0));
   b(.8,1.08,5.6,MA,cx-1.2,0,cz);b(1.05,.08,5.9,'#ede4d0',cx-1.25,1.08,cz);for(const j of [-1,1]){b(4,1.08,.7,MA,cx+.9,0,cz+j*2.8);b(4.1,.08,.9,'#ede4d0',cx+.9,1.08,cz+j*2.8)}addSolidPoly(rectPts(cx+.6,cz,4.4,6.3,0));
@@ -683,7 +687,7 @@ function aduana(H,s){const {THREE,fr,fP,ccw,minG,band,ring,flatRoof,flatPoly,col
   const N=13,p=(ADU.s1-ADU.s0)/N,AW=2.42,SP=2.45,cx=i=>ADU.s0+(i+.5)*p;for(let i=0;i<N;i++){const c=cx(i),a=ADU.s0+i*p,h=poli(THREE,[a,SP,a,GF,a+p,GF,a+p,SP,c+AW/2,SP]);const q=new THREE.Shape();q.moveTo(a,SP);q.lineTo(c-AW/2,SP);q.absarc(c,SP,AW/2,PI,0,true);q.lineTo(a+p,SP);q.lineTo(a+p,GF);q.lineTo(a,GF);q.lineTo(a,SP);kx(q,-.62,.05,BL);kx(marco(THREE,c,AW+.24,SP,SP,.07),.05,.09,'#d6d0c2');
     if(i%3===1){const f=fP(e,c,-1.8);kb(c-.13,c+.13,3.3,3.7,-1.93,-1.67,'#ffeec2','plain');kb(c-.02,c+.02,3.7,GF,-1.82,-1.78,'#24211e','plain');XGLOW.push([f[0],gy+3.4,f[1],0xffd79a,.24])}}
   for(let i=0;i<=N;i++){const c=ADU.s0+i*p,t=cuerpo(c,-.29),PI1=cl('#e0cfa8',1.45);t(new THREE.CylinderGeometry(.27,.31,1.95,14),PI1,0,1.22,0,0,'coralLit');t(new THREE.CylinderGeometry(.42,.44,.3,14),'#cdbb92',0,.15,0);t(new THREE.CylinderGeometry(.43,.29,.26,14),'#d8c69e',0,2.24,0);t(new THREE.BoxGeometry(.86,.14,.8),'#d8c69e',0,2.4,0);const q=fP(e,c,-.29);addSolidPoly(rectPts(q[0],q[1],.55,.55,0))}
-  kb(ADU.s0,ADU.s1,0,GF,-ADU.D-.02,-ADU.D+.03,BL);kb(ADU.s0,ADU.s1,GF-.16,GF,-ADU.D,-.55,'#d8cdb4');for(let q=ADU.s0+.4;q<ADU.s1;q+=.85)kb(q-.06,q+.06,GF-.32,GF-.16,-ADU.D,-.6,NEG);
+  cubierto(H,e,ADU.s0,ADU.s1,-ADU.D,-.3,gy+GF-.85);cubierto(H,e,ADU.s0,ADU.s1,-.6,0,gy+SP+AW/2);kb(ADU.s0,ADU.s1,0,GF,-ADU.D-.02,-ADU.D+.03,BL);kb(ADU.s0,ADU.s1,GF-.16,GF,-ADU.D,-.55,'#d8cdb4');for(let q=ADU.s0+.4;q<ADU.s1;q+=.85)kb(q-.06,q+.06,GF-.32,GF-.16,-ADU.D,-.6,NEG);
   for(let a=ADU.s0;a<ADU.s1;a+=9.75){const b=Math.min(ADU.s1,a+9.75);flatPoly([...fP(e,a,-ADU.D),...fP(e,b,-ADU.D),...fP(e,b,.5),...fP(e,a,.5)],'walk',.12,3,colObj('#cfc0a8'))}
   {const B=kit(H,e,gy);for(let i=0;i<N;i++){const c=cx(i),o=-ADU.D-.02,m=B.kb;if(i===6){m(c-1,c+1,0,3.05,o,o+.14,'#d8c69e');m(c-.8,c+.8,.02,2.85,o+.14,o+.18,'#3a1c1a')}else if(i%2===0){m(c-.72,c+.72,.05,2.5,o,o+.1,RJ);m(c-.02,c+.02,.05,2.5,o+.1,o+.12,'#4a1216','plain')}else{m(c-.6,c+.6,.95,2.35,o,o+.1,RJ);for(let q=-.45;q<.5;q+=.18)m(c+q-.02,c+q+.02,1.02,2.28,o+.1,o+.14,'#4a1216','plain')}}}
   // los tres balcones rojos de balaustres blancos, con puertas de arco y banderas
@@ -729,5 +733,5 @@ function aduana(H,s){const {THREE,fr,fP,ccw,minG,band,ring,flatRoof,flatPoly,col
   for(let i=0;i<5;i++){const [x,z]=fP(e,14+i*7.5,-1.7);if(i%2)LATER.push(()=>stayAt(i>2?'tourist':'local',x,z,e.yaw+(i%3-1)*.6,'hips'))}
   const l=H.LM.find(l=>l.name==='Plaza de la Aduana');H.icon('star',...fP(e,30,2),s.n);window.__aduana={gy,L,e:[e.lx,e.lz,e.yaw],bolas:bo,destino:l&&solidAt(l.mx,l.mz)}}
 
-const M={bovedas,catedral,claver,coches,inquisicion,cafe,aduana,india:indiaPlaza,teatro,getsemani:(H,s)=>window.GETSEMANI&&GETSEMANI.construir(H,s)};
+const M={bovedas,catedral,claver,coches,inquisicion,cafe,aduana,india:indiaPlaza,teatro,getsemani:(H,s)=>window.GETSEMANI&&GETSEMANI.construir(H,s),pegasos:(H,s)=>MUELLE.pegasos(H,s),camellon:(H,s)=>CAMELLON.construir(H,s),convenciones:(H,s,P)=>MUELLE.convenciones(Object.assign({kit},H),s,P)};
 return{ventas,sillares,india,alto,franja,recorte,preparar,construir:(H,s,P)=>M[s.m](H,s,P)}})();
