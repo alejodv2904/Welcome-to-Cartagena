@@ -7,7 +7,7 @@ const TAU=Math.PI*2,PI=Math.PI;
 // el borde de la muralla hacia la ciudad que en OpenStreetMap son Las Bóvedas: 23 tramos de unos 6 m, uno por bóveda
 const BOV={a:[323.2,-856.5],b:[210.3,-782.2],D:4.1};
 
-function preparar(MAP,SIT,SIT_SKIP,CHURCH_NAMES,ground){prepararCoches(MAP,SIT,SIT_SKIP);prepararInquisicion(MAP,SIT,SIT_SKIP);
+function preparar(MAP,SIT,SIT_SKIP,CHURCH_NAMES,ground){prepararCoches(MAP,SIT,SIT_SKIP);prepararInquisicion(MAP,SIT,SIT_SKIP);prepararBaluarte(MAP,SIT);
   // la muralla se retira para dejar el portal de Las Bóvedas en su línea real
   const [ax,az]=BOV.a,[bx,bz]=BOV.b,L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,nx=uz,nz=-ux;let k=0;
   for(const w of MAP.walls)for(let i=0;i<w.length;i+=2){const dx=w[i]-ax,dz=w[i+1]-az,t=dx*ux+dz*uz,o=dx*nx+dz*nz;if(t>-.5&&t<L+.5&&Math.abs(o)<1){w[i]-=nx*BOV.D;w[i+1]-=nz*BOV.D;k++}}
@@ -334,8 +334,10 @@ function coches(H,s){const {THREE,fr,fP,fM,ccw,band,ring,flatRoof,flatPoly,geoIn
   H.addLM(s.n,...fP(e0,40,2),12,0,...fP(e0,40,1));icon('star',...fP(e0,40,1),s.n);
   window.__coches={gy:ground(...fP(e0,40,2)),e:[e0.lx,e0.lz,e0.yaw],L:e0.L,puestos:np,bancas:nb,arboles:na,bolas:bo}}
 
-// comprar en los puestos de dulces (se llama cuando ya existe EX)
-function ventas({EX,isTouch}){DULCES.forEach(([x,z],i)=>EX.SPOTS.push({x,z,r:1.15,prompt:()=>(isTouch()?'Toca Entrar':'F')+' · dulces típicos',act:()=>EX.openMenuAt({label:'Portal de los Dulces',menu:'dulces'})}))}
+// comprar en los puestos de dulces y en la barra del Café del Mar, de 5 p.m. a 2 a.m. (se llama cuando ya existe EX)
+function ventas({EX,isTouch,getH,toast}){const abierto=()=>{const h=getH();return h>=17||h<2};
+  for(const [x,z] of BARRA)EX.SPOTS.push({x,z,r:2,prompt:()=>abierto()?(isTouch()?'Toca Entrar':'F')+' · pedir en el Café del Mar':'Café del Mar · cerrado (abre a las 5:00 p.m.)',act:()=>abierto()?EX.openMenuAt({label:'Café del Mar',menu:'cafemar'}):toast('El Café del Mar abre a las 5:00 p.m., para ver el atardecer',2000)});
+  DULCES.forEach(([x,z],i)=>EX.SPOTS.push({x,z,r:1.15,prompt:()=>(isTouch()?'Toca Entrar':'F')+' · dulces típicos',act:()=>EX.openMenuAt({label:'Portal de los Dulces',menu:'dulces'})}))}
 
 /* Palacio de la Inquisición y Plaza de Bolívar: el palacio blanco con la portada barroca de piedra coralina, las rejas y los balcones largos de
    madera; el parque con su verja de pilares amarillos, los jardines con setos, árboles altos, fuentes, bancas y el Bolívar a caballo */
@@ -435,5 +437,85 @@ function inquisicion(H,s,P){const {THREE,fr,fP,fM,ccw,minG,band,ring,flatRoof,fl
     for(const a of [.8,3.95])XGLOW.push([x+Math.sin(a)*3.6,y+.4,z+Math.cos(a)*3.6,0xffd08a,.28])}
   window.__inq={gy,e:[e.lx,e.lz,e.yaw],parque:C0,bancas:BAN.length,sentados:ng,arboles:nt,palmas:np}}
 
-const M={bovedas,catedral,claver,coches,inquisicion};
-return{ventas,preparar,construir:(H,s,P)=>M[s.m](H,s,P)}})();
+/* Café del Mar, sobre el Baluarte de Santo Domingo (su planta real en el anillo de muralla de mapa.js). Es el único baluarte al que se sube:
+   por la rampa que viene de la Playa de la Artillería. ALTO da la altura del piso en la rampa y arriba; franja y recorte adelgazan los muros
+   macizos de la muralla y abren el pretil en la llegada de la rampa. Así era el café hasta 2024, cuando el Distrito recuperó el baluarte */
+const BAL={cara:[[-529.1,-193.1],[-538.7,-187.5],[-536.6,-175.9],[-546,-170.3],[-584.5,-214.4],[-545.6,-260.5],[-537.4,-256.5],[-539.3,-245.6],[-527.9,-241]],
+  sur:[-514.5,-241],esq:[-522.3,-216.7],norte:[-513,-193],pie:[-491.4,-214.9],W:4.4,y0:0,y1:null};
+BAL.piso=[...BAL.cara,BAL.sur,BAL.esq,BAL.norte].flat();
+const aRecta=(x,z,a,b)=>{const ex=b[0]-a[0],ez=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*ex+(z-a[1])*ez)/(ex*ex+ez*ez)));return Math.hypot(a[0]+ex*t-x,a[1]+ez*t-z)};
+const aCara=(x,z)=>{let d=1e9;for(let i=0;i<BAL.cara.length-1;i++)d=Math.min(d,aRecta(x,z,BAL.cara[i],BAL.cara[i+1]));return d};
+const RAM=(()=>{const [ax,az]=BAL.pie,[bx,bz]=BAL.esq,L=Math.hypot(bx-ax,bz-az);return{L,ux:(bx-ax)/L,uz:(bz-az)/L}})();
+function alto(x,z){if(BAL.y1===null||x>-490||x<-586||z>-169||z<-262)return null;
+  const dx=x-BAL.pie[0],dz=z-BAL.pie[1],t=dx*RAM.ux+dz*RAM.uz;if(t>=0&&t<RAM.L+3&&Math.abs(-dx*RAM.uz+dz*RAM.ux)<=BAL.W/2+.1)return BAL.y0+(BAL.y1-BAL.y0)*Math.min(1,t/RAM.L);
+  return dentro(BAL.piso,x,z)?BAL.y1:null}
+// grueso del muro macizo detrás de cada cara de la muralla (0: sin muro, donde llega la rampa)
+function franja(x,z,dd){if(x>-512||z>-168||z<-262)return dd;if(Math.hypot(x-BAL.esq[0],z-BAL.esq[1])<3.6)return 0;if(aCara(x,z)<.6)return Math.min(dd,3.4);
+  return z>-241&&z<-193&&Math.min(aRecta(x,z,BAL.sur,BAL.esq),aRecta(x,z,BAL.esq,BAL.norte))<1?Math.min(dd,2.6):dd}
+// tramo [t0,t1] de pretil que queda en un lado, sin el paso de la rampa
+function recorte(ax,az,bx,bz,L){const c=(x,z)=>Math.hypot(x-BAL.esq[0],z-BAL.esq[1])<1,g=(BAL.W/2+.45)/L;return[c(ax,az)?g:0,c(bx,bz)?1-g:1]}
+function prepararBaluarte(MAP,SIT){if(!MAP.walls.some(w=>dentro(w,-555,-215)))return;SIT.push({n:'Café del Mar',k:'centro',m:'cafe',x:-540,z:-210});
+  const l=MAP.landmarks.find(l=>l[0]==='Café del Mar');if(l){l[1]=BAL.pie[0]+1.6;l[2]=BAL.pie[1]}}
+
+function cafe(H,s){const {THREE,fr,fP,geoInto,place,colObj,ground,flatRoof,addSolidPoly,fsolid,rectPts,XGLOW,LATER,stayAt,box,cyl,hash,icon,ctex,signAt,WALL_RINGS,LM}=H;
+  const R=WALL_RINGS.find(q=>dentro(q.p,-555,-215));if(!R)return;const y1=R.y1+.02,y0=ground(...BAL.pie)+.05;
+  // la rampa: macizo de piedra, piso de ladrillo, pretiles y bolardos al pie
+  const e=fr(...BAL.pie,...BAL.esq,null),inv=Math.hypot(e.lx-BAL.pie[0],e.lz-BAL.pie[1])>.1,L=e.L,K=kit(H,e,0),X=t=>inv?L-t:t,PI1=cl('#d8c9a6',1.35),W=BAL.W/2;
+  const perfil=(d0,d1)=>poli(THREE,[X(0),y0+d0,X(L),y1+d0,X(L+3),y1+d0,X(L+3),y1+d1,X(L),y1+d1,X(0),y0+d1]);
+  K.kx(poli(THREE,[X(0),y0-1.5,X(L+.4),y0-1.5,X(L+.4),y1-.08,X(L),y1-.08,X(0),y0-.08]),-W-.4,W+.4,PI1,'coralS');K.kx(perfil(-.1,-.01),-W,W,'#c58d72','stone');
+  for(let t=1;t<L;t+=1.5){const y=y0+(y1-y0)*t/L;K.kb(Math.min(X(t),X(t+.14)),Math.max(X(t),X(t+.14)),y-.05,y+.035,-W,W,'#a9765f','plain')}
+  for(const k of [-1,1]){const o=k*(W+.2);K.kx(perfil(-.1,.85),o-.2,o+.2,PI1,'coralS');K.kx(perfil(.85,1),o-.27,o+.27,'#efe4cc');fsolid(e,Math.min(X(0),X(L+2.4)),Math.max(X(0),X(L+2.4)),o-.2,o+.25)}
+  for(const o of [-1.5,0,1.5]){const q=fP(e,X(-.5),o),y=ground(...q);cyl(.15,.18,.85,'#3a3632',q[0],y+.45,q[1],10);cyl(.05,.17,.15,'#3a3632',q[0],y+.95,q[1],10);addSolidPoly(rectPts(q[0],q[1],.32,.32,0))}
+  for(const [q,l] of [[W+2.5,H.addSpecial],[W+5,p=>H.NOPALM.push(p)]])l(H.ccw([...fP(e,X(-3),-q),...fP(e,X(L),-q),...fP(e,X(L),q),...fP(e,X(-3),q)]));   // sin locales ni árboles encima
+  // muros del paso: lo que franja quitó a los lados de la rampa
+  for(const b of [BAL.sur,BAL.norte]){const c=BAL.esq,l=Math.hypot(b[0]-c[0],b[1]-c[1]),ux=(b[0]-c[0])/l,uz=(b[1]-c[1])/l,p=t=>[c[0]+ux*t,c[1]+uz*t],a=p(W+.35),d=p(7);addSolidPoly(H.ccw([...a,...d,d[0]-2.6,d[1],a[0]-2.6,a[1]]))}
+  BAL.y0=y0;BAL.y1=y1;
+  // vallas de hierro donde el baluarte sigue hacia las cortinas de muralla
+  for(const [a,b] of [[BAL.cara[0],BAL.norte],[BAL.cara[8],BAL.sur]]){const f=fr(...a,...b,null),F=kit(H,f,y1);for(let q=.6;q<f.L;q+=.32)F.kb(q-.025,q+.025,0,1.25,-.025,.025,'#26231f','plain');for(const y of [.15,1.12])F.kb(0,f.L,y,y+.07,-.035,.035,'#26231f','plain');fsolid(f,0,f.L,-.25,.25)}
+
+  // el quiosco: pilares de ladrillo, techo de teja a cuatro aguas, la barra con sus botellas
+  const cx=-540,cz=-209,hx=7.6,hz=5,LA='#b5705a',MA='#5e3a22',b=(w,h,d,col,x,y,z,yaw,mk)=>box(w,h,d,col,x,y1+y+h/2,z,yaw,mk);
+  for(const i of [-1,-.33,.33,1])for(const j of [-1,1]){const x=cx+i*(hx-.4),z=cz+j*(hz-.4);b(.75,2.9,.75,LA,x,0,z,0,'plainLit');b(.95,.25,.95,'#e8dcc2',x,2.75,z,0,'plainLit');addSolidPoly(rectPts(x,z,.75,.75,0))}
+  b(2*hx,.3,.35,MA,cx,2.95,cz-hz+.4);b(2*hx,.3,.35,MA,cx,2.95,cz+hz-.4);for(let x=-hx+.4;x<=hx-.3;x+=1.44)b(.16,.22,2*hz,MA,cx+x,3.2,cz);b(2*hx-.8,.08,2*hz-.8,'#8d6a48',cx,3.42,cz);
+  {const ex=hx+1.2,ez=hz+1.2,ya=y1+3.2,yb=y1+6,xr=ex-ez,k=2.2,sl=Math.hypot(ez,yb-ya)/k,Pp=[],U=[],T=(...t)=>{for(const [x,y,z,u,v] of t){Pp.push(x+cx,y,z+cz);U.push(u,v)}};
+    for(const j of [-1,1])T([-ex,ya,j*ez,-ex/k,0],[ex,ya,j*ez,ex/k,0],[xr,yb,0,xr/k,sl],[-ex,ya,j*ez,-ex/k,0],[xr,yb,0,xr/k,sl],[-xr,yb,0,-xr/k,sl]);for(const i of [-1,1])T([i*ex,ya,-ez,-ez/k,0],[i*ex,ya,ez,ez/k,0],[i*xr,yb,0,0,sl]);
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Pp,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geoInto('roof_tile',g,H.WHITE);
+    b(2*xr+.4,.25,.35,'#c4562f',cx,5.9,cz);b(2*ex,.12,.1,MA,cx,3.14,cz-ez);b(2*ex,.12,.1,MA,cx,3.14,cz+ez)}
+  // muro del oriente con el nombre y la cocina; barra en U hacia el mar
+  b(.3,2.75,2*hz-1.6,'#f1ead9',cx+hx-.4,0,cz,0,'plainLit');addSolidPoly(rectPts(cx+hx-.4,cz,.4,2*hz-1.6,0));
+  b(.8,1.08,5.6,MA,cx-1.2,0,cz);b(1.05,.08,5.9,'#ede4d0',cx-1.25,1.08,cz);for(const j of [-1,1]){b(4,1.08,.7,MA,cx+.9,0,cz+j*2.8);b(4.1,.08,.9,'#ede4d0',cx+.9,1.08,cz+j*2.8)}addSolidPoly(rectPts(cx+.6,cz,4.4,6.3,0));
+  b(.4,2.3,4.4,MA,cx+4.6,0,cz);{const BT=['#2e7d32','#b7772a','#c62828','#e7e3d4','#1f5fa8','#f0b429','#6a1b9a'];for(let f=0;f<3;f++){b(.5,.06,4.3,'#d8c39a',cx+4.3,.85+f*.5,cz);for(let i=0;i<19;i++)cyl(.045,.055,.3,BT[(i*5+f*3)%7],cx+4.2,y1+1.06+f*.5,cz-2+i*.22,6)}}addSolidPoly(rectPts(cx+4.6,cz,.7,4.4,0));
+  for(let i=-2;i<=2;i++){const x=cx-2.35,z=cz+i*1.15;cyl(.2,.2,.07,'#c9a36a',x,y1+.76,z,12);cyl(.03,.03,.74,'#4a4744',x,y1+.37,z,6);cyl(.17,.17,.03,'#4a4744',x,y1+.03,z,10)}
+  BARRA.push([cx-3,cz]);LATER.push(()=>stayAt('vendor',cx-.2,cz,-PI/2,''));
+  {const t=ctex(512,128,(g,w,h)=>{g.fillStyle='#f6f1e4';g.fillRect(0,0,w,h);g.fillStyle='#1f5f86';g.textAlign='center';g.textBaseline='middle';g.font='italic 700 74px Georgia,serif';g.fillText('Café del Mar',w/2,h*.46,w-40);g.fillRect(90,h*.82,w-180,4)});signAt(t,cx+hx-.22,y1+2.05,cz,PI/2,3.6,.9);signAt(t,cx-hx-.05,y1+3.05,cz,-PI/2,2.6,.62)}
+  for(const [i,j] of [[-.66,-1],[.66,1],[-.66,1],[.66,-1],[0,0]])XGLOW.push([cx+i*hx,y1+2.7,cz+j*(hz-1),0xffc983,.45]);
+
+  // banderas de Colombia y de Cartagena
+  const asta=(x,z)=>{cyl(.05,.08,7.5,'#d9d9d6',x,y1+3.75,z,8);cyl(.1,.1,.12,'#c9a23a',x,y1+7.55,z,8);cyl(.35,.45,.4,'#cdbf9f',x,y1+.2,z,12);addSolidPoly(rectPts(x,z,.8,.8,0))};
+  asta(-571,-214.6);b(2.6,.8,.05,'#fcd116',-572.35,6.5,-214.6);b(2.6,.4,.05,'#003893',-572.35,6.1,-214.6);b(2.6,.4,.05,'#ce1126',-572.35,5.7,-214.6);
+  asta(-552,-196);b(2.4,1.6,.04,'#c8102e',-553.25,5.7,-196);b(1.7,1.05,.07,'#fcd116',-553.25,5.97,-196);b(1,.6,.1,'#00843d',-553.25,6.2,-196);b(.22,.22,.13,'#ffffff',-553.25,6.39,-196);
+  // cañones de hierro en las troneras de las dos caras que miran al mar
+  let nc=0;const ocup=[[cx,cz,10],[-571,-214.6,1.6],[-552,-196,1.6]];
+  for(const [a,c] of [[BAL.cara[3],BAL.cara[4]],[BAL.cara[4],BAL.cara[5]]]){const l=Math.hypot(c[0]-a[0],c[1]-a[1]),ux=(c[0]-a[0])/l,uz=(c[1]-a[1])/l;let nx=uz,nz=-ux;if(dentro(BAL.piso,(a[0]+c[0])/2+nx*3,(a[1]+c[1])/2+nz*3)){nx=-nx;nz=-nz}const yw=Math.atan2(nx,nz);
+    for(let t=9;t<l-7;t+=9){const x=a[0]+ux*t-nx*5.2,z=a[1]+uz*t-nz*5.2,pt=(g,col,lx,y,lz,rx,rz)=>geoInto('plain',g,colObj(col),place(x+Math.cos(yw)*lx+Math.sin(yw)*lz,y1+y,z-Math.sin(yw)*lx+Math.cos(yw)*lz,rx||0,yw,rz||0));
+      pt(new THREE.CylinderGeometry(.14,.23,2.5,12),'#2b2a28',0,.78,.45,PI/2);pt(new THREE.CylinderGeometry(.19,.19,.14,12),'#2b2a28',0,.78,1.65,PI/2);pt(new THREE.SphereGeometry(.13,8,6),'#2b2a28',0,.78,-.9);for(const k of [-1,1]){pt(new THREE.BoxGeometry(.14,.45,1.7),MA,k*.3,.42,-.1);for(const q of [-.65,.5])pt(new THREE.CylinderGeometry(.22,.22,.12,12),'#4a2c1c',k*.44,.22,q,0,PI/2)}
+      addSolidPoly(rectPts(x,z,1.1,2.2,yw));ocup.push([x,z,1.7]);nc++}}
+
+  // las mesas mirando al mar: sillas claras, parasoles blancos y salas bajas con cojines hacia la punta
+  let nm=0,ng=0;const CO=['#2f86a8','#f0b429','#e4572e','#f6f1e4'];
+  for(let x=-575;x<=-526;x+=4.3)for(let z=-250;z<=-176;z+=4.3){const zz=z+(Math.round((x+575)/4.3)%2)*2.1;if(!dentro(BAL.piso,x,zz)||aCara(x,zz)<6.6||x>-549&&Math.abs(zz-cz)<11||x>-534||ocup.some(q=>Math.hypot(q[0]-x,q[1]-zz)<q[2]+1.7))continue;
+    const sala=x<-566,h1=hash(Math.round(x*3),Math.round(zz*3));nm++;
+    if(sala){b(.9,.36,.9,MA,x,0,zz);b(1,.05,1,'#ede4d0',x,.36,zz);for(const k of [-1,1]){b(.8,.4,1.9,'#f6f1e4',x+.15,0,zz+k*1.55,PI/2);b(1.9,.45,.2,'#f6f1e4',x+.15,.4,zz+k*1.95);b(.4,.36,.14,CO[(nm+k+4)%4],x-.35,.42,zz+k*1.78);b(.4,.36,.14,CO[(nm+k+5)%4],x+.6,.42,zz+k*1.78)}addSolidPoly(rectPts(x,zz,1,1,0))}
+    else{cyl(.5,.5,.05,'#ede4d0',x,y1+.74,zz,16);cyl(.05,.05,.72,'#4a4744',x,y1+.36,zz,6);cyl(.3,.3,.04,'#4a4744',x,y1+.02,zz,12);addSolidPoly(rectPts(x,zz,.8,.8,0));
+      for(const a of [0,PI/2,PI]){const sa=Math.sin(a+PI/4),ca=Math.cos(a+PI/4),px=x+sa*.95,pz=zz+ca*.95,A=a+PI/4;b(.5,.06,.48,'#f6f1e4',px,.44,pz,A);b(.5,.42,.05,'#f6f1e4',px+sa*.23,.52,pz+ca*.23,A);for(const k of [-1,1])b(.05,.46,.46,'#8a6a48',px+ca*k*.24,0,pz-sa*k*.24,A);
+        if(ng<18&&hash(Math.round(px*7),Math.round(pz*7))<.3){ng++;LATER.push(()=>{const p=stayAt(hash(Math.round(px),3)<.65?'tourist':'local',px,pz,A+PI,'sit');if(p){p.seat=.5;p.noFace=true}})}}}
+    if(h1<.5||sala){const o=sala?1.1:0;cyl(.035,.035,2.6,'#e9e4d8',x+o,y1+1.3,zz,6);geoInto('plain',new THREE.ConeGeometry(1.9,.65,8,1,true),colObj('#fbf8f0'),place(x+o,y1+2.75,zz,0,PI/8,0))}
+    else if(nm%3===0)XGLOW.push([x,y1+.95,zz,0xffc983,.2])}
+  for(const [x,z] of [[-550.5,-203],[-550.5,-215],[-530,-219],[-530,-199]]){cyl(.38,.28,.6,'#b5654a',x,y1+.3,z,12);for(let i=0;i<7;i++){const a=i/7*TAU;geoInto('plain',new THREE.ConeGeometry(.13,1.5,4),colObj('#3f7d35'),place(x+Math.sin(a)*.35,y1+1.15,z+Math.cos(a)*.35,Math.cos(a)*.5,0,-Math.sin(a)*.5))}addSolidPoly(rectPts(x,z,.7,.7,0))}
+  LATER.push(()=>stayAt('vendor',-551,-209,PI/2,''));
+  const l=LM.find(l=>l.name===s.n);if(l&&l.sprite)l.sprite.position.set(cx,y1+13,cz);icon('star',BAL.pie[0],BAL.pie[1],s.n);
+  window.__cafe={gy:y1,y0,e:[cx,cz,-PI/2],mesas:nm,sentados:ng,canones:nc}}
+const BARRA=[];
+
+const M={bovedas,catedral,claver,coches,inquisicion,cafe};
+return{ventas,alto,franja,recorte,preparar,construir:(H,s,P)=>M[s.m](H,s,P)}})();

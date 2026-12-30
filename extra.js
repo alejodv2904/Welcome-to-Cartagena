@@ -39,6 +39,7 @@ const MENUS={
 };
 // los puestos del Portal de los Dulces (centro.js)
 MENUS.dulces=[{n:'Cocada blanca',p:3000,e:25},{n:'Cocada de panela',p:3000,e:25},{n:'Panelitas de leche',p:4000,e:28},{n:'Alegría de coco y anís',p:3000,e:24},{n:'Bolitas de tamarindo',p:2500,e:18},{n:'Cubanitos',p:3500,e:22},{n:'Caballitos de papaya',p:4000,e:24},{n:'Muñequitas de leche',p:4000,e:26}];
+MENUS.cafemar=[{n:'Limonada de coco',p:14000,e:30},{n:'Cerveza fría',p:12000,e:8},{n:'Mojito',p:32000,e:10,msg:'¡Salud! Frente al mar sabe mejor'},{n:'Coctel de maracuyá',p:34000,e:12,msg:'¡Salud! Qué atardecer'},{n:'Ceviche de camarón',p:45000,e:60},{n:'Tabla de patacones',p:28000,e:55}];
 MENUS.mall_comidas=MENUS.fritos.concat(MENUS.restaurante.slice(0,2));
 // ropa caribeña: camiseta de la Selección, camisa de flores, bermuda, chanclas y gafas de sol
 MENUS.ropa.unshift({n:'Camiseta de la Selección',p:120000,o:{pat:'seleccion',top:'#fcd116',topReg:null,sleeve:1}},{n:'Camisa de flores',p:65000,o:{pat:'tropical',patC:'#1f9aa6,#1b5e20,#ff7043',top:'#1f9aa6',topReg:null,sleeve:1}},
