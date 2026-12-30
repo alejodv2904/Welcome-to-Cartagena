@@ -1,5 +1,6 @@
 /* Centro Histórico: Las Bóvedas, la Catedral de Santa Catalina y la Iglesia de San Pedro Claver, la Plaza de los Coches con el Portal de
-   los Dulces, y la Inquisición con la Plaza de Bolívar,
+   los Dulces, la Inquisición con la Plaza de Bolívar, el Café del Mar, la
+   India Catalina y el Teatro Heredia,
    modeladas a partir de fotos sobre su planta real de OpenStreetMap (mapa.js). index.html llama a preparar() antes de construir los edificios y la muralla, y a construir()
    desde construirSitios con sus herramientas (H). En cada fachada: s va de izquierda a derecha para quien la mira, o hacia afuera. */
 window.CENTRO=(function(){
@@ -7,7 +8,7 @@ const TAU=Math.PI*2,PI=Math.PI;
 // el borde de la muralla hacia la ciudad que en OpenStreetMap son Las Bóvedas: 23 tramos de unos 6 m, uno por bóveda
 const BOV={a:[323.2,-856.5],b:[210.3,-782.2],D:4.1};
 
-function preparar(MAP,SIT,SIT_SKIP,CHURCH_NAMES,ground){prepararCoches(MAP,SIT,SIT_SKIP);prepararInquisicion(MAP,SIT,SIT_SKIP);prepararBaluarte(MAP,SIT);
+function preparar(MAP,SIT,SIT_SKIP,CHURCH_NAMES,ground){prepararCoches(MAP,SIT,SIT_SKIP);prepararInquisicion(MAP,SIT,SIT_SKIP);prepararBaluarte(MAP,SIT);prepararTeatro(MAP,SIT,SIT_SKIP);SIT.push({n:'India Catalina',k:'centro',m:'india',x:0,z:0});
   // la muralla se retira para dejar el portal de Las Bóvedas en su línea real
   const [ax,az]=BOV.a,[bx,bz]=BOV.b,L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,nx=uz,nz=-ux;let k=0;
   for(const w of MAP.walls)for(let i=0;i<w.length;i+=2){const dx=w[i]-ax,dz=w[i+1]-az,t=dx*ux+dz*uz,o=dx*nx+dz*nz;if(t>-.5&&t<L+.5&&Math.abs(o)<1){w[i]-=nx*BOV.D;w[i+1]-=nz*BOV.D;k++}}
@@ -18,6 +19,10 @@ function preparar(MAP,SIT,SIT_SKIP,CHURCH_NAMES,ground){prepararCoches(MAP,SIT,S
     SIT.push({n,k:'centro',m,x,z,p});SIT_SKIP.push(p);CHURCH_NAMES[n]=[x,z,ground(x,z)+alto];
     const l=MAP.landmarks.find(l=>lm.test(l[0]));if(l){l[1]=fx;l[2]=fz}}}   // el punto del mapa y de los encargos, frente a la puerta
 
+// textura de sillares rosados, parejos y con juntas claras, del Teatro Heredia (5 m por repetición; index.html la pone en MATS.sillar)
+function sillares(THREE){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');let sd=9;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;g.fillStyle='#e9d9cc';g.fillRect(0,0,512,512);
+  const h=512/14,w=512/7;for(let f=0;f<14;f++)for(let k=-1;k<7;k++){const x=(k+(f%2)*.5)*w,v=R(),q=k<0?6:k;g.fillStyle=(f*7+q*3)%11===0?'#e6c98f':v<.25?'#dcae9d':v<.6?'#e3bdab':v<.85?'#e8c6b2':'#ecd3b6';g.fillRect(x+1.5,f*h+1.5,w-3,h-3);g.fillStyle='rgba(120,70,50,.12)';g.fillRect(x+1.5,(f+1)*h-4,w-3,2.5)}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t}
 // herramientas de una fachada: macizos de piedra, molduras, siluetas extruidas y cuerpos centrados (torres y cúpulas)
 function kit(H,e,gy){const {THREE,geoInto,place,colObj,fP,fM,band,flatRoof,ccw}=H;
   const C=c=>typeof c==='string'?colObj(c):c.isColor?c:colObj(c.c).multiplyScalar(c.k),V=(g,k)=>{const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*k,uv.getY(i)*k);return g};
@@ -517,5 +522,136 @@ function cafe(H,s){const {THREE,fr,fP,geoInto,place,colObj,ground,flatRoof,addSo
   window.__cafe={gy:y1,y0,e:[cx,cz,-PI/2],mesas:nm,sentados:ng,canones:nc}}
 const BARRA=[];
 
-const M={bovedas,catedral,claver,coches,inquisicion,cafe};
-return{ventas,alto,franja,recorte,preparar,construir:(H,s,P)=>M[s.m](H,s,P)}})();
+/* India Catalina, de Eladio Gil (1974), a partir de fotos de antes y después de la restauración de 2026: de pie, con los pies juntos, los brazos
+   abajo y la frente en alto; cinta con una sola pluma, dos trenzas y taparrabo de cordón y flecos. Pedestal octagonal de piedra sobre gradas.
+   La llama index.html (INDIA) antes que construirSitios; la plaza de alrededor va en indiaPlaza */
+const PED=3.8;   // alto del pedestal con las gradas
+function india({THREE,add}){
+  // piedra coralina pulida: losas claras con poros y juntas finas
+  const c=document.createElement('canvas');c.width=c.height=256;{const g=c.getContext('2d');let sd=5;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;g.fillStyle='#d9c69c';g.fillRect(0,0,256,256);
+    for(let i=0;i<60;i++){g.fillStyle=R()<.5?'rgba(255,244,214,.16)':'rgba(150,118,66,.1)';g.beginPath();g.ellipse(R()*256,R()*256,10+R()*34,6+R()*16,R()*3,0,TAU);g.fill()}
+    for(let i=0;i<420;i++){g.fillStyle=`rgba(96,72,38,${.15+R()*.4})`;g.beginPath();g.ellipse(R()*256,R()*256,.6+R()*2.2,.5+R()*1.2,R()*3,0,TAU);g.fill()}g.fillStyle='rgba(110,86,48,.55)';g.fillRect(0,0,256,2);g.fillRect(0,0,2,256)}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;const PIE=new THREE.MeshLambertMaterial({map:t});
+  // prisma octagonal de caras planas, con la textura en metros
+  const oct=(R,h,y,m)=>{const g=new THREE.CylinderGeometry(R/Math.cos(PI/8),R/Math.cos(PI/8),h,8).toNonIndexed(),P=g.attributes.position,U=g.attributes.uv;g.computeVertexNormals();const N=g.attributes.normal,q=1.35;
+    for(let i=0;i<P.count;i++){const nx=N.getX(i),nz=N.getZ(i);if(Math.abs(N.getY(i))>.5)U.setXY(i,P.getX(i)/q,P.getZ(i)/q);else U.setXY(i,(P.getX(i)*nz-P.getZ(i)*nx)/q,P.getY(i)/q)}add(g,PIE,0,y+h/2,0,0,PI/8,0)};
+  for(let i=0;i<4;i++)oct(7.6-i*.75,.17,i*.17);oct(1.6,PED-.78,.68);oct(1.66,.1,PED-.1);
+  add(new THREE.BoxGeometry(.7,.85,.05),new THREE.MeshPhongMaterial({color:'#5a3526',specular:0x553322}),0,PED-.85,1.62);for(let i=0;i<5;i++)add(new THREE.BoxGeometry(.46-(i%2)*.12,.04,.01),new THREE.MeshLambertMaterial({color:'#c79a62'}),0,PED-.6-i*.125,1.65);
+  // la figura mide 1,7 y va a escala 2
+  const BR=new THREE.MeshPhongMaterial({color:'#6e4329',specular:0x8a6038,shininess:38}),K=2,FP=[],FN=[],M=new THREE.Matrix4(),Q=new THREE.Quaternion();
+  // todas las piezas de la figura se juntan en una sola malla
+  const une=(g,x,y,z,rx,ry,rz)=>{M.compose(new THREE.Vector3(x,y,z),Q.setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(1,1,1));const n=g.index?g.toNonIndexed():g;n.applyMatrix4(M);for(const v of n.attributes.position.array)FP.push(v);for(const v of n.attributes.normal.array)FN.push(v)};
+  const A=(g,x,y,z,rx,ry,rz)=>{g.scale(K,K,K);une(g,x*K,PED+.1+y*K,z*K,rx,ry,rz)};
+  // superficie continua por anillos elípticos [y, x, z, rx, rz], suavizada entre anillo y anillo
+  const loft=(R,n)=>{n=n||22;const cr=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t),Q=[];
+    for(let i=0;i<R.length-1;i++)for(let k=0;k<4;k++){const a=R[Math.max(0,i-1)],b=R[i],c=R[i+1],d=R[Math.min(R.length-1,i+2)];Q.push(b.map((_,j)=>cr(a[j],b[j],c[j],d[j],k/4)))}Q.push(R[R.length-1]);
+    const P=[],I=[];for(const [y,x,z,a,b] of Q)for(let k=0;k<n;k++){const t=k/n*TAU;P.push(x+Math.sin(t)*a,y,z+Math.cos(t)*b)}
+    for(let i=0;i<Q.length-1;i++)for(let k=0;k<n;k++){const a=i*n+k,b=i*n+(k+1)%n;I.push(a,b,a+n,b,b+n,a+n)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2),2));g.setIndex(I);g.computeVertexNormals();return g};
+  const S=(a,b,c)=>{const p=Math.max(a,b,c)<.026;return new THREE.SphereGeometry(1,p?8:18,p?6:12).scale(a,b,c)};
+  A(S(.2,.05,.2),0,-.01,0);
+  for(const k of [-1,1]){
+    A(loft([[.02,k*.046,0,.036,.05],[.09,k*.046,-.012,.03,.036],[.2,k*.052,-.014,.038,.044],[.33,k*.058,-.016,.052,.058],[.42,k*.06,-.004,.046,.05],[.49,k*.063,.006,.049,.053],[.62,k*.072,.006,.069,.074],[.76,k*.083,.002,.086,.092],[.88,k*.084,-.004,.088,.1]]),0,0,0);
+    A(S(.034,.03,.085),k*.046,.022,.045);
+    // brazos
+    A(loft([[1.415,k*.15,-.008,.03,.03],[1.385,k*.182,-.008,.047,.05],[1.3,k*.204,-.01,.042,.049],[1.18,k*.216,-.012,.036,.042],[1.09,k*.222,-.006,.033,.037],[1,k*.226,.008,.034,.037],[.89,k*.222,.028,.024,.028],[.85,k*.219,.034,.021,.026]],16),0,0,0);
+    A(S(.023,.05,.034),k*.214,.805,.042,-.12,0,k*-.06);A(S(.011,.032,.012),k*.196,.81,.066,-.2);
+    // busto apenas insinuado, como parte del torso
+    A(S(.066,.062,.05),k*.066,1.255,.056);
+    // trenzas por delante de los hombros
+    for(let i=0;i<13;i++){const t=i/12,x=k*(.07+.022*Math.sin(t*PI)),y=1.56-t*.3,z=.015+.1*Math.min(1,t*1.5);A(S(.021-.005*t,.02,.02-.004*t),x+(i%2?.006:-.006),y,z,0,0,(i%2?.5:-.5))}
+    A(new THREE.CylinderGeometry(.013,.004,.045,8),k*.071,1.235,.117)}
+  A(loft([[.8,0,-.004,.13,.09],[.86,0,-.006,.168,.108],[.92,0,-.006,.174,.112],[.99,0,-.002,.155,.099],[1.08,0,.004,.122,.081],[1.17,0,.006,.126,.085],[1.27,0,.008,.144,.094],[1.35,0,.002,.158,.084],[1.4,0,-.006,.15,.066],[1.435,0,-.008,.088,.054],[1.465,0,-.004,.05,.048],[1.53,0,.004,.044,.045],[1.58,0,.01,.045,.048]],28),0,0,0);
+  // cabeza levantada: cara, mentón, nariz, labios, cejas, pelo recogido y cinta
+  const h=(g,x,y,z,rx,rz)=>{g.scale(K,K,K);const e=-.2,c=Math.cos(e),n=Math.sin(e);une(g,x*K,PED+.1+(1.6+y*c-z*n)*K,(.012+y*n+z*c)*K,(rx||0)+e,0,rz||0)};
+  h(S(.07,.094,.082),0,.012,.006);h(S(.046,.045,.05),0,-.05,.03);h(S(.018,.016,.016),0,-.082,.064);h(loft([[-.016,0,0,.013,.01],[0,0,.004,.013,.013],[.03,0,-.002,.007,.007]],10),0,-.008,.084);h(S(.021,.007,.008),0,-.04,.077);
+  for(const k of [-1,1]){h(S(.017,.007,.007),k*.028,.022,.076);h(S(.023,.005,.007),k*.028,.04,.079,0,k*-.12);h(S(.02,.018,.014),k*.036,-.018,.062);h(S(.02,.07,.045),k*.066,-.03,-.008)}
+  h(S(.078,.09,.088),0,.03,-.014);h(new THREE.TorusGeometry(.081,.0085,8,30).rotateX(PI/2).scale(1,1,1.1),0,.058,-.004,-.06);h(S(.05,.06,.035),0,-.05,-.07);
+  {const f=new THREE.Shape();f.moveTo(0,0);f.quadraticCurveTo(.034,.1,.026,.2);f.quadraticCurveTo(.016,.27,0,.3);f.quadraticCurveTo(-.024,.24,-.026,.17);f.quadraticCurveTo(-.028,.08,0,0);
+    h(new THREE.ExtrudeGeometry(f,{depth:.008,bevelEnabled:true,bevelSize:.003,bevelThickness:.003,bevelSegments:1,curveSegments:8}),.018,.085,.05,-.12,-.1);h(new THREE.CylinderGeometry(.003,.006,.31,6),.032,.24,.058,-.12,-.1)}
+  // taparrabo: cordón trenzado y flecos adelante y atrás
+  for(let i=0;i<44;i++){const a=i/44*TAU,x=Math.sin(a)*.172,z=Math.cos(a)*.111-.006;A(S(.0125,.01,.0125),x,.945+.012*Math.abs(Math.sin(a)),z)}
+  for(const q of [1,-1])for(let i=-5;i<=5;i++){const x=i*.0165,l=.15-Math.abs(i)*.013;A(loft([[-l,0,-q*l*.16,.004,.005],[-l*.5,0,-q*l*.03,.0095,.008],[0,0,0,.0085,.008]],8),x,.94,q*(.115-Math.abs(i)*.0016)-.006)}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(FP,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(FN,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(FP.length/3*2),2));add(G,BR,0,0,0)}
+
+function indiaPlaza(H,s){const {THREE,LM,ground,flatPoly,ccw,NOPALM,XPALMS,addSolidPoly,rectPts,box,XGLOW,solidAt,onLand,roadClear}=H,l=LM.find(l=>l.name==='India Catalina');if(!l)return;const {x,z}=l;
+  const oct=R=>ccw([...Array(8).keys()].flatMap(i=>{const a=(i+.5)*PI/4,q=R/Math.cos(PI/8);return[x+Math.sin(a)*q,z+Math.cos(a)*q].map(v=>Math.round(v*100)/100)}));
+  flatPoly(oct(14.5),'walk',.09,3,H.colObj('#d8cbb0'));flatPoly(oct(14.5).map((v,i)=>i%2?z+(v-z)*.72:x+(v-x)*.72),'plaza',.11,2.6,H.colObj('#e6b79a'));NOPALM.push(oct(14.5));
+  let nb=0;for(let i=0;i<8;i++){const a=(i+.5)*PI/4,p=[x+Math.sin(a)*17.5,z+Math.cos(a)*17.5];if(onLand(...p)&&!solidAt(...p)&&roadClear(p[0],p[1],1.5))XPALMS.push(p);
+    // bancas de concreto mirando al monumento, menos en el costado por donde se empieza el juego
+    const b=i*PI/4,q=[x+Math.sin(b)*12.6,z+Math.cos(b)*12.6];if(i===0||!onLand(...q)||!roadClear(q[0],q[1],1))continue;const y=ground(...q);box(2.6,.14,.6,'#e8ddc2',q[0],y+.52,q[1],b);for(const k of [-1,1])box(.35,.45,.5,'#cfc09c',q[0]+Math.cos(b)*k*.9,y+.24,q[1]-Math.sin(b)*k*.9,b);addSolidPoly(rectPts(q[0],q[1],2.7,.65,b));nb++}
+  for(const a of [.6,2.17,3.74,5.31])XGLOW.push([x+Math.sin(a)*4.6,ground(x,z)+1,z+Math.cos(a)*4.6,0xffd08a,.35]);
+  window.__india={gy:ground(x,z),e:[x,z,0],bancas:nb}}
+
+/* Teatro Heredia (Teatro Adolfo Mejía), de Luis Felipe Jaspe, 1911, frente a la Plaza de la Merced, a partir de fotos sobre su planta real: tres
+   cuerpos con el del centro salido; sillares rosados con esquinas y molduras amarillas, tres puertas de arco, balcones de balaustres, las
+   musas de mármol sobre sus pedestales, el ático con el letrero y el frontón curvo de 1911 */
+function prepararTeatro(MAP,SIT,SIT_SKIP){const b=MAP.buildings.find(b=>dentro(b[3],-220,-460));if(!b)return;saltar(SIT_SKIP,b[3]);const q=MAP.squares.find(p=>dentro(p,-259,-456));if(q)q.propia=1;
+  const l=MAP.landmarks.find(l=>l[0]==='Teatro Adolfo Mejía');if(l){l[0]='Teatro Heredia';l[1]=-248.9;l[2]=-461.6}   // el mismo lugar, con el nombre de la fachada y frente a la puerta
+  SIT.push({n:'Teatro Heredia',k:'centro',m:'teatro',x:-220,z:-460,p:b[3]})}
+
+function teatro(H,s,P){const {THREE,fr,fP,minG,band,ring,flatRoof,addSolidPoly,addSpecial,fsolid,edges,colObj,WHITE,solidAt,ground,ctex,smat,fmesh,XGLOW,XPALMS,box,rectPts,addLM,icon,roadClear}=H,{teja}=herrajes(H);
+  const e=fr(-245.6,-450.2,-246.9,-463.2,null),gy=Math.max(minG(P),ground(...fP(e,6.5,.6))+.02),K=kit(H,e,gy),{kb,kx,cuerpo}=K,L=e.L,c0=L/2,S0=-6.8,S1=L+6.4,A=-3.8;
+  const RS='#d9d2ca',AM='#cdab62',AO='#b8934a',BL='#dcd8ce',GR='#a5a198',MA='#c4c1b9',HL=11.4,HC=13.5;
+  band(P,minG(P)-1.5,gy+HL,'sillar',K.C(RS),gy,5,5,false);flatRoof(P,gy+HL,'roof_flat',colObj('#cfc6b4'),6);ring(P,gy+HL,gy+HL+.9,0,colObj('#cdaf9f'),'plainLit');ring(P,gy+HL-.45,gy+HL,.35,colObj(GR),'plainLit');addSolidPoly(P);addSpecial(P);
+  // techo de la sala: teja a dos aguas a lo largo
+  {const cs=(S0+S1)/2,W=9.5,y0=HL+.7,y1=HL+4.6;K.mass(cs-W,cs+W,-46,-7,HL-.2,y0,RS,'sillar');const g=[];for(const k of [-1,1])for(const t of [[cs+k*(W+.5),-46.5,y0,cs+k*(W+.5),-6.6,y0,cs,-6.6,y1],[cs+k*(W+.5),-46.5,y0,cs,-6.6,y1,cs,-46.5,y1]])g.push(t);
+    const PP=[],U=[];for(const t of g)for(let i=0;i<9;i+=3){PP.push(t[i],t[i+2],t[i+1]);U.push(t[i+1]/2.2,Math.abs(t[i]-cs)/2.2)}const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(PP,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));H.geoInto('roof_tile',G,WHITE,H.fM(e,gy));
+    for(const o of [-7,-46.2])kx(poli(THREE,[cs-W,y0,cs+W,y0,cs,y1-.25]),o,o+.2,'#cdaf9f')}
+  // piezas repetidas; o es el plano del muro
+  const curvo=(c,y,w,al)=>{const h=new THREE.Shape();h.moveTo(c-w/2,y);h.lineTo(c+w/2,y);h.quadraticCurveTo(c,y+2*al,c-w/2,y);return h},
+    fronton=(K,c,y,w,al,o,col)=>{K.kb(c-w/2-.08,c+w/2+.08,y-.14,y,o,o+.42,AM);K.kx(curvo(c,y,w,al),o,o+.16,col||AO);const h=curvo(c,y,w+.12,al+.1);h.holes.push(curvo(c,y+.02,w-.3,al-.13));K.kx(h,o,o+.4,AM);K.cuerpo(c,o+.24)(new THREE.SphereGeometry(.17,10,8),AM,0,y+al*.5,0,0,null,[1.3,1,.6])},
+    balaustres=(K,s0,s1,y,h,o0,o1,col)=>{K.kb(s0,s1,y,y+.12,o0,o1,col);K.kb(s0,s1,y+h-.13,y+h,o0,o1,col);const n=Math.max(2,Math.round((s1-s0)/.24)),m=(o0+o1)/2;for(let i=0;i<n;i++)K.cuerpo(s0+(s1-s0)*(i+.5)/n,m)(new THREE.CylinderGeometry(.045,.075,h-.25,6),col,0,y+h/2,0)},
+    ventana=(K,c,y,w,h,o)=>{K.kb(c-w/2-.2,c+w/2+.2,y-.1,y+h+.18,o,o+.13,AM);K.kb(c-w/2,c+w/2,y,y+h,o+.13,o+.16,BL);K.kb(c-.025,c+.025,y,y+h,o+.16,o+.19,'#c9c5b8','plain');for(let q=.12;q<h-.05;q+=.13)for(const k of [-1,1])K.kb(c+k*w*.25-w*.19,c+k*w*.25+w*.19,y+q,y+q+.03,o+.16,o+.18,'#cfcbbf','plain');
+      for(const k of [-1,1]){K.kb(c+k*(w/2+.12)-.13,c+k*(w/2+.12)+.13,y+h-.45,y+h+.2,o+.1,o+.34,AM)}fronton(K,c,y+h+.32,w+.75,.55,o);
+      // balcón de balaustres sobre ménsulas
+      const a=c-w/2-.32,b=c+w/2+.32;K.kb(a,b,y-.28,y-.1,o,o+.75,AM);balaustres(K,a,b,y-.1,.85,o+.55,o+.75,AM);for(const q of [a,b-.16]){K.kb(q,q+.16,y-.1,y+.75,o,o+.75,AM)}for(let i=0;i<4;i++){const q=a+.2+(b-a-.4)*i/3;K.kb(q-.09,q+.09,y-.62,y-.28,o,o+.5,AO);K.kb(q-.07,q+.07,y-.85,y-.62,o,o+.26,AM)}},
+    cadena=(K,s0,s1,y0,y1,o,d)=>{let i=0;for(let y=y0;y<y1-.1;y+=.46,i++){const w=i%2?.62:.4;K.kb(d<0?s0:s1-w,d<0?s0+w:s1,y,Math.min(y1,y+.42),o,o+.07,AM)}},   // sillares de esquina
+    cornisa=(K,s0,s1,y,o,q)=>{K.kb(s0-.1,s1+.1,y,y+.28,o,o+.22,GR);K.kb(s0-.3,s1+.3,y+.42,y+.62,o-.1,o+.55,GR);K.kb(s0-.2,s1+.2,y+.28,y+.42,o,o+.34,'#d6d2c6');const n=Math.round((s1-s0)/.34);if(q)for(let i=0;i<=n;i++){const x=s0+(s1-s0)*i/n;K.kb(x-.07,x+.07,y+.28,y+.42,o+.34,o+.46,GR)}},
+    hoja=(K,a,b,y1,o)=>{const n=3,w=(b-a);K.kb(a,b,.02,y1,o,o+.05,BL);for(const k of [0,.5])for(let i=0;i<n;i++)for(const q of [0,.25]){const x=a+w*(k+q)+w*.025,y=.25+i*(y1-.35)/n;K.kb(x,x+w*.2,y,y+(y1-.35)/n-.14,o+.05,o+.075,'#dedacd')}K.kb((a+b)/2-.02,(a+b)/2+.02,.02,y1,o+.05,o+.08,'#aaa698','plain')},
+    // una musa de mármol con túnica: v cambia el gesto y lo que lleva
+    musa=(K,c,o,v)=>{K.kb(c-.5,c+.5,0,.3,o-.5,o+.5,GR);K.kb(c-.4,c+.4,.3,1.75,o-.4,o+.4,MA);K.kb(c-.5,c+.5,1.75,1.93,o-.5,o+.5,GR);const t=K.cuerpo(c,o),k=v%2?1:-1,Y=1.93,m=(g,x,y,z,ry,sc)=>t(g,'#e6e4dc',x,Y+y,z,ry||0,null,sc);
+      m(new THREE.CylinderGeometry(.2,.33,1.05,14),0,.52,0,0,[1,1,.85]);for(let i=0;i<9;i++){const a=i/9*TAU;m(new THREE.CylinderGeometry(.03,.055,1,5),Math.sin(a)*.26,.5,Math.cos(a)*.23)}m(new THREE.SphereGeometry(.23,12,8),0,1.05,0,0,[1,.6,.8]);m(new THREE.CylinderGeometry(.23,.18,.42,12),0,1.28,0,0,[1,1,.75]);m(new THREE.SphereGeometry(.22,12,8),0,1.48,0,0,[1.05,.45,.7]);
+      m(new THREE.CylinderGeometry(.065,.075,.16,8),0,1.62,0);m(new THREE.SphereGeometry(.125,12,10),0,1.77,.01,0,[1,1.2,1.05]);m(new THREE.SphereGeometry(.14,10,8),0,1.81,-.04,0,[1,.95,1]);
+      const br=(x0,y0,z0,x1,y1,z1)=>{const d=new THREE.Vector3(x1-x0,y1-y0,z1-z0),g=new THREE.CylinderGeometry(.05,.062,d.length(),7);g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize())));m(g,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2)};
+      br(k*.24,1.47,0,k*.34,1.2,.05);br(k*.34,1.2,.05,k*.14,1.32,.26);br(-k*.24,1.47,0,-k*.33,1.18,0);br(-k*.33,1.18,0,-k*.24,.93,.17);
+      if(v===0)m(new THREE.SphereGeometry(.1,8,6),-k*.24,.9,.24,0,[1,1.3,.5]);if(v===1){m(new THREE.TorusGeometry(.13,.025,6,12),k*.14,1.38,.3);}if(v===2){const g=new THREE.CylinderGeometry(.018,.025,.6,6);g.rotateX(.9);m(g,k*.1,1.48,.4)}if(v===3)m(new THREE.BoxGeometry(.24,.3,.05),k*.12,1.34,.3)};
+
+  /* cuerpo del centro */
+  K.mass(0,L,A-.4,.02,0,HC,RS,'sillar');cadena(K,0,L,6.1,HC,.02,-1);cadena(K,0,L,6.1,HC,.02,1);
+  const CP=[c0-3.18,c0,c0+3.18];
+  for(const c of CP){kx(arco(THREE,c,2.4,0,3.95),.02,.06,BL);hoja(K,c-1.14,c+1.14,3.9,.06);kx(marco(THREE,c,2.4,3.95,3.95,.32),.02,.34,AM);kx(marco(THREE,c,2.16,3.95,3.95,.05),.06,.2,AO);ventana(K,c,8.1,1.35,2.45,.02)}
+  for(const [a,b] of [[c0-4.78,c0-4.4],[c0-1.96,c0-1.22],[c0+1.22,c0+1.96],[c0+4.4,c0+4.78]]){kb(a,b,0,3.65,.02,.3,MA);kb(a-.06,b+.06,3.65,3.95,.02,.4,AM);kb(a-.04,b+.04,0,.45,.02,.36,GR)}
+  for(const [a,b,v] of [[.05,1.7,0],[L-1.7,L-.05,1]]){kb(a,b,0,5.35,.02,.38,MA);kb(a-.06,b+.06,0,.5,.02,.45,GR);kb(a-.08,b+.08,5.35,5.6,.02,.5,GR);kb(a-.2,b+.2,5.75,6,.02,.68,GR);kb(a-.1,b+.1,5.6,5.75,.02,.55,'#d6d2c6');musa(K,(a+b)/2,.92,v);fsolid(e,(a+b)/2-.5,(a+b)/2+.5,.3,1.42)}
+  kb(0,L,5.75,5.95,.02,.12,'#cdaf9f');cornisa(K,0,L,HC-.05,.02,1);
+  // ático con pilastras, el letrero, la segunda cornisa, los bustos y el frontón curvo con el año
+  const y2=HC+.57,y3=y2+2.15;K.mass(.15,L-.15,-1.6,-.05,y2-.1,y3,RS,'sillar');for(const q of [.55,1.5,3.55,L-3.55,L-1.5,L-.55]){kb(q-.32,q+.32,y2,y3,-.05,.12,AM);kb(q-.17,q+.17,y2+.3,y3-.3,.12,.15,BL)}cornisa(K,.1,L-.1,y3-.05,-.05,1);
+  const letrero=(w,h,t,f,bg,fg)=>ctex(w,h,(g,W,HH)=>{g.clearRect(0,0,W,HH);if(bg){g.fillStyle=bg;g.beginPath();g.moveTo(HH*.4,0);g.lineTo(W-HH*.4,0);g.lineTo(W,HH/2);g.lineTo(W-HH*.4,HH);g.lineTo(HH*.4,HH);g.lineTo(0,HH/2);g.fill()}g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.font=f;g.fillText(t,W/2,HH*.53,W*.84)});
+  fmesh(e,gy,c0,y2+1.15,.02,3.7,.62,smat(letrero(768,128,'TEATRO HEREDIA','700 84px Georgia,serif','#b9b6ad','#fbfaf4'),{transparent:true,alphaTest:.3}));
+  const y4=y3+.57;for(const q of [.95,L-.95]){kb(q-.75,q+.75,y4,y4+1.15,-1.3,0,AM);kb(q-.85,q+.85,y4+1.15,y4+1.35,-1.4,.1,'#ecca7c');const t=cuerpo(q,-.65);t(new THREE.CylinderGeometry(.16,.24,.25,10),BL,0,y4+1.47,0);t(new THREE.SphereGeometry(.34,12,8),BL,0,y4+1.78,0,0,null,[1,.75,.6]);t(new THREE.CylinderGeometry(.09,.11,.2,8),BL,0,y4+2.05,0);t(new THREE.SphereGeometry(.19,12,10),BL,0,y4+2.28,.02,0,null,[1,1.2,1.05])}
+  for(const [a,b] of [[1.7,3.05],[L-3.05,L-1.7]])balaustres(K,a,b,y4,1.05,-.6,-.35,BL);
+  K.mass(3.05,L-3.05,-1.2,-.05,y4-.1,y4+1.65,RS,'sillar');for(const q of [3.3,L-3.3])kb(q-.25,q+.25,y4,y4+1.65,-.05,.08,AM);
+  kx(curvo(c0,y4+1.65,L-6.1,1.55),-1.2,-.05,'#d3b5a4');{const w=L-5.7,h=curvo(c0,y4+1.65,w,1.75);h.holes.push(curvo(c0,y4+1.8,w-.9,1.42));kx(h,-1.3,.25,AM);kb(c0-w/2,c0+w/2,y4+1.5,y4+1.75,-1.3,.25,AM)}
+  {const t=cuerpo(c0,-.02);t(new THREE.TorusGeometry(.42,.1,8,24),AM,0,y4+.8,.05);for(let i=0;i<4;i++){const a=i*PI/2;t(new THREE.SphereGeometry(.12,8,6),AM,Math.sin(a)*.54,y4+.8+Math.cos(a)*.54,.05)}}fmesh(e,gy,c0,y4+.8,.02,.66,.4,smat(letrero(192,112,'1911','700 74px Georgia,serif',null,'#6d5a34'),{transparent:true,alphaTest:.3}));
+  fmesh(e,gy,c0,4.42,.09,1.5,.55,smat(letrero(256,96,'T A M','italic 700 66px Georgia,serif',null,'#b48a35'),{transparent:true,alphaTest:.3}));
+
+  /* cuerpos laterales, 3,8 m más atrás */
+  for(const [a,b,d,v] of [[S0,0,-1,2],[L,S1,1,3]]){const c=(a+b)/2-d*.35,ext=d<0?a:b,yb=HL+.17,m0=d<0?a+.85:b-.85;kb(a,b,0,1.75,A,A+.1,MA);kb(a,b,1.75,1.88,A,A+.16,GR);cadena(K,a,b,6.2,HL-.4,A,d);cadena(K,a,b,1.9,HL-.4,A,-d);
+    kb(c-.98,c+.98,0,3.35,A,A+.16,AM);hoja(K,c-.8,c+.8,3.2,A+.16);fronton(K,c,3.65,2.3,.6,A);kb(a,b,5.75,6,A,A+.32,GR);ventana(K,c,7.45,1.3,2.2,A);cornisa(K,a,b,HL-.45,A,1);
+    // pilar de mármol con su musa en la punta
+    kb(m0-.78,m0+.78,0,5.35,A,A+.36,MA);kb(m0-.85,m0+.85,0,.5,A,A+.42,GR);kb(m0-.9,m0+.9,5.35,6.02,A,A+.6,GR);musa(K,m0,A+.92,v);fsolid(e,m0-.5,m0+.5,A,A+1.42);
+    // remate: baranda blanca, copa en la esquina y la ventanita con frontón curvo
+    const w0=c-1.05,w1=c+1.05;kb(a,b,yb,yb+.75,A-.5,A-.05,'#cdaf9f');for(const [p,q] of [[a+.6,w0],[w1,b-.6]])if(q-p>.5)balaustres(K,p,q,yb+.75,.95,A-.42,A-.18,BL);kb(ext-(d>0?.62:0),ext+(d<0?.62:0),yb,yb+1.9,A-.55,A+.05,AM);
+    {const t=cuerpo(ext-d*.31,A-.25);t(new THREE.CylinderGeometry(.24,.12,.4,10),BL,0,yb+2.1,0);t(new THREE.SphereGeometry(.22,10,8),BL,0,yb+2.35,0);t(new THREE.ConeGeometry(.1,.3,8),BL,0,yb+2.65,0)}
+    balaustres(K,w0,w1,yb+.05,.8,A+.05,A+.3,AM);for(const q of [w0+.2,w1-.2])kb(q-.22,q+.22,yb+.75,yb+2.6,A-.5,A,AM);kb(w0+.42,w1-.42,yb+.75,yb+2.6,A-.4,A-.3,'#4a4238','plain');kb(w0-.1,w1+.1,yb+2.6,yb+2.8,A-.6,A+.12,AM);kx(curvo(c,yb+2.8,2.1,.62),A-.55,A+.06,AM)}
+  // costados y fondo: dos filas de ventanas con marco amarillo
+  for(const q of edges(P)){if(q.L<14)continue;const f=fr(q.ax,q.az,q.bx,q.bz,P),J=kit(H,f,gy);for(let t=4;t<f.L-3;t+=5.2){const w=fP(f,t,1);if(solidAt(...w))continue;for(const [y,h] of [[1.6,2.4],[7.3,2.2]]){J.kb(t-.85,t+.85,y-.15,y+h+.15,.02,.12,AM);J.kb(t-.65,t+.65,y,y+h,.12,.15,BL);J.kb(t-.02,t+.02,y,y+h,.15,.17,'#b9b5a8','plain');J.kb(t-1,t+1,y+h+.15,y+h+.35,.02,.32,AM)}}J.kb(0,f.L,5.75,5.95,.02,.2,GR)}
+  // gradas bajas frente a las puertas, reflectores
+  kb(c0-5,c0+5,-.3,.1,.02,1.25,GR);for(const [q,o] of [[1,2],[c0,1.8],[L-1,2],[S0+3,-1.6],[S1-3,-1.6]])XGLOW.push([...(p=>[p[0],gy+.35,p[1]])(fP(e,q,o)),0xffd08a,.3]);
+  // Plaza de la Merced: bordillo amarillo, palmas y bancas
+  if(s.plaza!==0){for(const [x,z] of [[-259.8,-462.6],[-258.4,-449.2]])if(roadClear(x,z,.6))XPALMS.push([x,z]);for(const [x,z] of [[-259.3,-458],[-258.9,-453.4]]){if(!roadClear(x,z,.8)||solidAt(x,z))continue;const y=ground(x,z),yw=e.yaw+PI;box(2.3,.12,.55,'#b9ab95',x,y+.5,z,yw);for(const k of [-1,1])box(.3,.44,.45,'#8f8676',x+Math.cos(yw)*k*.8,y+.22,z-Math.sin(yw)*k*.8,yw);addSolidPoly(rectPts(x,z,2.4,.6,yw))}}
+  const f=fP(e,c0,2.2);{const l=H.LM.find(l=>l.name===s.n);if(l&&l.sprite)l.sprite.position.set(...(q=>[q[0],gy+y4+7,q[1]])(fP(e,c0,-4)));else if(!l)addLM(s.n,...fP(e,c0,-6),y4+5,1,...f)}icon('star',...fP(e,c0,-4),s.n);{const c=c0,d=fP(e,c,1.9),w=fP(e,c,.1);H.MALL_SHOPS.push({x:d[0],z:d[1],wx:w[0],wz:w[1],nx:e.nx,nz:e.nz,len:2.4,yaw:e.yaw,gy,type:'teatro',name:s.n,custom:true})}   // se entra por la puerta del centro (teatro.js)
+  window.__teatro={gy,e:[e.lx,e.lz,e.yaw],alto:+(y4+3.2).toFixed(1),frente:solidAt(...f)}}
+
+const M={bovedas,catedral,claver,coches,inquisicion,cafe,india:indiaPlaza,teatro};
+return{ventas,sillares,india,alto,franja,recorte,preparar,construir:(H,s,P)=>M[s.m](H,s,P)}})();
