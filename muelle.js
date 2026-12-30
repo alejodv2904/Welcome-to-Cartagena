@@ -105,4 +105,4 @@ function convenciones(H,s,P0){const {THREE,fr,fP,fM,ccw,minG,band,ring,flatRoof,
 // piedra coralina pulida en losas grandes (5 m por repetición; index.html la pone en MATS.losa)
 function losas(THREE){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');let sd=31;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;g.fillStyle='#e6dcc4';g.fillRect(0,0,512,512);const h=512/8,w=512/5;for(let f=0;f<8;f++)for(let k=-1;k<5;k++){const x=(k+(f%2)*.5)*w,v=R();g.fillStyle=v<.2?'#d8c9a8':v<.5?'#e2d6bb':v<.8?'#eae0ca':'#efe7d4';g.fillRect(x+.8,f*h+.8,w-1.6,h-1.6)}
   for(let i=0;i<900;i++){g.fillStyle=`rgba(120,98,62,${.08+R()*.22})`;g.beginPath();g.ellipse(R()*512,R()*512,.6+R()*2.4,.5+R()*1.2,R()*3,0,TAU);g.fill()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t}
-return{preparar,pegasos,convenciones,losas}})();
+return{taller,preparar,pegasos,convenciones,losas}})();

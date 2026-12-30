@@ -8,7 +8,7 @@ const TAU=Math.PI*2,PI=Math.PI;
 // el borde de la muralla hacia la ciudad que en OpenStreetMap son Las Bóvedas: 23 tramos de unos 6 m, uno por bóveda
 const BOV={a:[323.2,-856.5],b:[210.3,-782.2],D:4.1};
 
-function preparar(MAP,SIT,SIT_SKIP,CHURCH_NAMES,ground){prepararCoches(MAP,SIT,SIT_SKIP);prepararInquisicion(MAP,SIT,SIT_SKIP);prepararBaluarte(MAP,SIT);prepararTeatro(MAP,SIT,SIT_SKIP);prepararAduana(MAP,SIT,SIT_SKIP);if(window.MUELLE)MUELLE.preparar(MAP,SIT,SIT_SKIP,{dentro,saltar});SIT.push({n:'Getsemaní',k:'centro',m:'getsemani',x:400,z:280});SIT.push({n:'India Catalina',k:'centro',m:'india',x:0,z:0});
+function preparar(MAP,SIT,SIT_SKIP,CHURCH_NAMES,ground){prepararCoches(MAP,SIT,SIT_SKIP);prepararInquisicion(MAP,SIT,SIT_SKIP);prepararBaluarte(MAP,SIT);prepararTeatro(MAP,SIT,SIT_SKIP);prepararAduana(MAP,SIT,SIT_SKIP);if(window.MUELLE)MUELLE.preparar(MAP,SIT,SIT_SKIP,{dentro,saltar});if(window.CAMELLON)CAMELLON.preparar(MAP,SIT,{dentro});SIT.push({n:'Getsemaní',k:'centro',m:'getsemani',x:400,z:280});SIT.push({n:'India Catalina',k:'centro',m:'india',x:0,z:0});
   // la muralla se retira para dejar el portal de Las Bóvedas en su línea real
   const [ax,az]=BOV.a,[bx,bz]=BOV.b,L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,nx=uz,nz=-ux;let k=0;
   for(const w of MAP.walls)for(let i=0;i<w.length;i+=2){const dx=w[i]-ax,dz=w[i+1]-az,t=dx*ux+dz*uz,o=dx*nx+dz*nz;if(t>-.5&&t<L+.5&&Math.abs(o)<1){w[i]-=nx*BOV.D;w[i+1]-=nz*BOV.D;k++}}
@@ -729,5 +729,5 @@ function aduana(H,s){const {THREE,fr,fP,ccw,minG,band,ring,flatRoof,flatPoly,col
   for(let i=0;i<5;i++){const [x,z]=fP(e,14+i*7.5,-1.7);if(i%2)LATER.push(()=>stayAt(i>2?'tourist':'local',x,z,e.yaw+(i%3-1)*.6,'hips'))}
   const l=H.LM.find(l=>l.name==='Plaza de la Aduana');H.icon('star',...fP(e,30,2),s.n);window.__aduana={gy,L,e:[e.lx,e.lz,e.yaw],bolas:bo,destino:l&&solidAt(l.mx,l.mz)}}
 
-const M={bovedas,catedral,claver,coches,inquisicion,cafe,aduana,india:indiaPlaza,teatro,getsemani:(H,s)=>window.GETSEMANI&&GETSEMANI.construir(H,s),pegasos:(H,s)=>MUELLE.pegasos(H,s),convenciones:(H,s,P)=>MUELLE.convenciones(Object.assign({kit},H),s,P)};
+const M={bovedas,catedral,claver,coches,inquisicion,cafe,aduana,india:indiaPlaza,teatro,getsemani:(H,s)=>window.GETSEMANI&&GETSEMANI.construir(H,s),pegasos:(H,s)=>MUELLE.pegasos(H,s),camellon:(H,s)=>CAMELLON.construir(H,s),convenciones:(H,s,P)=>MUELLE.convenciones(Object.assign({kit},H),s,P)};
 return{ventas,sillares,india,alto,franja,recorte,preparar,construir:(H,s,P)=>M[s.m](H,s,P)}})();
