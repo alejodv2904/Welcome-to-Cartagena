@@ -201,7 +201,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
 <script src="intro.js?v=20261228a"></script>
-<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261228d", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "centro.js?v=20261230a", "ultra.js?v=20261228a"])</script>
+<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261230b", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "centro.js?v=20261230b", "ultra.js?v=20261228a"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -2884,7 +2884,7 @@ function construirSitios(){
     if(k==='castellana'){castellana(s,P);continue}
     if(k==='exito'){exito(s,P);continue}
     if(k==='huc'){hospitalCaribe(s,P);continue}
-    if(k==='centro'){CENTRO.construir({THREE,fr,fP,fM,fsolid,fmesh,flatPoly,ctex,smat,ccw,minG,edges,box,band,ring,flatRoof,geoInto,place,colObj,ground,solidAt,addSolidPoly,addSpecial,rectPts,signAt,icon,hash,scene,stayAt,MALL_SHOPS,LATER,XGLOW,WHITE},s,P);continue}
+    if(k==='centro'){CENTRO.construir({THREE,fr,fP,fM,fsolid,fmesh,flatPoly,ctex,smat,ccw,minG,edges,box,band,ring,flatRoof,geoInto,place,colObj,ground,solidAt,addSolidPoly,addSpecial,rectPts,signAt,icon,hash,scene,stayAt,MALL_SHOPS,LATER,XGLOW,XTREES,WHITE,GF,FL,roadClear,nearestRoad,addLM},s,P);continue}
     if(k==='santodomingo'){plazaSantoDomingo(s,P);continue}
     if(k==='trinidad'){trinidad(s,P);continue}
     if(k==='serrezuela'){serrezuela(s,P);continue}
@@ -5097,7 +5097,7 @@ EX.onHome=k=>{if(k==='save'){saveGame();toast('Partida guardada en tu casa',1800
 // shops of the generated barrios and the big malls, then the blocks around the starting point
 {const t0=performance.now();const gs=pickShops();{const home=pickHome();if(home){gs.push(home);EX.HOME=home}else console.warn('sin lote para la casa')}for(const s of gs.concat(MALL_SHOPS))EX.SHOPS.push(s);if(MALL_SHOPS.length)for(const m of EX.buildFacades(MALL_SHOPS.filter(m=>!m.custom)))scene.add(m);
   buildIcons();updateChunks(player.x,player.z,1e9);console.log('ciudad: '+gs.length+' locales, '+CHK.size+' bloques en '+Math.round(performance.now()-t0)+' ms')}
-PLAYA.ventas({EX,toast,fmt,isTouch});
+PLAYA.ventas({EX,toast,fmt,isTouch});if(window.CENTRO)CENTRO.ventas({EX,isTouch});
 const CEL=window.CELULAR({THREE,scene,player,EX,LM,MAP,ground,onLand,solidAt,nearestRoad,zoneName,toast,fmt,chime,tone,isTouch,dist2,clamp,cheatCops,
   getMoney:()=>money,setMoney:n=>{money=Math.max(0,Math.round(n));$('money').textContent=fmt(money)},getH:()=>gameH,openBig:()=>openBig(),
   appRide,cancelAppRide,appState,appQuote,drawRideMap,bigEl,get BIGSC(){return BIG.sc},bigToWorld:(sx,sy)=>({x:BIG.cx+(sx-window.innerWidth/2)/BIG.sc,z:BIG.cz+(sy-window.innerHeight/2)/BIG.sc}),redrawBig:()=>drawBig(),get started(){return started},get NIGHT(){return NIGHT}});

@@ -37,6 +37,8 @@ const MENUS={
   recuerdos:[{n:'Sombrero vueltiao',p:90000,o:{hat:'vueltiao'}},{n:'Mochila wayuu',p:70000,o:{backpack:'#c2185b'}},{n:'Camiseta "Cartagena"',p:30000,o:{top:COLS.turquesa,topReg:null}},{n:'Camiseta coral',p:30000,o:{top:COLS.coral,topReg:null}},{n:'Llavero de chiva',p:5000,msg:'Un recuerdo de La Heroica'},{n:'Cuadro de palenquera',p:45000,msg:'Lo colgarás en tu casa'}],
   joyeria:[{n:'Anillo de esmeralda',p:450000,msg:'¡Una esmeralda colombiana! Ahora eres de la alta'},{n:'Cadena de oro',p:300000,msg:'Brilla bajo el sol del Caribe'},{n:'Aretes de filigrana',p:180000,msg:'Filigrana momposina, todo un clásico'}],
 };
+// los puestos del Portal de los Dulces (centro.js)
+MENUS.dulces=[{n:'Cocada blanca',p:3000,e:25},{n:'Cocada de panela',p:3000,e:25},{n:'Panelitas de leche',p:4000,e:28},{n:'Alegría de coco y anís',p:3000,e:24},{n:'Bolitas de tamarindo',p:2500,e:18},{n:'Cubanitos',p:3500,e:22},{n:'Caballitos de papaya',p:4000,e:24},{n:'Muñequitas de leche',p:4000,e:26}];
 MENUS.mall_comidas=MENUS.fritos.concat(MENUS.restaurante.slice(0,2));
 // ropa caribeña: camiseta de la Selección, camisa de flores, bermuda, chanclas y gafas de sol
 MENUS.ropa.unshift({n:'Camiseta de la Selección',p:120000,o:{pat:'seleccion',top:'#fcd116',topReg:null,sleeve:1}},{n:'Camisa de flores',p:65000,o:{pat:'tropical',patC:'#1f9aa6,#1b5e20,#ff7043',top:'#1f9aa6',topReg:null,sleeve:1}},
