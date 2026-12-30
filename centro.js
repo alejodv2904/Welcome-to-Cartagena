@@ -466,7 +466,7 @@ function cafe(H,s){const {THREE,fr,fP,geoInto,place,colObj,ground,flatRoof,addSo
   for(let t=1;t<L;t+=1.5){const y=y0+(y1-y0)*t/L;K.kb(Math.min(X(t),X(t+.14)),Math.max(X(t),X(t+.14)),y-.05,y+.035,-W,W,'#a9765f','plain')}
   for(const k of [-1,1]){const o=k*(W+.2);K.kx(perfil(-.1,.85),o-.2,o+.2,PI1,'coralS');K.kx(perfil(.85,1),o-.27,o+.27,'#efe4cc');fsolid(e,Math.min(X(0),X(L+2.4)),Math.max(X(0),X(L+2.4)),o-.2,o+.25)}
   for(const o of [-1.5,0,1.5]){const q=fP(e,X(-.5),o),y=ground(...q);cyl(.15,.18,.85,'#3a3632',q[0],y+.45,q[1],10);cyl(.05,.17,.15,'#3a3632',q[0],y+.95,q[1],10);addSolidPoly(rectPts(q[0],q[1],.32,.32,0))}
-  H.addSpecial(H.ccw([...fP(e,X(-3),-W-2.5),...fP(e,X(L),-W-2.5),...fP(e,X(L),W+2.5),...fP(e,X(-3),W+2.5)]));   // sin árboles ni puestos encima
+  for(const [q,l] of [[W+2.5,H.addSpecial],[W+5,p=>H.NOPALM.push(p)]])l(H.ccw([...fP(e,X(-3),-q),...fP(e,X(L),-q),...fP(e,X(L),q),...fP(e,X(-3),q)]));   // sin locales ni árboles encima
   // muros del paso: lo que franja quitó a los lados de la rampa
   for(const b of [BAL.sur,BAL.norte]){const c=BAL.esq,l=Math.hypot(b[0]-c[0],b[1]-c[1]),ux=(b[0]-c[0])/l,uz=(b[1]-c[1])/l,p=t=>[c[0]+ux*t,c[1]+uz*t],a=p(W+.35),d=p(7);addSolidPoly(H.ccw([...a,...d,d[0]-2.6,d[1],a[0]-2.6,a[1]]))}
   BAL.y0=y0;BAL.y1=y1;
