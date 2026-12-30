@@ -350,13 +350,27 @@ function triW(b,a,bb,c,s,col){tri(b,a,bb,c,wuv(a,s),wuv(bb,s),wuv(c,s),col)}
 function quadW(b,p0,p1,p2,p3,s,col){triW(b,p0,p1,p2,s,col);triW(b,p0,p2,p3,s,col)}
 // facade material: the grey plaster takes the building's paint colour where the mask is white; wood, trim and glass keep their own colour
 const U_NIGHT={value:0};
-const WIN_GLOW=`float wl=dot(texelColor.rgb,vec3(.333));float wcell=fract(sin(dot(floor(vUv*vec2(6.0,4.0))+floor(vColor.rg*37.0),vec2(12.9898,78.233)))*43758.5453);
-  float wwin=smoothstep(.32,.12,wl)*step(.26,wcell);gl_FragColor.rgb+=uNight*wwin*mix(vec3(1.0,.74,.42),vec3(.95,.95,1.0),step(.85,wcell))*1.65;`;
-function tintMat(map,mask){const m=new THREE.MeshLambertMaterial({map,alphaMap:mask,vertexColors:true});
+// lit windows at night. The facades are textures that repeat along the wall; only the windows light up, never the doors, the wood or the plaster.
+// WIN_RECT: where each window is in its texture (u0,u1,v0,v1, measured on the masks); each window is lit or dark as a whole (by its
+// repeat and the colour of the building), the light coming through the gaps of the shutters and, a little, over the slats
+const WIN_RECT={gf:[[.64,.86,.2,.76]],up:[[.645,.855,.18,.785]],mgf:[],mup:[[.115,.345,.35,.785],[.63,.86,.35,.785]]};
+const WIN_HASH='fract(sin(dot(wid,vec2(12.9898,78.233)))*43758.5453)';
+function winGlow(R){if(!R.length)return'';const win=R.map(q=>`step(${q[0]},wq.x)*step(wq.x,${q[1]})*step(${q[2]},wq.y)*step(wq.y,${q[3]})`).join('+');
+  return `vec2 wq=fract(vUv);float win=${win};if(win>0.){vec2 wid=floor(vUv)*vec2(2.,1.)+vec2(step(.5,wq.x),0.)+floor(vColor.rg*37.0);float wcell=${WIN_HASH};
+  float wl=dot(texelColor.rgb,vec3(.333));float lit=step(.42,wcell)*(.12+.88*smoothstep(.55,.15,wl));
+  gl_FragColor.rgb+=uNight*lit*mix(vec3(1.0,.72,.4),vec3(.8,.86,1.0),step(.92,wcell))*.7;}`}
+function tintMat(map,mask,R){const m=new THREE.MeshLambertMaterial({map,alphaMap:mask,vertexColors:true});
   m.onBeforeCompile=s=>{s.uniforms.uNight=U_NIGHT;s.fragmentShader='uniform float uNight;\n'+s.fragmentShader.replace('#include <color_fragment>','float tintM=texture2D(alphaMap,vUv).g;diffuseColor.rgb*=mix(vec3(1.0),vColor*1.12,tintM);').replace('#include <alphamap_fragment>','')
-    .replace('#include <output_fragment>','#include <output_fragment>\n{'+WIN_GLOW.replace('smoothstep(.32,.12,wl)','smoothstep(.32,.12,wl)*(1.0-tintM)')+'}')};return m}
+    .replace('#include <tonemapping_fragment>','{'+winGlow(R)+'}\n#include <tonemapping_fragment>')};   // (r128: no output_fragment chunk yet)
+  m.customProgramCacheKey=()=>'tint'+JSON.stringify(R);return m}   // three shares one program among materials with the same onBeforeCompile text
 const lam=(map,extra)=>new THREE.MeshLambertMaterial(Object.assign({map,vertexColors:true},extra||{}));
-function litLam(map){const m=lam(map);m.onBeforeCompile=s=>{s.uniforms.uNight=U_NIGHT;s.fragmentShader='uniform float uNight;\n'+s.fragmentShader.replace('#include <output_fragment>','#include <output_fragment>\n{'+WIN_GLOW.replace('vec2(6.0,4.0)','vec2(14.0,18.0)').replace('smoothstep(.32,.12,wl)','smoothstep(.26,.1,wl)').replace('*1.65;','*1.0;').replace('step(.38,wcell)','step(.52,wcell)')+'}')};return m}
+// towers: a grid of windows (columns, rows and where the first frame falls, measured on each texture); each pane lit or dark as a whole,
+// its frame and the spandrels unlit
+function litLam(map,C,R,ou,ov){const m=lam(map);m.onBeforeCompile=s=>{s.uniforms.uNight=U_NIGHT;s.fragmentShader='uniform float uNight;\n'+s.fragmentShader  .replace('#include <tonemapping_fragment>',`
+  {vec2 g=vUv*vec2(${C}.,${R}.)-vec2(${ou},${ov});vec2 wid=floor(g)+floor(vColor.rg*37.0),f=fract(g);float wcell=${WIN_HASH};
+   float pane=step(.12,f.x)*step(f.x,.88)*step(.12,f.y)*step(f.y,.88);float wl=dot(texelColor.rgb,vec3(.333));
+   gl_FragColor.rgb+=uNight*step(.6,wcell)*pane*(.8+.2*smoothstep(.85,.45,wl))*mix(vec3(1.0,.78,.5),vec3(.82,.88,1.0),step(.94,wcell))*.55;}
+#include <tonemapping_fragment>`)};m.customProgramCacheKey=()=>'tow'+[C,R,ou,ov];return m}
 const MACRO=(function(){const S=128,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');const d=g.createImageData(S,S);let sd=3;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
   const oct=[[8,.5],[16,.3],[32,.2]];const grids=oct.map(([n])=>Array.from({length:n*n},R));
   for(let y=0;y<S;y++)for(let x=0;x<S;x++){let v=0;oct.forEach(([n,a],k)=>{const fx=x/S*n,fy=y/S*n,x0=Math.floor(fx),y0=Math.floor(fy),tx=fx-x0,ty=fy-y0,G=grids[k],at=(i,j)=>G[((j%n)*n)+(i%n)];
@@ -369,11 +383,11 @@ function antiTile(m,macro,amt){m.onBeforeCompile=s=>{s.uniforms.macro={value:MAC
   vec4 texelColor=mix(tA,tB,smoothstep(.42,.58,mN2));texelColor.rgb*=${(1-amt).toFixed(3)}+${(2*amt).toFixed(3)}*mN;
   texelColor=mapTexelToLinear(texelColor);diffuseColor*=texelColor;`)}}
 const MATS={
-  col_up:tintMat(TX.colonial_up,TX.colonial_up_m),col_gf:tintMat(TX.colonial_gf,TX.colonial_gf_m),
-  col2_up:tintMat(TX.colonial2_up,TX.colonial2_up_m),col2_gf:tintMat(TX.colonial2_gf,TX.colonial2_gf_m),
-  worn_up:tintMat(TX.worn_up,TX.worn_up_m),worn_gf:tintMat(TX.worn_gf,TX.worn_gf_m),
-  mod_up:tintMat(TX.modern_up,TX.modern_up_m),mod_gf:tintMat(TX.modern_gf,TX.modern_gf_m),
-  tow_a:litLam(TX.tower_a),tow_b:litLam(TX.tower_b),tow_c:litLam(TX.tower_c),
+  col_up:tintMat(TX.colonial_up,TX.colonial_up_m,WIN_RECT.up),col_gf:tintMat(TX.colonial_gf,TX.colonial_gf_m,WIN_RECT.gf),
+  col2_up:tintMat(TX.colonial2_up,TX.colonial2_up_m,WIN_RECT.up),col2_gf:tintMat(TX.colonial2_gf,TX.colonial2_gf_m,WIN_RECT.gf),
+  worn_up:tintMat(TX.worn_up,TX.worn_up_m,WIN_RECT.up),worn_gf:tintMat(TX.worn_gf,TX.worn_gf_m,WIN_RECT.gf),
+  mod_up:tintMat(TX.modern_up,TX.modern_up_m,WIN_RECT.mup),mod_gf:tintMat(TX.modern_gf,TX.modern_gf_m,WIN_RECT.mgf),
+  tow_a:litLam(TX.tower_a,14,8,0,0),tow_b:litLam(TX.tower_b,16,10,0,0),tow_c:litLam(TX.tower_c,6,6,.5,.6),
   roof_tile:lam(TX.roof_tiles),roof_flat:lam(TX.roof_flat),
   stone:lam(TX.stone_tile),coral:lam(TX.coral_wall),coralS:lam(TX.coral_stone),
   plain:new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),
@@ -4857,13 +4871,7 @@ skyDome.renderOrder=-10;skyDome.frustumCulled=false;scene.add(skyDome);
 const stars=(function(){const P=[];for(let i=0;i<900;i++){const u=rand()*TAU,v=Math.acos(rand()*.95);P.push(Math.cos(u)*Math.sin(v)*.98,Math.cos(v)*.98,Math.sin(u)*Math.sin(v)*.98)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));const m=new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false});
   const p=new THREE.Points(g,m);p.renderOrder=-9;p.frustumCulled=false;skyDome.add(p);return p})();
-// lit windows at night: dark interiors on colonial/modern facades, random panes on towers
-function nightWindows(m,isTower){const prev=m.onBeforeCompile;m.onBeforeCompile=s=>{if(prev)prev(s);s.uniforms.night=NIGHT;
-  s.fragmentShader='uniform float night;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-  {float lum=dot(texelColor.rgb,vec3(.3,.59,.11));vec2 cl=floor(vUv*vec2(${isTower?'6.0,7.0':'2.0,1.0'}));float rr=fract(sin(dot(cl,vec2(12.9898,78.233)))*43758.5453);
-   ${isTower?'float w=step(rr,.62)*smoothstep(.75,.35,lum);':'float w=step(lum,.125)*step(rr,.62)*(1.0-step(.3,tintM));'}
-   totalEmissiveRadiance+=vec3(1.0,.74,.42)*w*night*1.2;}`)}}
-['col_up','col_gf','col2_up','col2_gf','worn_up','worn_gf','mod_up','mod_gf'].forEach(k=>nightWindows(MATS[k],false));['tow_a','tow_b','tow_c'].forEach(k=>nightWindows(MATS[k],true));
+// (the lit windows of the facades and towers are drawn by their own materials: tintMat and litLam)
 const glowTex=(function(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,240,200,.8)');r.addColorStop(1,'rgba(255,200,120,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 function glowPoints(n,color,size){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(n*3),3));const m=new THREE.PointsMaterial({map:glowTex,color,size,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
   const p=new THREE.Points(g,m);p.frustumCulled=false;scene.add(p);return p}
