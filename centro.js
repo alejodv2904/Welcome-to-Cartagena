@@ -587,7 +587,7 @@ function indiaPlaza(H,s){const {THREE,LM,ground,flatPoly,ccw,NOPALM,XPALMS,addSo
    cuerpos con el del centro salido; sillares rosados con esquinas y molduras amarillas, tres puertas de arco, balcones de balaustres, las
    musas de mármol sobre sus pedestales, el ático con el letrero y el frontón curvo de 1911 */
 function prepararTeatro(MAP,SIT,SIT_SKIP){const b=MAP.buildings.find(b=>dentro(b[3],-220,-460));if(!b)return;saltar(SIT_SKIP,b[3]);const q=MAP.squares.find(p=>dentro(p,-259,-456));if(q)q.propia=1;
-  const l=MAP.landmarks.find(l=>l[0]==='Teatro Adolfo Mejía');if(l){l[0]='Teatro Heredia';l[1]=-248.4;l[2]=-456.5}   // el mismo lugar, con el nombre de la fachada y frente a la puerta
+  const l=MAP.landmarks.find(l=>l[0]==='Teatro Adolfo Mejía');if(l){l[0]='Teatro Heredia';l[1]=-248.9;l[2]=-461.6}   // el mismo lugar, con el nombre de la fachada y frente a la puerta
   SIT.push({n:'Teatro Heredia',k:'centro',m:'teatro',x:-220,z:-460,p:b[3]})}
 
 function teatro(H,s,P){const {THREE,fr,fP,minG,band,ring,flatRoof,addSolidPoly,addSpecial,fsolid,edges,colObj,WHITE,solidAt,ground,ctex,smat,fmesh,XGLOW,XPALMS,box,rectPts,addLM,icon,roadClear}=H,{teja}=herrajes(H);
@@ -650,7 +650,8 @@ function teatro(H,s,P){const {THREE,fr,fP,minG,band,ring,flatRoof,addSolidPoly,a
   kb(c0-5,c0+5,-.3,.1,.02,1.25,GR);for(const [q,o] of [[1,2],[c0,1.8],[L-1,2],[S0+3,-1.6],[S1-3,-1.6]])XGLOW.push([...(p=>[p[0],gy+.35,p[1]])(fP(e,q,o)),0xffd08a,.3]);
   // Plaza de la Merced: bordillo amarillo, palmas y bancas
   if(s.plaza!==0){for(const [x,z] of [[-259.8,-462.6],[-258.4,-449.2]])if(roadClear(x,z,.6))XPALMS.push([x,z]);for(const [x,z] of [[-259.3,-458],[-258.9,-453.4]]){if(!roadClear(x,z,.8)||solidAt(x,z))continue;const y=ground(x,z),yw=e.yaw+PI;box(2.3,.12,.55,'#b9ab95',x,y+.5,z,yw);for(const k of [-1,1])box(.3,.44,.45,'#8f8676',x+Math.cos(yw)*k*.8,y+.22,z-Math.sin(yw)*k*.8,yw);addSolidPoly(rectPts(x,z,2.4,.6,yw))}}
-  const f=fP(e,c0,2.2);{const l=H.LM.find(l=>l.name===s.n);if(l&&l.sprite)l.sprite.position.set(...(q=>[q[0],gy+y4+7,q[1]])(fP(e,c0,-4)));else if(!l)addLM(s.n,...fP(e,c0,-6),y4+5,1,...f)}icon('star',...fP(e,c0,-4),s.n);window.__teatro={gy,e:[e.lx,e.lz,e.yaw],alto:+(y4+3.2).toFixed(1),frente:solidAt(...f)}}
+  const f=fP(e,c0,2.2);{const l=H.LM.find(l=>l.name===s.n);if(l&&l.sprite)l.sprite.position.set(...(q=>[q[0],gy+y4+7,q[1]])(fP(e,c0,-4)));else if(!l)addLM(s.n,...fP(e,c0,-6),y4+5,1,...f)}icon('star',...fP(e,c0,-4),s.n);{const c=c0,d=fP(e,c,1.9),w=fP(e,c,.1);H.MALL_SHOPS.push({x:d[0],z:d[1],wx:w[0],wz:w[1],nx:e.nx,nz:e.nz,len:2.4,yaw:e.yaw,gy,type:'teatro',name:s.n,custom:true})}   // se entra por la puerta del centro (teatro.js)
+  window.__teatro={gy,e:[e.lx,e.lz,e.yaw],alto:+(y4+3.2).toFixed(1),frente:solidAt(...f)}}
 
 const M={bovedas,catedral,claver,coches,inquisicion,cafe,india:indiaPlaza,teatro};
 return{ventas,sillares,india,alto,franja,recorte,preparar,construir:(H,s,P)=>M[s.m](H,s,P)}})();

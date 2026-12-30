@@ -40,6 +40,7 @@ const MENUS={
 // los puestos del Portal de los Dulces (centro.js)
 MENUS.dulces=[{n:'Cocada blanca',p:3000,e:25},{n:'Cocada de panela',p:3000,e:25},{n:'Panelitas de leche',p:4000,e:28},{n:'Alegría de coco y anís',p:3000,e:24},{n:'Bolitas de tamarindo',p:2500,e:18},{n:'Cubanitos',p:3500,e:22},{n:'Caballitos de papaya',p:4000,e:24},{n:'Muñequitas de leche',p:4000,e:26}];
 MENUS.cafemar=[{n:'Limonada de coco',p:14000,e:30},{n:'Cerveza fría',p:12000,e:8},{n:'Mojito',p:32000,e:10,msg:'¡Salud! Frente al mar sabe mejor'},{n:'Coctel de maracuyá',p:34000,e:12,msg:'¡Salud! Qué atardecer'},{n:'Ceviche de camarón',p:45000,e:60},{n:'Tabla de patacones',p:28000,e:55}];
+MENUS.teatro=()=>CUR.def.menu();
 MENUS.mall_comidas=MENUS.fritos.concat(MENUS.restaurante.slice(0,2));
 // ropa caribeña: camiseta de la Selección, camisa de flores, bermuda, chanclas y gafas de sol
 MENUS.ropa.unshift({n:'Camiseta de la Selección',p:120000,o:{pat:'seleccion',top:'#fcd116',topReg:null,sleeve:1}},{n:'Camisa de flores',p:65000,o:{pat:'tropical',patC:'#1f9aa6,#1b5e20,#ff7043',top:'#1f9aa6',topReg:null,sleeve:1}},
@@ -49,6 +50,7 @@ MENUS.joyeria[1]={n:'Cadena de oro',p:300000,o:{chain:true},msg:'Brilla bajo el 
 // una camiseta lisa quita el estampado; un pantalón largo quita la bermuda
 for(const k of ['ropa','recuerdos'])for(const it of MENUS[k])if(it.o){if(it.o.top!==undefined&&it.o.pat===undefined)it.o.pat=null;if(it.o.bottom!==undefined&&it.o.shorts===undefined)it.o.shorts=false}
 const FILLER=Object.keys(TYPES);   // los locales inventados de relleno solo usan los tipos de arriba
+TYPES.teatro={label:'Teatro',bg:'#7a1c1c',fg:'#f6e2b0',names:['Teatro Heredia'],wall:'#efe0bf',room:[26,31],cover:25000,boleta:'la boleta'};   // interior en teatro.js
 
 /* ---------- lugares reales (OpenStreetMap): tipos nuevos, horarios y marcas de los bancos ---------- */
 Object.assign(TYPES,{
@@ -65,7 +67,7 @@ Object.assign(TYPES,{
   gimnasio:{label:'Gimnasio',bg:'#212121',fg:'#ff5722',names:['Gimnasio'],wall:'#e0e0e0',room:[14,12],floor:['#2b2b2b','#333333']},
 });
 // horario de apertura [abre, cierra] en horas del juego; los que no están abren las 24 horas
-const HOURS={banco:[8,16],discoteca:[21,4],bar:[16,3],universidad:[6,21],taller:[8,18],gimnasio:[5,22],drogueria:[7,23],supermercado:[7,22],cafe:[6,21],ropa:[9,20],joyeria:[9,19],recuerdos:[8,21],panaderia:[6,21],mall:[9,21]};
+const HOURS={banco:[8,16],discoteca:[21,4],teatro:[9,23],bar:[16,3],universidad:[6,21],taller:[8,18],gimnasio:[5,22],drogueria:[7,23],supermercado:[7,22],cafe:[6,21],ropa:[9,20],joyeria:[9,19],recuerdos:[8,21],panaderia:[6,21],mall:[9,21]};
 const fmtH=h=>(h%12||12)+':00 '+(h<12?'a.m.':'p.m.');
 function isOpen(type,h){const r=HOURS[type];if(!r)return true;if(h===undefined)h=C.getH();return r[0]<r[1]?h>=r[0]&&h<r[1]:h>=r[0]||h<r[1]}
 const BRANDS=[[/bancolombia/i,'Bancolombia','#fdda24','#1d1d1b'],[/davivienda/i,'Davivienda','#e30613','#ffffff'],[/bbva/i,'BBVA','#004481','#ffffff'],[/bogot/i,'Banco de Bogotá','#003da5','#ffffff'],
@@ -678,7 +680,7 @@ const IN=[];let inPool=null;
 function poolPeople(){if(inPool)return inPool;inPool=[];for(let i=0;i<24;i++){const ch=C.buildCharacter(C.archetype(i%5===0?'tourist':'local'));inPool.push(ch)}return inPool}
 const CUR={def:null,shop:null};const CACHE={};
 let inside=false,menuOpen=null;
-function enter(shop){const ck=shop.mall?shop.name:shop.marca?'super_'+shop.marca:shop.type;const def=CACHE[ck]||(CACHE[ck]=shop.home?buildHome():shop.mall?(/Serrezuela/.test(shop.name)?buildSerrezuela(shop.name):buildMall(shop.name)):shop.marca?buildSuper(shop.marca):buildShop(shop.type));
+function enter(shop){const ck=shop.mall?shop.name:shop.marca?'super_'+shop.marca:shop.type;const def=CACHE[ck]||(CACHE[ck]=shop.home?buildHome():shop.mall?(/Serrezuela/.test(shop.name)?buildSerrezuela(shop.name):buildMall(shop.name)):shop.marca?buildSuper(shop.marca):shop.type==='teatro'&&window.TEATRO?TEATRO.construir({THREE,lm,glow,canvasTex,boxAt,C,P,player,anim,seatY,cerrar:closeMenu,luces:k=>{ihemi.intensity=.56*2*k;isun.intensity=.3*2*k}}):buildShop(shop.type));
   // update the poster with this shop's name
   CUR.def=def;CUR.shop=shop;IS.add(def.grp);inside=true;P.cart=[];P.dance=false;
   if(!def.mall){const K=shopColors(shop);if(def.poster){const old=def.poster.material.map;def.poster.material.map=signTex(shop.name,K.label,K.bg,K.fg);def.poster.material.needsUpdate=true;if(old)old.dispose()}
@@ -686,16 +688,16 @@ function enter(shop){const ck=shop.mall?shop.name:shop.marca?'super_'+shop.marca
   ihemi.intensity=.56*(def.dim||def.light||1);isun.intensity=.3*(def.dim||def.light||1);IS.background.set(def.dim?'#07050a':'#1b1712');
   C.scene.remove(player.mesh);IS.add(player.mesh);player.ix=def.exit.x;player.iz=def.exit.z-1.2;freeSpot(def);player.yaw=Math.PI;player.cy=Math.PI;player.cp=.35;player.spd=0;
   // people
-  const pool=poolPeople();IN.length=0;let k=0;const nC=def.mall?(def.clerks?pool.length-def.clerks.length-4:15):def.floor?2:Math.min(4,def.spots.length);
+  const pool=poolPeople();IN.length=0;let k=0;const nC=def.paseo!==undefined?def.paseo:def.mall?(def.clerks?pool.length-def.clerks.length-4:15):def.floor?2:Math.min(4,def.spots.length);
   if(def.clerk){const clerk=pool[k++];IS.add(clerk.mesh);clerk.mesh.position.set(def.clerk.x,0,def.clerk.z);clerk.mesh.rotation.y=0;IN.push({ch:clerk,kind:'clerk',x:def.clerk.x,z:def.clerk.z,yaw:0})}
   if(def.mall&&!def.clerks)for(const m of def.menus.slice(0,-1)){if(k>=pool.length-4)break;const c=pool[k++];const s=m.at.x>0?1:-1;const x=s*(def.R.w/2-2.3);IS.add(c.mesh);IN.push({ch:c,kind:'clerk',x,z:m.at.z,yaw:-s*Math.PI/2})}
   for(let i=0;i<nC&&k<pool.length;i++){const free=def.spots.filter(q=>Math.hypot(q[0]-def.exit.x,q[1]-def.exit.z)>2.6);const c=pool[k++];IS.add(c.mesh);const sp=free[i%free.length];IN.push({ch:c,kind:'walk',x:sp[0],z:sp[1],yaw:rr(0,TAU),tx:sp[0],tz:sp[1],wait:rr(0,3)})}
   for(const q of def.clerks||[]){if(k>=pool.length)break;const c=pool[k++];IS.add(c.mesh);IN.push({ch:c,kind:'clerk',x:q.x,z:q.z,yaw:q.yaw})}
   if(def.floor){const F=def.floor;for(let i=0;i<9&&k<pool.length;i++){const c=pool[k++];IS.add(c.mesh);IN.push({ch:c,kind:'dance',x:rr(F.x0+.5,F.x1-.5),z:rr(F.z0+.5,F.z1-.5),yaw:rr(0,TAU)})}}
-  const fs=def.seats.slice().sort(()=>Math.random()-.5);for(let i=0;i<(def.mall?4:def.seats.length>8?5:2)&&k<pool.length&&i<fs.length;i++){const c=pool[k++];IS.add(c.mesh);IN.push({ch:c,kind:'sit',x:fs[i].x,z:fs[i].z,yaw:fs[i].yaw})}
+  const fs=def.seats.slice().sort(()=>Math.random()-.5);for(let i=0;i<(def.publico||(def.mall?4:def.seats.length>8?5:2))&&k<pool.length&&i<fs.length;i++){const c=pool[k++];IS.add(c.mesh);IN.push({ch:c,kind:'sit',x:fs[i].x,z:fs[i].z,yaw:fs[i].yaw})}
   for(const p of IN){p.ch.mesh.visible=true;p.ch.mesh.rotation.set(0,p.yaw,0);p.ch.mesh.position.set(p.x,0,p.z)}
   C.toast(shop.home?'Llegaste a tu casa · la cama y la nevera tienen menú (F)':shop.name,shop.home?2600:1800);C.chime&&0}
-function leave(){const def=CUR.def,shop=CUR.shop;closeMenu();P.dance=false;ihemi.intensity=.56;isun.intensity=.3;IS.background.set('#1b1712');
+function leave(){const def=CUR.def,shop=CUR.shop;closeMenu();if(def.alSalir)def.alSalir();P.dance=false;ihemi.intensity=.56;isun.intensity=.3;IS.background.set('#1b1712');
   if(P.cart.length){const it=P.cart.slice();P.cart=[];deliver(it,true);setTimeout(()=>C.crime(1,'¡Te fuiste sin pagar! La policía te busca'),400)}IS.remove(def.grp);for(const p of IN)IS.remove(p.ch.mesh);IN.length=0;IS.remove(player.mesh);C.scene.add(player.mesh);inside=false;
   player.x=shop.x+shop.nx*.8;player.z=shop.z+shop.nz*.8;player.yaw=shop.yaw;player.cy=shop.yaw;player.mesh.position.set(player.x,C.standY(player.x,player.z),player.z);player.mesh.rotation.set(0,player.yaw,0)}
 // never leave the player standing inside furniture: step toward the nearest free spot
@@ -746,10 +748,13 @@ function updateInside(dt,inp){const def=CUR.def;const now=performance.now()/1000
   const H=def.camHf?def.camHf(player.ix,player.iz):def.camH||3.1,dist=def.mall?6:3.8;const fx=Math.sin(player.cy),fz=Math.cos(player.cy);const cp=clamp(player.cp,.12,.7);
   let cx=player.ix-fx*Math.cos(cp)*dist,cz=player.iz-fz*Math.cos(cp)*dist;const R=def.R;cx=clamp(cx,-R.w/2+.25,R.w/2-.25);cz=clamp(cz,-R.d/2+.25,R.d/2-.25);
   if(def.circ){const d=Math.hypot(cx,cz),m=def.circ+.8;if(d>m&&!(cz>0&&Math.abs(cx)<def.exitHW-.2)){cx*=m/d;cz*=m/d}}
+  if(def.camara)[cx,cz]=def.camara(cx,cz,player.ix,player.iz);
   C.camera.position.set(cx,Math.min(H,1.6+Math.sin(cp)*dist+.4),cz);C.camera.lookAt(player.ix,1.3,player.iz);
+  // la función del teatro: mientras dura manda en la cámara y en el jugador
+  if(def.tick&&def.tick(dt,now,menuOpen?{}:inp,IN)){setPrompt('Camina para levantarte');return}
   // prompt
   const F=C.isTouch()?'Toca el botón':'F',pk=nearPick(),m=nearMenu(),cj=nearCaja()&&P.cart.length;
-  setPrompt(menuOpen?'':!pk&&!cj&&!m&&onFloor?(P.dance?'¡A gozar! Muévete para dejar de bailar':F+' · bailar'):pk?F+' · tomar '+pk.item.n.toLowerCase()+' ('+C.fmt(pk.item.p)+')':cj?F+' · pagar '+P.cart.length+(P.cart.length>1?' artículos: ':' artículo: ')+C.fmt(cartTotal()):m?F+(def.home?' · usar '+m.label.toLowerCase():' · comprar en '+m.label):
+  setPrompt(menuOpen?'':!pk&&!cj&&!m&&onFloor?(P.dance?'¡A gozar! Muévete para dejar de bailar':F+' · bailar'):pk?F+' · tomar '+pk.item.n.toLowerCase()+' ('+C.fmt(pk.item.p)+')':cj?F+' · pagar '+P.cart.length+(P.cart.length>1?' artículos: ':' artículo: ')+C.fmt(cartTotal()):m?F+(m.verbo?' · '+m.verbo:def.home?' · usar '+m.label.toLowerCase():' · comprar en '+m.label):
     player.iz>def.R.d/2-2.2?(P.cart.length?'Llevas '+P.cart.length+' sin pagar: si sales es robo'+(C.isTouch()?'':' (X: devolver)'):'Sal por la puerta para volver a la calle'):P.cart.length&&def.caja?'Paga en la caja, junto al mostrador':'')}
 function seatY(ch){return .46-(ch.model==='f'?.93:1.0)+.1}
 function onDanceFloor(){const f=CUR.def&&CUR.def.floor;return !!f&&player.ix>f.x0&&player.ix<f.x1&&player.iz>f.z0&&player.iz<f.z1}
@@ -1165,7 +1170,7 @@ function hud(){const en=$('energy').firstChild;const w=Math.round(P.en/P.max*100
 const SPOTS=[];let nearSpot=null;
 function findSpot(){nearSpot=null;if(player.car||player.ride||ENT||inside)return null;let bd=1e9;for(const sp of SPOTS){if(Math.abs(sp.x-player.x)>sp.r||Math.abs(sp.z-player.z)>sp.r)continue;const d=dist2(sp.x,sp.z,player.x,player.z);if(d<sp.r&&d<bd){bd=d;nearSpot=sp}}return nearSpot}
 function shopTag(s){const T=TYPES[s.type]||{};const h=HOURS[s.mall?'mall':s.type];if(!isOpen(s.mall?'mall':s.type))return s.name+' · cerrado (abre a las '+fmtH(h[0])+')';
-  return(C.isTouch()?'Toca Entrar':'F')+' · entrar: '+s.name+(T.cover?' (cover '+C.fmt(T.cover)+')':'')}
+  return(C.isTouch()?'Toca Entrar':'F')+' · entrar: '+s.name+(T.cover?' ('+(T.boleta?'boleta':'cover')+' '+C.fmt(T.cover)+')':'')}
 function outPrompt(){const sp=findSpot();if(sp)return sp.prompt();if(nearShop)return shopTag(nearShop);return ''}
 // talleres: llegar manejando hasta la puerta para reparar el vehículo
 function nearTaller(){const v=player.car;if(!v)return null;for(const s of SHOPS)if(s.type==='taller'&&Math.abs(s.x-v.x)<9&&Math.abs(s.z-v.z)<9&&dist2(s.x,s.z,v.x,v.z)<8.5)return s;return null}
@@ -1183,7 +1188,7 @@ function act(){if(UIS.some(f=>f()))return true;if(menuOpen){closeMenu();return t
   if(!player.car&&!player.ride&&findSpot()){nearSpot.act();return true}
   if(!player.car&&!player.ride&&nearShop&&!FADE.busy){const s=nearShop;const ty=s.mall?'mall':s.type;
     if(!isOpen(ty)){C.toast(s.name+' está cerrado. Abre a las '+fmtH(HOURS[ty][0]),1800);return true}
-    const cv=TYPES[s.type]&&TYPES[s.type].cover;if(cv){if(!charge(cv,true))return true;C.toast('Pagaste el cover: '+C.fmt(cv),1500)}
+    const cv=TYPES[s.type]&&TYPES[s.type].cover;if(cv){if(!charge(cv,true))return true;C.toast('Pagaste '+(TYPES[s.type].boleta||'el cover')+': '+C.fmt(cv),1500)}
     ENT={kind:'shop',shop:s,t:0,ph:'walk'};return true}return false}
 const UIS=[];
 
