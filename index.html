@@ -174,7 +174,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
 #load .hint{display:none;font:600 13px var(--body);color:rgba(243,230,196,.75);letter-spacing:.06em}#start.ready #load .hint{display:block}
 #go{font:400 clamp(20px,4vmin,28px) var(--display);background:var(--coral);color:#fff;border:0;border-radius:6px;padding:12px 38px;cursor:pointer;box-shadow:0 4px 0 #8f2d14;animation:pulse 1.6s 1s ease-in-out infinite}
 #go:disabled{display:none}#go:active{transform:translateY(3px);box-shadow:0 1px 0 #8f2d14}
-#goLoad{margin:0!important}
+.goLoad{font:400 20px var(--display);background:#1f9aa6;color:#fff;border:0;border-radius:6px;padding:12px 22px;cursor:pointer}
 @keyframes pulse{50%{transform:scale(1.05)}}
 .is-touch #load .hint .k{display:none}#load .hint .t{display:none}.is-touch #load .hint .t{display:inline}
 </style></head><body>
@@ -204,7 +204,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
 <script src="intro.js?v=20261228a"></script>
-<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261230a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261230h", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "teatro.js?v=20261230a", "getsemani.js?v=20261230a", "muelle.js?v=20261230b", "camellon.js?v=20261230a", "castillo.js?v=20261230a", "centro.js?v=20261230l", "ultra.js?v=20261228a"])</script>
+<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261230a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261231a", "extra.js?v=20261230h", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "teatro.js?v=20261230a", "getsemani.js?v=20261230a", "muelle.js?v=20261230b", "camellon.js?v=20261230a", "castillo.js?v=20261230a", "centro.js?v=20261230l", "ultra.js?v=20261228a"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -4256,7 +4256,7 @@ document.addEventListener('visibilitychange',despierta);
 function tone(freq,dur,type,vol,when){if(!AC||muted)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=freq;const t=AC.currentTime+(when||0);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(OUT);o.start(t);o.stop(t+dur+.02)}
 // tu pito: el del vehículo en que vas. Suena mientras lo tengas oprimido (máximo 8 s); el timbre de la bici y el pito musical suenan completos
 let myHorn=null;
-function hornDown(){hornUp();if(!AC||muted)return;const v=player.car||{type:'car',hv:{k:'civic',v:HV.car.v,r:1}},hv=hornVoice(v),w={g:1,pan:0,lp:15000,dest:OUT};
+function hornDown(){hornUp();if(!AC||muted)return;const v=player.car||{type:'car',hv:{k:'doble',v:HV.car.v,r:1}},hv=hornVoice(v),w={g:1,pan:0,lp:15000,dest:OUT};
   if(hv.mel||hv.bell){if(AC.currentTime<(hv.busy||0))return;const d=hornPlay(hv,hv.mel?'mel':'two',w);if(d)hv.busy=AC.currentTime+d;return}
   hornFx();if(!TS.hb[hv.k])return;const t=AC.currentTime+.005,off=hornHit(hv.k,hv.r,hornOut(w,hv.v),t);myHorn={t,off,to:setTimeout(hornUp,8000)}}
 function hornUp(){if(!myHorn)return;const h=myHorn;myHorn=null;clearTimeout(h.to);h.off(Math.max(AC.currentTime+.005,h.t+.1))}
@@ -4673,7 +4673,7 @@ cvs.addEventListener('click',()=>lockMouse());
 function syncLock(){if(document.pointerLockElement===cvs&&anyUI()){PL.intent=true;document.exitPointerLock()}}
 
 /* ---------- menú de pausa (ESC) y partida guardada ---------- */
-const SAVE_KEY='cl_save_v1';
+const SAVE_KEY='cl_save_v1',AUTO_KEY='cl_auto_v1';   // la que guarda la persona y la que se guarda sola al salir
 // auto: '' si la abrió la persona; 'salida' si salió del juego (otra app, celular bloqueado); 'giro' si solo falta ponerlo en horizontal
 const PAUSE={open:false,at:0,auto:''};let INSTALAR=null;
 const pauseEl=document.createElement('div');pauseEl.id='pause';pauseEl.innerHTML='<div class="pbox"><h2>Pausa</h2><div class="pbtns"></div><p class="pinfo"></p><div class="pkeys"></div></div>';document.body.appendChild(pauseEl);
@@ -4683,11 +4683,12 @@ const pauseEl=document.createElement('div');pauseEl.id='pause';pauseEl.innerHTML
 #pause button{font:600 17px var(--body);color:#f5ead7;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:7px;padding:11px 14px;text-align:left;cursor:pointer}
 #pause button:hover,#pause button:focus-visible{background:rgba(240,180,41,.2);outline:none}#pause button.main{background:#e4572e;border-color:#e4572e;color:#fff}
 #pause .pinfo{font-size:14px;opacity:.75;margin:12px 0 0;min-height:1em}#pause .pkeys{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:14px;margin-top:10px;opacity:.85}#pause .pkeys b{color:#f0b429}#pause .pkeys.cred{display:block;font-size:13px;line-height:1.35}#pause .pkeys.cred p{margin:0 0 8px}`;document.head.appendChild(st)}
-function savedInfo(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY));if(!d)return null;return d}catch(e){return null}}
+function savedInfo(key){try{const d=JSON.parse(localStorage.getItem(key||SAVE_KEY));if(!d)return null;return d}catch(e){return null}}
 const when=t=>{const d=new Date(t);return d.toLocaleDateString('es-CO',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})};
 function renderPause(){const box=pauseEl.querySelector('.pbtns');box.innerHTML='';const sv=savedInfo();
   const add=(t,fn,cls)=>{const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.addEventListener('click',fn);box.appendChild(b);return b};
   add('Continuar',closePause,'main');add('Guardar partida',()=>{saveGame();renderPause()});
+  const au=savedInfo(AUTO_KEY);if(au&&!(sv&&sv.t>=au.t))add('Volver a donde saliste ('+when(au.t)+')',()=>{if(loadGame(AUTO_KEY))closePause()});
   if(sv)add('Cargar partida guardada ('+when(sv.t)+')',()=>{if(loadGame()){closePause()}});
   add('Ver mapa de Cartagena (M)',()=>{closePause(true);openBig()});
   add(qBtn.textContent,()=>{qBtn.click();renderPause()});add('Sonido: '+(muted?'apagado':'encendido'),()=>{$('btnSnd').click();renderPause()});add('Volumen: '+VOLS[volI][1],()=>{cycleVol();renderPause()});add(PAUSE.cred?'Ver los controles':'Créditos',()=>{PAUSE.cred=!PAUSE.cred;renderPause()});
@@ -4699,14 +4700,16 @@ function renderPause(){const box=pauseEl.querySelector('.pbtns');box.innerHTML='
   pauseEl.querySelector('.pkeys').innerHTML='<b>Mouse</b><span>mover la cámara (clic en el juego para capturarlo)</span><b>W A S D</b><span>caminar o manejar</span><b>F</b><span>entrar, subir, aceptar encargos, comprar</span><b>T</b><span>pedir transporte: buseta, mototaxi o taxi</span><b>M</b><span>mapa de Cartagena</span><b>B · X</b><span>tomar de la mochila · devolver la canasta</span><b>Shift · C</b><span>correr (o freno de mano) · caminar despacio</span><b>Espacio · G</b><span>saltar · golpear</span><b>R · H</b><span>cambiar emisora · bocina</span><b>V</b><span>en un vehículo: cámara cerca, lejos o por dentro</span><b>P</b><span>celular: Nequi, banco, Uber, DiDi, Lugares y Mensajes (escríbele a Trucos)</span><b>ESC</b><span>este menú</span>'}
 function openPause(auto){if(!started||PAUSE.open)return;PAUSE.open=true;PAUSE.auto=auto||'';PAUSE.at=performance.now();driveRelease();renderPause();pauseEl.classList.add('on');syncLock();for(const k in keys)keys[k]=false;stickId=null;stick.x=stick.y=0;knob.style.transform='';runHeld=false;bRun.classList.remove('down');drag=null;if(auto)callaTodo()}
 function closePause(noLock){if(!PAUSE.open)return;PAUSE.open=false;PAUSE.auto='';pauseEl.classList.remove('on');goLandscape();despierta();if(!noLock)lockMouse()}
-function saveGame(){const P=EX.P;const d={v:1,t:Date.now(),x:player.x,z:player.z,yaw:player.yaw,money,h:gameH,en:P.en,max:P.max,inv:P.inv,spec:P.spec,uni:P.uni,cel:CEL.save()};
+function saveGame(auto){const P=EX.P;const d={v:1,t:Date.now(),x:player.x,z:player.z,yaw:player.yaw,money,h:gameH,en:P.en,max:P.max,inv:P.inv,spec:P.spec,uni:P.uni,cel:CEL.save()};
+  // la automática va aparte: nunca pisa la que guardó la persona. Si empezó de cero teniendo solo una automática, esa se conserva como guardada
+  if(auto===true){try{const old=localStorage.getItem(AUTO_KEY);if(!saveGame.mia&&old&&!savedInfo())localStorage.setItem(SAVE_KEY,old);localStorage.setItem(AUTO_KEY,JSON.stringify(d));saveGame.mia=true}catch(e){}return}
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(d));toast('Partida guardada',1500);return true}catch(e){toast('No se pudo guardar: el navegador no permite guardar datos',2600);return false}}
-function loadGame(){const d=savedInfo();if(!d){toast('No hay partida guardada',1400);return false}
+function loadGame(key){const d=savedInfo(key);if(!d){toast('No hay partida guardada',1400);return false}
   if(player.car||player.ride||TC.ride||EX.inside){toast('Bájate del vehículo o sal del local para cargar la partida',2000);return false}
   EX.cancelEnt();let x=d.x,z=d.z;if(solidAt(x,z)||!onLand(x,z)){const r=nearestRoad(x,z,200,s=>!s.walk);if(r){x=r.x;z=r.z}}
   player.x=x;player.z=z;player.yaw=player.cy=d.yaw||0;money=d.money|0;$('money').textContent=fmt(money);gameH=d.h||10;
   const P=EX.P;P.en=d.en||100;P.max=d.max||100;P.inv=Array.isArray(d.inv)?d.inv:[];if(d.spec)EX.setSpec(d.spec);P.uni=Object.assign({mat:false,cred:0,grado:false,donde:''},d.uni||{});CEL.load(d.cel);
-  W=0;renderStars();player.mesh.position.set(x,standY(x,z),z);updateTiles(x,z);camFrom=null;toast('Partida cargada',1500);return true}
+  W=0;renderStars();player.mesh.position.set(x,standY(x,z),z);updateTiles(x,z);camFrom=null;if(key===AUTO_KEY)saveGame.mia=true;toast('Partida cargada',1500);return true}
 window.addEventListener('keydown',e=>{PAUSE.ui=anyUI()&&!PAUSE.open},true);
 window.addEventListener('keydown',e=>{if(!started||e.repeat)return;
   if(e.code==='Escape'){if(BIG.open){closeBig();return}if(PAUSE.open){if(performance.now()-PAUSE.at>300)closePause();return}if(!PAUSE.ui)openPause();return}
@@ -4929,14 +4932,11 @@ function updateCarLights(){const on=headGlow.material.opacity>0;VK.M.head.color.
     for(const sg of (w?[1,-1]:[0])){H.setXYZ(k,v.x+s*f+c*w*sg,y+h,v.z+c*f-s*w*sg);T.setXYZ(k,v.x-s*f+c*w*sg,y+h,v.z-c*f-s*w*sg);k++}}
   for(let i=k;i<160;i++){H.setXYZ(i,0,-999,0);T.setXYZ(i,0,-999,0)}H.needsUpdate=T.needsUpdate=true}
 
-/* ---------- ambient sound: surf near the shore, birds by day, crickets at night, siren (sin zumbido de fondo: era un ruido que no paraba) ---------- */
+/* ---------- ambient sound: surf near the shore, birds by day, crickets at night (sin zumbido de fondo: era un ruido que no paraba) ---------- */
 let amb=null;
 function initAmbient(){if(!AC||amb)return;try{const len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);let b=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;b=(b+.02*w)/1.02;d[i]=b*3.5}
   const src=()=>{const s=AC.createBufferSource();s.buffer=buf;s.loop=true;s.start();return s};
-  const sf=AC.createBiquadFilter();sf.type='bandpass';sf.frequency.value=520;sf.Q.value=.4;const sg=AC.createGain();sg.gain.value=0;src().connect(sf);sf.connect(sg);sg.connect(OUT);
-  const so=AC.createOscillator(),sgn=AC.createGain(),slp=AC.createBiquadFilter(),spn=AC.createStereoPanner?AC.createStereoPanner():null;so.type='sawtooth';so.frequency.value=700;sgn.gain.value=0;slp.type='lowpass';slp.frequency.value=5000;
-  so.connect(slp);slp.connect(sgn);if(spn){sgn.connect(spn);spn.connect(OUT)}else sgn.connect(OUT);so.start();
-  amb={sg,so,sgn,slp,spn,t:0}}catch(e){amb=null}}
+  const sf=AC.createBiquadFilter();sf.type='bandpass';sf.frequency.value=520;sf.Q.value=.4;const sg=AC.createGain();sg.gain.value=0;src().connect(sf);sf.connect(sg);sg.connect(OUT);amb={sg,t:0}}catch(e){amb=null}}
 function crash(vol){if(!AC||muted)return;try{const n=AC.createBufferSource(),len=AC.sampleRate*.25,b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);n.buffer=b;const g=AC.createGain();g.gain.value=Math.min(.35,vol);const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=900;n.connect(f);f.connect(g);g.connect(OUT);n.start()}catch(e){}}
 let ambT=0;
 function updateAmbient(dt){if(!amb)return;amb.t+=dt;ambT-=dt;const m=muted?0:1;
@@ -4945,14 +4945,36 @@ function updateAmbient(dt){if(!amb)return;amb.t+=dt;ambT-=dt;const m=muted?0:1;
     if(dayK>.5&&rand()<.12&&!isWater(player.x,player.z)){const f=2400+rand()*1800;tone(f,.08,'sine',.025);tone(f*1.18,.07,'sine',.02,.1)}
     if(dayK<.3&&rand()<.5){for(let k=0;k<3;k++)tone(4600,.03,'square',.006,k*.06)}}
 }
-// la sirena sale de la patrulla más cercana que te persigue: se oye de su lado, baja con la distancia y a más de SIREN_R metros no suena;
-// dentro de un local o en pausa se calla
-const SIREN_R=60;
-function updateSiren(){if(!amb)return;const now=AC.currentTime;let c=null,bd=SIREN_R;
-  if(!muted&&W>0&&!EX.inside)for(const v of cops){if(v===player.car)continue;const d=dist2(v.x,v.z,player.x,player.z);if(d<bd){bd=d;c=v}}
-  if(!c){amb.sgn.gain.setTargetAtTime(0,now,.1);return}
-  const s=spot(c.x,c.z,20);amb.sgn.gain.setTargetAtTime(.022*s.g*Math.min(1,(SIREN_R-bd)/25),now,.1);amb.slp.frequency.setTargetAtTime(Math.min(5000,s.lp),now,.1);
-  if(amb.spn)amb.spn.pan.setTargetAtTime(s.pan,now,.1);amb.so.frequency.setTargetAtTime(Math.sin(performance.now()/200)>0?720:960,now,.05)}
+/* las sirenas de las patrullas que te persiguen. La Policía Nacional pide para sus patrullas una sirena electrónica de 100 W certificada con la
+   norma SAE J1849: el ulular lento (wail: sube y baja en unos 5 segundos) y el rápido (yelp: 200 veces por minuto), barriendo de 700 a
+   1.600 Hz; no son las dos notas de las sirenas europeas. Suenan las dos patrullas más cercanas, cada una de su lado y con su propio compás:
+   de lejos ululan lento y encima tuyo aceleran. Dentro de un local o en pausa se callan */
+const SIREN_R=170,SIR={v:null};
+// un ciclo completo del barrido en un bucle sin costura; up: qué parte del ciclo va subiendo
+function sirenBuf(T,f0,f1,up){const sr=AC.sampleRate,n=Math.round(T*sr),b=AC.createBuffer(1,n,sr),d=b.getChannelData(0),N=2048,W=new Float32Array(N+1);
+  // el parlante de corneta: casi sin graves, con los armónicos del amplificador de onda cuadrada
+  for(let i=0;i<=N;i++){const p=i/N*TAU;W[i]=(Math.sin(p)+.5*Math.sin(2*p)+.42*Math.sin(3*p)+.2*Math.sin(4*p)+.2*Math.sin(5*p)+.09*Math.sin(7*p))*.42}
+  const fr=u=>{const k=u<up?u/up:1-(u-up)/(1-up);return f0*Math.pow(f1/f0,.5-.5*Math.cos(Math.PI*Math.pow(k,.85)))};
+  let tot=0;for(let i=0;i<n;i++)tot+=fr(i/n)/sr;const k=Math.round(tot)/tot;   // ciclos enteros: el final empalma con el comienzo
+  let ph=0;for(let i=0;i<n;i++){const q=ph*N,j=q|0;d[i]=W[j]+(W[j+1]-W[j])*(q-j);ph+=fr(i/n)*k/sr;ph-=ph|0}return b}
+function sirenInit(){SIR.v=[];try{const wail=sirenBuf(4.8,700,1600,.42),yelp=sirenBuf(.3,700,1600,.5);
+  for(let i=0;i<(LOWEND?1:2);i++){const f=AC.createBiquadFilter(),g=AC.createGain(),p=AC.createStereoPanner?AC.createStereoPanner():null;f.type='lowpass';f.frequency.value=5000;g.gain.value=0;f.connect(g);
+    let o=g;if(p){g.connect(p);o=p}o.connect(OUT);if(TS.verb){const e=AC.createGain();e.gain.value=.3;o.connect(e);e.connect(TS.verb)}
+    const src=(b,off)=>{const s=AC.createBufferSource(),m=AC.createGain();s.buffer=b;s.loop=true;m.gain.value=0;s.connect(m);m.connect(f);s.start(0,off);return{s,m}};
+    SIR.v.push({c:null,f,g,p,w:src(wail,i*1.9),y:src(yelp,i*.11),k:i?.97:1,yelp:false,t:0,d:0,dop:1})}}catch(e){}}
+function sirenOff(){if(SIR.v)for(const q of SIR.v)q.g.gain.setTargetAtTime(0,AC.currentTime,.08)}
+function updateSiren(dt){if(!AC)return;const now=AC.currentTime,L=[];
+  if(!muted&&W>0&&!EX.inside)for(const v of cops){if(v===player.car)continue;const d=dist2(v.x,v.z,player.x,player.z);if(d<SIREN_R)L.push([d,v])}
+  if(!L.length){sirenOff();if(SIR.v)for(const q of SIR.v)q.c=null;return}if(!SIR.v)sirenInit();
+  L.sort((a,b)=>a[0]-b[0]);const top=L.slice(0,SIR.v.length);for(const q of SIR.v)if(!top.some(t=>t[1]===q.c))q.c=null;
+  for(const [d,v] of top)if(!SIR.v.some(q=>q.c===v)){const q=SIR.v.find(q=>!q.c);q.c=v;q.d=d;q.t=0;q.dop=1}
+  for(const q of SIR.v){if(!q.c){q.g.gain.setTargetAtTime(0,now,.15);continue}
+    const s=spot(q.c.x,q.c.z,38),vr=dt>0?clamp((s.d-q.d)/dt,-45,45):0;q.d=s.d;q.dop+=(1/(1+vr/343)-q.dop)*Math.min(1,dt*5);
+    q.t-=dt;if(q.t<=0){q.t=srand(3.5,8);q.yelp=Math.random()<(s.d<35?.7:.22)}
+    q.g.gain.setTargetAtTime(.34*s.g*Math.min(1,(SIREN_R-s.d)/50),now,.12);q.f.frequency.setTargetAtTime(Math.min(6500,s.lp*1.3),now,.1);if(q.p)q.p.pan.setTargetAtTime(s.pan,now,.1);
+    q.w.m.gain.setTargetAtTime(q.yelp?0:1,now,.04);q.y.m.gain.setTargetAtTime(q.yelp?1:0,now,.04);
+    q.w.s.playbackRate.setTargetAtTime(q.k*q.dop,now,.05);q.y.s.playbackRate.setTargetAtTime(q.k*q.dop,now,.05)}}
+window.__sirenas=SIR;
 
 /* ---------- el tráfico que se oye: pitos de verdad (carros, taxis, busetas con pito musical, motos, camiones, la chiva y el timbre de
    las bicis) que salen de los vehículos que están ahí, con su posición (izquierda/derecha y lejos/cerca); motores que pasan con efecto
@@ -4960,9 +4982,9 @@ function updateSiren(){if(!amb)return;const now=AC.currentTime;let c=null,bd=SIR
 const TS={n:0,bus:null,lpf:null,hiss:null,rum:null,eng:[],chk:0,eT:0,active:0,dens:0,densBig:0,clopT:0,clopK:0,inside:0};
 // los pitos son grabaciones de vehículos de verdad (pitos.js). Cada clase escoge entre varias (k), con su volumen (v), qué tan grave o
 // agudo (r) y qué tan seguido trae además el pito musical (mel)
-const HV={car:{k:['civic','accord','carro','mito','urbano'],v:.6},taxi:{k:['fabia','urbano','accord'],v:.6},police:{k:['mito'],v:.6},
-  bus:{k:['bus','aire'],v:.6},buseta:{k:['bus','aire'],v:.58,mel:.45},chiva:{k:['aire'],v:.6,r:1.06,mel:1},camion:{k:['aire'],v:.62,r:.88},
-  moto:{k:['jawa','simson'],v:.42},motocarro:{k:['simson'],v:.45,r:.92},bici:{k:['timbre'],v:.4,bell:true},coche:{k:['timbre'],v:.4,r:.8,bell:true}};
+const HV={car:{k:['doble','doble','mito','grave','solo'],v:.6},taxi:{k:['solo'],v:.58},police:{k:['doble'],v:.62},
+  bus:{k:['bus','camion'],v:.62},buseta:{k:['aire','camion','grave'],v:.6,mel:.45},chiva:{k:['aire'],v:.6,r:1.06,mel:1},camion:{k:['camion','aire'],v:.64,r:.95},
+  moto:{k:['moto1','moto2'],v:.46},motocarro:{k:['moto1'],v:.46,r:.93},bici:{k:['timbre'],v:.4,bell:true},coche:{k:['timbre'],v:.4,r:.8,bell:true}};
 // on, off, on, off… en segundos
 const HPAT={tap:[.13],two:[.09,.07,.12],med:[.38],long:[.8],angry:[.12,.06,.12,.06,1.1],three:[.08,.06,.08,.06,.09]};
 // alista las grabaciones y el eco de la calle (las fachadas devuelven el pito): se hace una sola vez
@@ -5031,8 +5053,8 @@ function engKind(v){const t=v.type;if(t==='bici'||t==='coche')return null;if(t==
 // qué tan movida está la hora: picos a la mañana, al mediodía y a la salida del trabajo; de noche casi nada
 function rushK(){const h=gameH;const pk=c=>Math.exp(-Math.pow((h-c)/1.1,2));const night=h<5||h>22.5?.25:h<6||h>21?.55:1;return night*(1+1.1*Math.max(pk(7.3),pk(12.4)*.7,pk(18))) }
 window.__trafico=TS;   // para probar: cuántos pitos van (n), el último, la densidad del tráfico y a qué vehículo suena cada motor
-function trafficPause(){hornUp();if(eng)eng.g.gain.value=0;if(amb)amb.sgn.gain.setTargetAtTime(0,AC.currentTime,.05);if(TS.bus)TS.bus.gain.setTargetAtTime(0,AC.currentTime,.05)}
-function updateTrafficSnd(dt){updateSiren();if(!TS.bus)return;const now=AC.currentTime,inside=!!EX.inside;
+function trafficPause(){hornUp();if(eng)eng.g.gain.value=0;if(AC)sirenOff();if(TS.bus)TS.bus.gain.setTargetAtTime(0,AC.currentTime,.05)}
+function updateTrafficSnd(dt){updateSiren(dt);if(!TS.bus)return;const now=AC.currentTime,inside=!!EX.inside;
   TS.bus.gain.setTargetAtTime(muted?0:inside?.35:1,now,.15);TS.lpf.frequency.setTargetAtTime(inside?320:carShut()?2200:16000,now,.2);
   const lis=player.car||player.ride,lvx=lis?Math.sin(lis.yaw)*lis.speed:0,lvz=lis?Math.cos(lis.yaw)*lis.speed:0;
   // motores: los más audibles se quedan con su voz (sin saltos), los demás se callan
@@ -5275,7 +5297,7 @@ async function goLandscape(){if(!isTouch())return false;const d=document.documen
   try{await screen.orientation.lock('landscape');return true}catch(e){return false}}
 const DEPIE=window.matchMedia('(orientation:portrait) and (max-width:700px)'),faltaGirar=()=>isTouch()&&DEPIE.matches;
 // al salir (otra app, otra pestaña, celular bloqueado) se pausa todo y se calla
-function alSalir(){if(!started)return;if(PAUSE.open){PAUSE.auto='salida';callaTodo()}else openPause('salida')}
+function alSalir(){if(!started)return;saveGame(true);if(PAUSE.open){PAUSE.auto='salida';callaTodo()}else openPause('salida')}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)alSalir();else if(started&&enPantalla())goLandscape()});
 window.addEventListener('pagehide',alSalir);
 for(const n of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,()=>{if(!enPantalla()&&isTouch())openPause('salida')});
@@ -5285,8 +5307,9 @@ $('rotGo').parentNode.addEventListener('click',async()=>{if(PAUSE.auto)PAUSE.aut
 window.addEventListener('beforeinstallprompt',e=>{if(isTouch()){e.preventDefault();INSTALAR=e}});
 $('go').disabled=false;$('go').textContent='Jugar';$('start').classList.add('ready');
 $('go').addEventListener('click',()=>{document.documentElement.classList.add('playing');goLandscape();initAudio();initAmbient();initTrafficSnd();if(AC&&AC.state==='suspended')AC.resume();started=true;camFrom=camera.position.clone();camBlend=1;{const st=$('start');st.classList.add('gone');setTimeout(()=>{st.style.display='none'},750)}$('hud').hidden=false;initOffers();toast('Bienvenido a Cartagena',2200);lockMouse();if(faltaGirar())openPause('giro')});
-{const sv=savedInfo();if(sv){const b=document.createElement('button');b.id='goLoad';b.textContent='Continuar partida guardada';b.style.cssText='margin:8px 0 0 10px;font:400 20px var(--display);background:#1f9aa6;color:#fff;border:0;border-radius:6px;padding:12px 22px;cursor:pointer';$('go').after(b);
-  b.addEventListener('click',()=>{$('go').click();setTimeout(()=>loadGame(),50)})}}
+{const sv=savedInfo(),au=savedInfo(AUTO_KEY),B=[];if(au&&!(sv&&sv.t>=au.t))B.push([AUTO_KEY,'Seguir donde ibas']);if(sv)B.push([SAVE_KEY,B.length?'Partida guardada':'Continuar partida guardada']);
+  let prev=$('go');for(const [k,t] of B){const b=document.createElement('button');b.className='goLoad';b.textContent=t;b.title=when(savedInfo(k).t);prev.after(b);prev=b;
+    b.addEventListener('click',()=>{$('go').click();setTimeout(()=>loadGame(k),50)})}}
 window.__TORRE=TORRE;window.__city={CHK,GSEGS,lotsOf,segStyle,roadSegs,MAPICONS,SPECIAL,chunkBuild,LM,MALL_SHOPS,CHURCH_NAMES,solidAt,onLand,isWater,roadClear,inSpecial,onCarriage};window.__tc=TCW;window.__tcb=TC;window.__hl=HAILERS;window.__offers=OFFERS;window.__EX=EX;window.__CEL=CEL;window.__ANI=ANI;window.__M=M;window.__tcDoor=tcDoor;window.__dbg={jam:()=>{const n=nodeNear(30,80);const N=GRAPH.nodes[n];TRA.J={x:N.x,z:N.z};TRA.cd=0;const ok=traSpawn(TRA.J);if(ok){TRA.state='coming';TRA.t=0;TRA.arrived=false}return[ok,N.x,N.z]},tp:(x,z,cy)=>{const r=nearestRoad(x,z,400,s=>!s.walk);player.x=r?r.x+2:x;player.z=r?r.z+2:z;if(cy!==undefined)player.cy=cy;camTy=null;camBlend=0;updateTiles(player.x,player.z);updateChunks(player.x,player.z,1e9);PISO.update(1,1e9);return[player.x,player.z,zoneName(player.x,player.z)]},setH:h=>{gameH=h},setW:n=>{W=n;renderStars()},cops:()=>cops.length,state:()=>({W,arrestT,money,hp:player.car?player.car.hp:null,gameH})};window.__gy=ground;window.__piso=PISO;window.__baseY=baseY;window.__gyRaw=groundRaw;window.__hilly=hilly;window.__isW=isWater;window.__TL=TL;window.__r=renderer;window.__scene=scene;window.__cam=camera;window.__game={findRoute,TRA,CR,player,vehicles,LM,GRAPH,solids,tiles,STAY,peds,RES,DRV,EX,SV,hail,act,cops,get W(){return W}};
 requestAnimationFrame(frame);
 };
