@@ -1,0 +1,17 @@
+{
+  "name": "Cartagena Libre",
+  "short_name": "Cartagena Libre",
+  "description": "Juego 3D de mundo abierto en Cartagena",
+  "lang": "es-CO",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#17130f",
+  "theme_color": "#17130f",
+  "icons": [
+    {"src": "tex/icono-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "tex/icono-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
