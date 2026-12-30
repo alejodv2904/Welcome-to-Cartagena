@@ -201,7 +201,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
 <script src="intro.js?v=20261228a"></script>
-<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261230b", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "centro.js?v=20261230c", "ultra.js?v=20261228a"])</script>
+<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261230d", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "centro.js?v=20261230d", "ultra.js?v=20261228a"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -559,7 +559,9 @@ function surfLift(x,z){const k=Math.round(x*2)*1e6+Math.round(z*2);let v=SLC.get
     if(s.ty<=4&&!s.walk&&d<=hw+2.45&&d>hw&&RLIFT[s.ty]+.17>walk){const px=s.ax+ex*t,pz=s.az+ez*t;if(s.br||walkFree(px,pz,(x-px)/d,(z-pz)/d,hw,roadKey(s),s.ty))walk=RLIFT[s.ty]+.17}}}
   if(!v&&walk)v=walk;for(const st of TC_ST){const dx=x-st.x,dz=z-st.z;const al=dx*st.tx+dz*st.tz,pp=Math.abs(-dx*st.tz+dz*st.tx);if(pp>=st.hw)continue;if(Math.abs(al)<st.hl)v=Math.max(v,st.top);else if(st.rl){const e=-al-st.hl;if(e>=0&&e<st.rl)v=Math.max(v,st.base+(st.top-st.base)*(1-e/st.rl))}}
   if(SLC.size>80000)SLC.clear();SLC.set(k,v);return v}
-const baseY=(x,z)=>ground(x,z)+surfLift(x,z);
+// ALTO: pisos altos a los que se sube caminando (la rampa y el Baluarte de Santo Domingo, en centro.js); null fuera de ellos
+const ALTO=window.CENTRO?CENTRO.alto:()=>null;
+const baseY=(x,z)=>{const a=ALTO(x,z);return a===null?ground(x,z)+surfLift(x,z):a};
 // cerca del jugador, la altura de lo que de verdad está dibujado (piso.js); lejos, la calculada
 let PISO=null;const standY=(x,z)=>PISO?PISO.standY(x,z):baseY(x,z);
 // en las estaciones de Transcaribe manda la tarima calculada (se pasa por los torniquetes)
@@ -1125,7 +1127,7 @@ const WALL_TOP=9,WALL_RINGS=[],GARITAS=[];
         triO(b,[a0,a1,m1],[[u0,y0/4],[u1,y0/4],[u1,ys/4]],[cB,cB,cM],want);triO(b,[a0,m1,m0],[[u0,y0/4],[u1,ys/4],[u0,ys/4]],[cB,cM,cM],want);
         triO(b,[m0,m1,t1],[[u0,ys/4],[u1,ys/4],[u1,y1/4]],[cM,cM,cT],want);triO(b,[m0,t1,t0],[[u0,ys/4],[u1,y1/4],[u0,y1/4]],[cM,cT,cT],want);
         // colisión: franja maciza detrás de la cara (no más que el grueso de la muralla)
-        const dd=Math.min(7,e.th-.2);addSolidPoly([a0[0],a0[2],a1[0],a1[2],a1[0]+e.nx*dd,a1[2]+e.nz*dd,a0[0]+e.nx*dd,a0[2]+e.nz*dd]);
+        let dd=Math.min(7,e.th-.2);if(window.CENTRO)dd=CENTRO.franja(mx,mz,dd);if(dd>0)addSolidPoly([a0[0],a0[2],a1[0],a1[2],a1[0]+e.nx*dd,a1[2]+e.nz*dd,a0[0]+e.nx*dd,a0[2]+e.nz*dd]);
         // prado del foso al pie de la cara de afuera, hasta la calle, el agua, un edificio o una plaza
         if(e.out){const ext=[s0,s1].map(sv=>{const fx=e.ax+e.dx*sv,fz=e.az+e.dz*sv;let d=0;for(;d<26;d+=1){const x=fx-e.nx*(d+1),z=fz-e.nz*(d+1);
             if(solidAt(x,z)||isWater(x,z)&&(d>=20||isWater(x-e.nx*14,z-e.nz*14)))break;const r=nearestRoad(x,z,12);if(r&&r.d<(r.s.w||4)/2+1)break;let sq=false;for(const P of SQ)if(inPoly(P,x,z)){sq=true;break}if(sq)break}return d});
@@ -1151,8 +1153,8 @@ const WALL_TOP=9,WALL_RINGS=[],GARITAS=[];
     for(const e of E){const ax=top[e.i*2],az=top[e.i*2+1],bx=top[e.j*2],bz=top[e.j*2+1],L=Math.hypot(bx-ax,bz-az);if(L<.3)continue;
       const ix0=q[e.i*2],iz0=q[e.i*2+1],ix1=q[e.j*2],iz1=q[e.j*2+1],h=e.out?1.3:.75,bay=e.out&&e.wide&&L>9?5.5:0,m=bay?Math.round(L/bay):0,gw=Math.min(.42,1.2*m/Math.max(L,1));
       const parts=[];if(!m)parts.push([0,1,h]);else for(let s=0;s<m;s++){const t0=s/m,t1=(s+1)/m,tc=t1-gw/m;parts.push([t0,tc,h],[tc,t1,.45])}
-      const want=[-e.nx,0,-e.nz],wIn=[e.nx,0,e.nz];
-      for(const [t0,t1,hh] of parts){const O0=[ax+(bx-ax)*t0,az+(bz-az)*t0],O1=[ax+(bx-ax)*t1,az+(bz-az)*t1],I0=[ix0+(ix1-ix0)*t0,iz0+(iz1-iz0)*t0],I1=[ix0+(ix1-ix0)*t1,iz0+(iz1-iz0)*t1];
+      const want=[-e.nx,0,-e.nz],wIn=[e.nx,0,e.nz],[r0,r1]=window.CENTRO?CENTRO.recorte(e.ax,e.az,e.bx,e.bz,L):[0,1];   // sin pretil donde llega la rampa del baluarte
+      for(const [p0,p1,hh] of parts){const t0=Math.max(p0,r0),t1=Math.min(p1,r1);if(t1<=t0)continue;const O0=[ax+(bx-ax)*t0,az+(bz-az)*t0],O1=[ax+(bx-ax)*t1,az+(bz-az)*t1],I0=[ix0+(ix1-ix0)*t0,iz0+(iz1-iz0)*t0],I1=[ix0+(ix1-ix0)*t1,iz0+(iz1-iz0)*t1];
         if(inTorre((O0[0]+O1[0])/2,(O0[1]+O1[1])/2))continue;const b=bucket('coral',(O0[0]+O1[0])/2,(O0[1]+O1[1])/2),u0=L*t0/4,u1=L*t1/4,yt=y1+hh,v1=hh/4,c=shade(PAR,.9+.15*hash(Math.round(O0[0]),Math.round(O0[1])));
         triO(b,[[O0[0],y1,O0[1]],[O1[0],y1,O1[1]],[O1[0],yt,O1[1]]],[[u0,0],[u1,0],[u1,v1]],[c,c,c],want);triO(b,[[O0[0],y1,O0[1]],[O1[0],yt,O1[1]],[O0[0],yt,O0[1]]],[[u0,0],[u1,v1],[u0,v1]],[c,c,c],want);
         const ci=shade(c,.88);triO(b,[[I0[0],y1,I0[1]],[I1[0],y1,I1[1]],[I1[0],yt,I1[1]]],[[u0,0],[u1,0],[u1,v1]],[ci,ci,ci],wIn);triO(b,[[I0[0],y1,I0[1]],[I1[0],yt,I1[1]],[I0[0],yt,I0[1]]],[[u0,0],[u1,v1],[u0,v1]],[ci,ci,ci],wIn);
@@ -1619,7 +1621,8 @@ function freeSpot(x,z,clear){if(solidAt(x,z)||!onLand(x,z)){let best=null;for(le
     for(let k=0;k<4;k++)put(new THREE.BoxGeometry(1.1,.07,.1),mat('#b9a27a'),0,1.15+k*.38,.18-k*.28).rotation.x=-.5}
   addSolidPoly([x-4.5,z-3.5,x+4.5,z-3.5,x+4.5,z+3.5,x-4.5,z+3.5]);l.x=x;l.z=z;if(l.sprite)l.sprite.position.set(x,y+14,z)})();
 /* Café del Mar, sobre el Baluarte de Santo Domingo: mesas con parasoles blancos encima de la muralla */
-(function(){const l=LM.byName('Café del Mar');if(!l)return;
+(function(){const l=LM.byName('Café del Mar');if(!l||window.CENTRO)return;   // con centro.js va en su baluarte real
+ 
   const best=wallTopNear(l.x,l.z,60);
   if(!best)return;const cloth=new THREE.MeshLambertMaterial({color:'#f7f4ec',side:THREE.DoubleSide}),pole=mat('#5b4634'),tab=mat('#e9e2d2');
   for(let k=-3;k<=3;k++){const px=best.x+best.ux*k*4.2,pz=best.z+best.uz*k*4.2,py=best.y;
@@ -2884,7 +2887,7 @@ function construirSitios(){
     if(k==='castellana'){castellana(s,P);continue}
     if(k==='exito'){exito(s,P);continue}
     if(k==='huc'){hospitalCaribe(s,P);continue}
-    if(k==='centro'){CENTRO.construir({THREE,fr,fP,fM,fsolid,fmesh,flatPoly,ctex,smat,ccw,minG,edges,box,band,ring,flatRoof,geoInto,place,colObj,ground,solidAt,addSolidPoly,addSpecial,rectPts,signAt,icon,hash,scene,stayAt,MALL_SHOPS,LATER,XGLOW,XTREES,XPALMS,cyl,WHITE,GF,FL,roadClear,nearestRoad,addLM},s,P);continue}
+    if(k==='centro'){CENTRO.construir({THREE,fr,fP,fM,fsolid,fmesh,flatPoly,ctex,smat,ccw,minG,edges,box,band,ring,flatRoof,geoInto,place,colObj,ground,solidAt,addSolidPoly,addSpecial,rectPts,signAt,icon,hash,scene,stayAt,MALL_SHOPS,LATER,XGLOW,XTREES,XPALMS,cyl,WHITE,GF,FL,roadClear,nearestRoad,addLM,WALL_RINGS,LM},s,P);continue}
     if(k==='santodomingo'){plazaSantoDomingo(s,P);continue}
     if(k==='trinidad'){trinidad(s,P);continue}
     if(k==='serrezuela'){serrezuela(s,P);continue}
@@ -3498,7 +3501,7 @@ const PLAYA=window.PLAYA({THREE,scene,MAR,ground,onLand,solidAt,roadClear,inSpec
 const startL=LM.byName('Plaza de los Coches')||LM[0];
 const HERO_SPEC={sex:'M',skin:'#a86f48',hairC:'#1b1310',hairStyle:'short',cut:'fade',beard:'full',face:0,build:1,top:'#161616',sleeve:1,bottom:'#7fa6d1',jeans:true,belt:true,hem:1.0,shoes:'#f2f2f2',crossbag:true,scale:1.02};const hero=buildCharacter(HERO_SPEC);
 const player={x:INDIA?INDIA.px:startL.mx,z:INDIA?INDIA.pz:startL.mz,yaw:INDIA?INDIA.yaw:0,mesh:hero.mesh,ch:hero,car:null,walk:0,cy:INDIA?INDIA.yaw:0,cp:.38,spd:0};
-PISO=window.PISO({THREE,player,ground,groundRaw,baseY,exempt:inStation,MATS,collide,enMundo:inBox,NIVEL:MAR.NIVEL,mar:(x,z)=>MAR.S(x,z)<=0||groundRaw(x,z)>.2||surfLift(x,z)>0?null:MAR.lecho(x,z),chunkMeshes:function*(){for(const c of CHK.values())if(tileDist(c,player.x,player.z)<400)yield*c.meshes}});PISO.snapshot(scene);
+PISO=window.PISO({THREE,player,ground,groundRaw,baseY,exempt:(x,z)=>inStation(x,z)||ALTO(x,z)!==null,MATS,collide,enMundo:inBox,NIVEL:MAR.NIVEL,mar:(x,z)=>MAR.S(x,z)<=0||groundRaw(x,z)>.2||surfLift(x,z)>0?null:MAR.lecho(x,z),chunkMeshes:function*(){for(const c of CHK.values())if(tileDist(c,player.x,player.z)<400)yield*c.meshes}});PISO.snapshot(scene);
 scene.add(player.mesh);
 
 // pedestrians walk along the sidewalks of the street graph (both directions), others stand in plazas
@@ -5097,7 +5100,7 @@ EX.onHome=k=>{if(k==='save'){saveGame();toast('Partida guardada en tu casa',1800
 // shops of the generated barrios and the big malls, then the blocks around the starting point
 {const t0=performance.now();const gs=pickShops();{const home=pickHome();if(home){gs.push(home);EX.HOME=home}else console.warn('sin lote para la casa')}for(const s of gs.concat(MALL_SHOPS))EX.SHOPS.push(s);if(MALL_SHOPS.length)for(const m of EX.buildFacades(MALL_SHOPS.filter(m=>!m.custom)))scene.add(m);
   buildIcons();updateChunks(player.x,player.z,1e9);console.log('ciudad: '+gs.length+' locales, '+CHK.size+' bloques en '+Math.round(performance.now()-t0)+' ms')}
-PLAYA.ventas({EX,toast,fmt,isTouch});if(window.CENTRO)CENTRO.ventas({EX,isTouch});
+PLAYA.ventas({EX,toast,fmt,isTouch});if(window.CENTRO)CENTRO.ventas({EX,isTouch,toast,getH:()=>gameH});
 const CEL=window.CELULAR({THREE,scene,player,EX,LM,MAP,ground,onLand,solidAt,nearestRoad,zoneName,toast,fmt,chime,tone,isTouch,dist2,clamp,cheatCops,
   getMoney:()=>money,setMoney:n=>{money=Math.max(0,Math.round(n));$('money').textContent=fmt(money)},getH:()=>gameH,openBig:()=>openBig(),
   appRide,cancelAppRide,appState,appQuote,drawRideMap,bigEl,get BIGSC(){return BIG.sc},bigToWorld:(sx,sy)=>({x:BIG.cx+(sx-window.innerWidth/2)/BIG.sc,z:BIG.cz+(sy-window.innerHeight/2)/BIG.sc}),redrawBig:()=>drawBig(),get started(){return started},get NIGHT(){return NIGHT}});
