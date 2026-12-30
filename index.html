@@ -201,7 +201,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
 <script src="intro.js?v=20261228a"></script>
-<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261230h", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "teatro.js?v=20261230a", "getsemani.js?v=20261230a", "muelle.js?v=20261230b", "camellon.js?v=20261230a", "castillo.js?v=20261230a", "centro.js?v=20261230l", "ultra.js?v=20261228a"])</script>
+<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261230a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261230h", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "teatro.js?v=20261230a", "getsemani.js?v=20261230a", "muelle.js?v=20261230b", "camellon.js?v=20261230a", "castillo.js?v=20261230a", "centro.js?v=20261230l", "ultra.js?v=20261228a"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -246,6 +246,10 @@ if(RG){const lv=149.5;for(let b=0;b<RG.NZ;b++)for(let a=0;a<RG.NX;a++){const x=R
 function triH(A,x,z){const gx=clamp((x-RG.x0)/RG.c,0,RG.NX-1.001),gz=clamp((z-RG.z0)/RG.c,0,RG.NZ-1.001),a=Math.floor(gx),b=Math.floor(gz);
   const fx=gx-a,fz=gz-b,i=b*RG.NX+a,h00=A[i],h10=A[i+1],h01=A[i+RG.NX],h11=A[i+RG.NX+1];
   return fx>fz?h00+(h10-h00)*fx+(h11-h10)*fz:h00+(h11-h01)*fx+(h01-h00)*fz}
+// represas y estanques en lo alto (relieve.js): su agua está a su nivel real, no al del mar. pondAt(x,z) = [nivel] o null
+const PONDS=(RV&&RV.represas||[]).map(p=>({lv:p[0]})),PONDN=RG?new Int16Array(RG.NX*RG.NZ):null;
+if(PONDN)(RV.represas||[]).forEach((p,k)=>{for(const i of p[1])PONDN[i]=k+1});
+function pondAt(x,z){if(!PONDN||!PONDS.length)return null;const a=Math.round((x-RG.x0)/RG.c),b=Math.round((z-RG.z0)/RG.c);if(a<0||b<0||a>=RG.NX||b>=RG.NZ)return null;const k=PONDN[b*RG.NX+a];return k?PONDS[k-1]:null}
 // sin relieve.js: la ciudad plana con La Popa como una elipse
 function groundRaw(x,z){if(RG)return triH(RG.H,x,z)+(MAR?MAR.baja(x,z):0);const r=hillR(x,z);if(r>=1)return 0;const k=1-r;return 105*k*k}
 const HILLBOOST=0.35;let MAR=null;// mar.js: la orilla, las playas en bajada y el fondo
@@ -266,7 +270,9 @@ function isWater(x,z){const i=Math.floor((x-MK.x0)/MK.cell),j=Math.floor((z-MK.z
   const a=Math.floor((x-WB[0])/OC),b=Math.floor((z-WB[1])/OC);if(a<0||b<0||a>=OCW||b>=OCH)return true;return owater[b*OCW+a]===1}
 const inBox=(x,z)=>x>WB[0]+20&&x<WB[2]-20&&z>WB[1]+20&&z<WB[3]-20;
 const onLand=(x,z)=>inBox(x,z)&&!isWater(x,z);
-MAR=window.MAR({MAP,CD,water,OC,isWater});
+// la orilla y el fondo del mar no cuentan las represas en lo alto (las hundía hasta el nivel del mar); para lo demás siguen siendo agua
+{const wM=water.slice();for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const k=j*MW+i;if(wM[k]&&pondAt(MK.x0+(i+.5)*MK.cell,MK.z0+(j+.5)*MK.cell))wM[k]=0}
+  MAR=window.MAR({MAP,CD,water:wM,OC,isWater:(x,z)=>isWater(x,z)&&!pondAt(x,z)})}
 
 /* ---------- renderer / scene ---------- */
 const LOWEND=window.matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4;
@@ -3133,6 +3139,11 @@ const PALMS=XPALMS,TREES=XTREES;let TREEG=null;
   const lb=new THREE.BoxGeometry(.28,.42,.28);lb.translate(0,4.1,0);const la=new THREE.BoxGeometry(.06,.06,.5);la.translate(0,4.35,-.25);const LP=[];[lb,la].forEach(q=>LP.push(...q.toNonIndexed().attributes.position.array));
   const lgg=new THREE.BufferGeometry();lgg.setAttribute('position',new THREE.Float32BufferAttribute(LP,3));lgg.computeVertexNormals();
   window.__LANTERNS=W;instChunks(lgg,mat('#1d1b18'),W.map(([x,z,yaw,dy])=>({x,z,m:place(x,ground(x,z)+dy,z,0,yaw,0)})),'lamp',false)})();
+/* ---------- el agua de las represas y estanques en lo alto: un cuadro de 20 m por nodo, a su nivel ---------- */
+if(PONDS.length){const P=[];RV.represas.forEach(([lv,cells])=>{for(const i of cells){const a=i%RG.NX,b=(i-a)/RG.NX,x=RG.x0+a*RG.c,z=RG.z0+b*RG.c,h=RG.c/2;
+    P.push(x-h,lv,z-h,x-h,lv,z+h,x+h,lv,z+h,x-h,lv,z-h,x+h,lv,z+h,x+h,lv,z-h)}});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();g.computeBoundingSphere();
+  const m=new THREE.Mesh(g,new THREE.MeshPhongMaterial({color:'#3d7a80',specular:'#8fa6b8',shininess:70,transparent:true,opacity:.9}));m.receiveShadow=true;m.renderOrder=1;scene.add(m)}
 /* ---------- la bahía de Cartagena: buques fondeados (todos con la proa al alisio del noreste, como en la realidad) ---------- */
 const ANCHORED=(function(){const out=[];
   const S=(x,z,yaw)=>(a,b,y)=>[x+Math.sin(yaw)*a+Math.cos(yaw)*b,y,z+Math.cos(yaw)*a-Math.sin(yaw)*b];
