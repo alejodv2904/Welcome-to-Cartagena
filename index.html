@@ -201,7 +201,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
 <script src="intro.js?v=20261228a"></script>
-<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261230d", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "centro.js?v=20261230d", "ultra.js?v=20261228a"])</script>
+<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261230d", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "centro.js?v=20261230e", "ultra.js?v=20261228a"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -1582,25 +1582,15 @@ MAP.landmarks.forEach(l=>{const [name,x,z,mis]=l;if(name==='Cerro de La Popa'){c
   const top=name==='Torre del Reloj'?33:name.startsWith('Castillo')?50:ck?CHURCH_NAMES[ck][2]+4:14;
   const s=snap(lx,lz);LM.push({name,x:lx,z:lz,mx:s[0],mz:s[1],sprite:label(name,lx,ground(lx,lz)+Math.max(14,top),lz),mission:!!mis})});
 LM.byName=n=>LM.find(l=>l.name===n);
-/* Monumento a la India Catalina: stepped stone pedestal on a small plaza and a stylised bronze figure (crown of feathers, arms forward) */
+/* Monumento a la India Catalina (el modelo está en centro.js) */
 const INDIA=(function(){const l=LM.byName('India Catalina');if(!l)return null;let x=l.x,z=l.z;if(solidAt(x,z)){x=l.mx;z=l.mz}
   const r=nearestRoad(x,z,60,s=>!s.walk);if(r&&r.d<9){const dx=x-r.x,dz=z-r.z,d=Math.hypot(dx,dz)||1;x=r.x+dx/d*9;z=r.z+dz/d*9}
   const y=ground(x,z),grp=new THREE.Group();grp.position.set(x,y,z);scene.add(grp);
-  const stone=mat('#d9cdb4'),dark=mat('#b9ab90');
-  const bronze=new THREE.MeshPhongMaterial({color:'#7a5a2e',specular:0x6b5a3a,shininess:40});
   const add=(g,m,px,py,pz,rx,ry,rz)=>{const o=new THREE.Mesh(g,m);o.position.set(px,py,pz);o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=true;o.receiveShadow=true;grp.add(o);return o};
-  add(new THREE.CylinderGeometry(7,7.4,.4,32),dark,0,.2,0);add(new THREE.CylinderGeometry(5.3,5.5,.3,32),stone,0,.55,0);add(new THREE.CylinderGeometry(4.2,4.4,.3,32),stone,0,.85,0);
-  add(new THREE.BoxGeometry(2.6,3.6,2.6),stone,0,2.8,0);add(new THREE.BoxGeometry(3,.35,3),dark,0,4.75,0);add(new THREE.BoxGeometry(3,.35,3),dark,0,1.15,0);
-  // figure (about 4 m tall): legs, skirt, torso, arms forward, head, feather crown
-  for(const s of [-1,1])add(new THREE.CylinderGeometry(.16,.12,1.5,10),bronze,s*.22,5.7,0,0,0,s*.05);
-  add(new THREE.CylinderGeometry(.42,.62,.9,14),bronze,0,6.75,0);
-  add(new THREE.CylinderGeometry(.36,.42,1.25,14),bronze,0,7.8,0);
-  add(new THREE.SphereGeometry(.3,12,8),bronze,0,8.75,0);
-  for(const s of [-1,1]){add(new THREE.CylinderGeometry(.09,.08,1.1,8),bronze,s*.45,8.05,.38,-1.05,0,s*.25);add(new THREE.SphereGeometry(.1,8,6),bronze,s*.55,7.85,.9)}
-  for(let k=0;k<9;k++){const a=(k-4)*.3;add(new THREE.BoxGeometry(.08,.62,.02),bronze,Math.sin(a)*.24,9.1+Math.cos(a)*.08,-Math.cos(a)*.08-.06,-.25,a,0)}
-  addSolidPoly([x-1.5,z-1.5,x+1.5,z-1.5,x+1.5,z+1.5,x-1.5,z+1.5]);l.x=x;l.z=z;if(l.sprite)l.sprite.position.set(x,y+14,z);
+  CENTRO.india({THREE,add});
+  addSolidPoly([-.66,-1.6,.66,-1.6,1.6,-.66,1.6,.66,.66,1.6,-.66,1.6,-1.6,.66,-1.6,-.66].map((v,i)=>v+(i%2?z:x)));l.x=x;l.z=z;if(l.sprite)l.sprite.position.set(x,y+14,z);
   // the player starts on the plaza looking at the monument
-  let px=x,pz=z+8;for(let a=0;a<TAU;a+=TAU/12){const qx=x+Math.sin(a)*8,qz=z+Math.cos(a)*8;if(onLand(qx,qz)&&!solidAt(qx,qz)){px=qx;pz=qz;break}}
+  let px=x,pz=z+10;for(let a=0;a<TAU;a+=TAU/12){const qx=x+Math.sin(a)*10,qz=z+Math.cos(a)*10;if(onLand(qx,qz)&&!solidAt(qx,qz)){px=qx;pz=qz;break}}
   return{x,z,px,pz,yaw:Math.atan2(x-px,z-pz)}})();
 // pone un monumento en un sitio libre cerca del punto real: fuera de edificios y a 8 m de la calzada
 function freeSpot(x,z,clear){if(solidAt(x,z)||!onLand(x,z)){let best=null;for(let r=3;r<40&&!best;r+=3)for(let a=0;a<TAU;a+=TAU/16){const qx=x+Math.sin(a)*r,qz=z+Math.cos(a)*r;if(onLand(qx,qz)&&!solidAt(qx,qz)){best=[qx,qz];break}}if(best){x=best[0];z=best[1]}}
@@ -2887,7 +2877,7 @@ function construirSitios(){
     if(k==='castellana'){castellana(s,P);continue}
     if(k==='exito'){exito(s,P);continue}
     if(k==='huc'){hospitalCaribe(s,P);continue}
-    if(k==='centro'){CENTRO.construir({THREE,fr,fP,fM,fsolid,fmesh,flatPoly,ctex,smat,ccw,minG,edges,box,band,ring,flatRoof,geoInto,place,colObj,ground,solidAt,addSolidPoly,addSpecial,rectPts,signAt,icon,hash,scene,stayAt,MALL_SHOPS,LATER,XGLOW,XTREES,XPALMS,cyl,WHITE,GF,FL,roadClear,nearestRoad,addLM,WALL_RINGS,LM,NOPALM},s,P);continue}
+    if(k==='centro'){CENTRO.construir({THREE,fr,fP,fM,fsolid,fmesh,flatPoly,ctex,smat,ccw,minG,edges,box,band,ring,flatRoof,geoInto,place,colObj,ground,solidAt,addSolidPoly,addSpecial,rectPts,signAt,icon,hash,scene,stayAt,MALL_SHOPS,LATER,XGLOW,XTREES,XPALMS,cyl,WHITE,GF,FL,roadClear,nearestRoad,addLM,WALL_RINGS,LM,NOPALM,onLand},s,P);continue}
     if(k==='santodomingo'){plazaSantoDomingo(s,P);continue}
     if(k==='trinidad'){trinidad(s,P);continue}
     if(k==='serrezuela'){serrezuela(s,P);continue}
