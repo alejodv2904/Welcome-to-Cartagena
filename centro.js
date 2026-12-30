@@ -8,7 +8,7 @@ const TAU=Math.PI*2,PI=Math.PI;
 // el borde de la muralla hacia la ciudad que en OpenStreetMap son Las Bóvedas: 23 tramos de unos 6 m, uno por bóveda
 const BOV={a:[323.2,-856.5],b:[210.3,-782.2],D:4.1};
 
-function preparar(MAP,SIT,SIT_SKIP,CHURCH_NAMES,ground){prepararCoches(MAP,SIT,SIT_SKIP);prepararInquisicion(MAP,SIT,SIT_SKIP);prepararBaluarte(MAP,SIT);prepararTeatro(MAP,SIT,SIT_SKIP);SIT.push({n:'India Catalina',k:'centro',m:'india',x:0,z:0});
+function preparar(MAP,SIT,SIT_SKIP,CHURCH_NAMES,ground){prepararCoches(MAP,SIT,SIT_SKIP);prepararInquisicion(MAP,SIT,SIT_SKIP);prepararBaluarte(MAP,SIT);prepararTeatro(MAP,SIT,SIT_SKIP);SIT.push({n:'Getsemaní',k:'centro',m:'getsemani',x:400,z:280});SIT.push({n:'India Catalina',k:'centro',m:'india',x:0,z:0});
   // la muralla se retira para dejar el portal de Las Bóvedas en su línea real
   const [ax,az]=BOV.a,[bx,bz]=BOV.b,L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,nx=uz,nz=-ux;let k=0;
   for(const w of MAP.walls)for(let i=0;i<w.length;i+=2){const dx=w[i]-ax,dz=w[i+1]-az,t=dx*ux+dz*uz,o=dx*nx+dz*nz;if(t>-.5&&t<L+.5&&Math.abs(o)<1){w[i]-=nx*BOV.D;w[i+1]-=nz*BOV.D;k++}}
@@ -653,5 +653,5 @@ function teatro(H,s,P){const {THREE,fr,fP,minG,band,ring,flatRoof,addSolidPoly,a
   const f=fP(e,c0,2.2);{const l=H.LM.find(l=>l.name===s.n);if(l&&l.sprite)l.sprite.position.set(...(q=>[q[0],gy+y4+7,q[1]])(fP(e,c0,-4)));else if(!l)addLM(s.n,...fP(e,c0,-6),y4+5,1,...f)}icon('star',...fP(e,c0,-4),s.n);{const c=c0,d=fP(e,c,1.9),w=fP(e,c,.1);H.MALL_SHOPS.push({x:d[0],z:d[1],wx:w[0],wz:w[1],nx:e.nx,nz:e.nz,len:2.4,yaw:e.yaw,gy,type:'teatro',name:s.n,custom:true})}   // se entra por la puerta del centro (teatro.js)
   window.__teatro={gy,e:[e.lx,e.lz,e.yaw],alto:+(y4+3.2).toFixed(1),frente:solidAt(...f)}}
 
-const M={bovedas,catedral,claver,coches,inquisicion,cafe,india:indiaPlaza,teatro};
+const M={bovedas,catedral,claver,coches,inquisicion,cafe,india:indiaPlaza,teatro,getsemani:(H,s)=>window.GETSEMANI&&GETSEMANI.construir(H,s)};
 return{ventas,sillares,india,alto,franja,recorte,preparar,construir:(H,s,P)=>M[s.m](H,s,P)}})();

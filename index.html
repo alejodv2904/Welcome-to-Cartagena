@@ -201,7 +201,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(-
       <div class="hint"><span class="k">Controles y opciones: ESC</span><span class="t">Controles y opciones: botón ☰</span></div></div></div>
 </div>
 <script src="intro.js?v=20261228a"></script>
-<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261230g", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "teatro.js?v=20261230a", "centro.js?v=20261230g", "ultra.js?v=20261228a"])</script>
+<script>window.__boot(["https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "mapa.js?v=20261114a", "alturas.js?v=20261114a", "ciudad-osm.js?v=20261114a", "relieve.js?v=20261114a", "ambiente.js?v=20261114a", "ciudad.js?v=20261228a", "mar.js?v=20261228a", "modelos.js?v=20261114a", "carga.js?v=20261114a", "cuerpos.js?v=20261228b", "piso.js?v=20261228a", "playa.js?v=20261228a", "gente.js?v=20261228c", "lugares.js?v=20261114a", "vehiculos.js?v=20261227h", "pitos.js?v=20261228a", "extra.js?v=20261230g", "celular.js?v=20261227b", "animales.js?v=20261228a", "sitios.js?v=20261114a", "marcas.js?v=20261114c", "tiendas.js?v=20261114c", "teatro.js?v=20261230a", "getsemani.js?v=20261230a", "centro.js?v=20261230h", "ultra.js?v=20261228a"])</script>
 <script>
 window.__startGame=(TX,MODELS)=>{
 'use strict';
@@ -2124,7 +2124,7 @@ function construirSitios(){
      frontón triangular, su óculo y los remates blancos de las pilastras; la portada de piedra coralina con la puerta verde oscura y la
      ventanita con su frontón encima; la torre a la izquierda con el campanario de arcos y pináculos; el cuerpo de la derecha con sus dos
      ventanas de reja; techos de teja; y el atrio de piedra con sus escalones hacia la plaza. La Plaza de la Trinidad: el ladrillo rojo con
-     franjas grises, la palma, el monumento a Pedro Romero, las bancas amarillas y el puesto de sombreros vueltiaos */
+     franjas grises, la palma, el sitio del monumento a Pedro Romero (getsemani.js), las bancas amarillas y el puesto de sombreros vueltiaos */
   function trinidad(s,P){
     const YEL='#f0bf2e',YD='#e3ae25',WH='#f7f2e4',ST='#c3bcaa',STD='#8f897d',RED='#b4583c';
     const eF=fNear(fEdges(P),394,220.7);           // la fachada hacia la plaza: s de izquierda (la torre, al este) a derecha; o hacia afuera
@@ -2212,11 +2212,7 @@ function construirSitios(){
       const stripe=(s0,s1,o0,o1)=>{const q=clip(rect(s0,s1,o0,o1));if(q.length>=6)flatPoly(q.map(v=>Math.round(v*100)/100),'paint',.075,4,colObj('#9d968a'))};
       for(const o of [5.6,11,16.4,21.8])stripe(-6,32,o,o+.5);stripe(c-.25,c+.25,4.4,30);stripe(-6,32,4.4,4.75);
       XPALMS.push(fP(eF,2.6,12.5));XPALMS.push(fP(eF,23.2,15.5));XTREES.push(fP(eF,21.5,19));
-      // monumento a Pedro Romero: pedestal de piedra con su placa y el busto de bronce mirando a la plaza
-      {const p=fP(eF,3.3,7.3),y=ground(p[0],p[1]),yw=eF.yaw+Math.PI/2.4,B=colObj('#3f3a33');box(1.6,.35,1.6,'#b9b3a5',p[0],y+.17,p[1],yw);box(1.05,1.8,1.05,'#d8d2c2',p[0],y+1.25,p[1],yw);box(1.2,.2,1.2,'#c9c2b1',p[0],y+2.2,p[1],yw);
-        const fw=[Math.sin(yw),Math.cos(yw)];box(.7,.4,.03,'#7b6a3c',p[0]+fw[0]*.54,y+1.3,p[1]+fw[1]*.54,yw);
-        geoInto('plain',new THREE.CylinderGeometry(.38,.52,.85,10),B,place(p[0],y+2.72,p[1],0,yw,0,1,1,.7));geoInto('plain',new THREE.SphereGeometry(.24,10,8),B,place(p[0],y+3.38,p[1],0,yw,0,.92,1.08,1));
-        geoInto('plain',new THREE.CylinderGeometry(.1,.12,.2,8),B,place(p[0],y+3.15,p[1]));addSolidPoly(rectPts(p[0],p[1],1.7,1.7,yw))}
+      {const p=fP(eF,3.3,7.3);window.TRINIDAD_ROMERO=[p[0],p[1],eF.yaw+Math.PI/5]}   // las figuras están en getsemani.js
       // bancas amarillas de concreto (sin espaldar), a lo largo de la fachada y hacia el oeste
       const banca=(s0,o0,along)=>{const p=fP(eF,s0,o0),y=ground(p[0],p[1]),yw=eF.yaw+(along?0:Math.PI/2),dx=Math.cos(yw),dz=-Math.sin(yw);
         box(2.8,.14,.55,'#e9c434',p[0],y+.47,p[1],yw);for(const k of [-1,1])box(.3,.42,.5,'#d4ae25',p[0]+dx*k*1.05,y+.21,p[1]+dz*k*1.05,yw);addSolidPoly(rectPts(p[0],p[1],2.9,.6,yw))};
@@ -2878,7 +2874,7 @@ function construirSitios(){
     if(k==='castellana'){castellana(s,P);continue}
     if(k==='exito'){exito(s,P);continue}
     if(k==='huc'){hospitalCaribe(s,P);continue}
-    if(k==='centro'){CENTRO.construir({THREE,fr,fP,fM,fsolid,fmesh,flatPoly,ctex,smat,ccw,minG,edges,box,band,ring,flatRoof,geoInto,place,colObj,ground,solidAt,addSolidPoly,addSpecial,rectPts,signAt,icon,hash,scene,stayAt,MALL_SHOPS,LATER,XGLOW,XTREES,XPALMS,cyl,WHITE,GF,FL,roadClear,nearestRoad,addLM,WALL_RINGS,LM,NOPALM,onLand},s,P);continue}
+    if(k==='centro'){CENTRO.construir({THREE,fr,fP,fM,fsolid,fmesh,flatPoly,ctex,smat,ccw,minG,edges,box,band,ring,flatRoof,geoInto,place,colObj,ground,solidAt,addSolidPoly,addSpecial,rectPts,signAt,icon,hash,scene,stayAt,MALL_SHOPS,LATER,XGLOW,XTREES,XPALMS,cyl,WHITE,GF,FL,roadClear,nearestRoad,addLM,WALL_RINGS,LM,NOPALM,onLand,MAP},s,P);continue}
     if(k==='santodomingo'){plazaSantoDomingo(s,P);continue}
     if(k==='trinidad'){trinidad(s,P);continue}
     if(k==='serrezuela'){serrezuela(s,P);continue}
@@ -5091,7 +5087,7 @@ EX.onHome=k=>{if(k==='save'){saveGame();toast('Partida guardada en tu casa',1800
 // shops of the generated barrios and the big malls, then the blocks around the starting point
 {const t0=performance.now();const gs=pickShops();{const home=pickHome();if(home){gs.push(home);EX.HOME=home}else console.warn('sin lote para la casa')}for(const s of gs.concat(MALL_SHOPS))EX.SHOPS.push(s);if(MALL_SHOPS.length)for(const m of EX.buildFacades(MALL_SHOPS.filter(m=>!m.custom)))scene.add(m);
   buildIcons();updateChunks(player.x,player.z,1e9);console.log('ciudad: '+gs.length+' locales, '+CHK.size+' bloques en '+Math.round(performance.now()-t0)+' ms')}
-PLAYA.ventas({EX,toast,fmt,isTouch});if(window.CENTRO)CENTRO.ventas({EX,isTouch,toast,getH:()=>gameH});
+PLAYA.ventas({EX,toast,fmt,isTouch});if(window.CENTRO)CENTRO.ventas({EX,isTouch,toast,getH:()=>gameH});if(window.GETSEMANI)GETSEMANI.murales({THREE,scene,MAP,SHOPS:EX.SHOPS,ground,solidAt,ANISO});
 const CEL=window.CELULAR({THREE,scene,player,EX,LM,MAP,ground,onLand,solidAt,nearestRoad,zoneName,toast,fmt,chime,tone,isTouch,dist2,clamp,cheatCops,
   getMoney:()=>money,setMoney:n=>{money=Math.max(0,Math.round(n));$('money').textContent=fmt(money)},getH:()=>gameH,openBig:()=>openBig(),
   appRide,cancelAppRide,appState,appQuote,drawRideMap,bigEl,get BIGSC(){return BIG.sc},bigToWorld:(sx,sy)=>({x:BIG.cx+(sx-window.innerWidth/2)/BIG.sc,z:BIG.cz+(sy-window.innerHeight/2)/BIG.sc}),redrawBig:()=>drawBig(),get started(){return started},get NIGHT(){return NIGHT}});
